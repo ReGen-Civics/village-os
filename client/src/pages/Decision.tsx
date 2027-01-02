@@ -85,6 +85,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 
 // Loaded only for a founder on the launch vote.
 const LaunchListOnVote = lazy(() => import("@/components/road/LaunchListOnVote"));
+const RecordedOnHypha = lazy(() => import("@/components/hypha/RecordedOnHypha"));
 
 /**
  * WHAT EACH METHOD MEANS, and its authority is `BALLOT_METHODS` in
@@ -475,6 +476,7 @@ function Decision() {
               </div>
             )}
 
+            {ballot.hyphaRecord && <Suspense fallback={null}><RecordedOnHypha record={ballot.hyphaRecord} /></Suspense>}
             {!open && (
               <DecisionOutcome
                 ballot={ballot}

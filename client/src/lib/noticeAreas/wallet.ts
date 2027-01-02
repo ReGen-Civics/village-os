@@ -11,6 +11,16 @@ import { msg } from "@lingui/core/macro";
 import type { WALLET_NOTICE_KEYS } from "@shared/noticeAreas/wallet";
 
 export const WALLET_NOTICE_WORDS = {
+  "wallet.hyphaAsked": {
+    title: msg({ message: "{name} asked to link their Hypha account", context: "notice wallet, title" }),
+  },
+  "wallet.hyphaLinked": {
+    title: msg({ message: "Your Hypha account is linked", context: "notice wallet, title" }),
+  },
+  "wallet.hyphaNotLinked": {
+    title: msg({ message: "Your Hypha account is not linked yet", context: "notice wallet, title" }),
+    body: msg({ message: "A steward left you a note. Open your profile to read it", context: "notice wallet, body" }),
+  },
   "wallet.launchContribution": {
     title: msg({ message: "You received {amount} {token}", context: "notice wallet, title" }),
     body: msg({ message: "For what you gave before the Game began: {reason}", context: "notice wallet, body" }),

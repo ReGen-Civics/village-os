@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HandToClaude.tsx
+msgctxt "Hypha, after copying an instruction for an assistant"
+msgid "Copied. Paste it to your Claude, and it gives you back a draft to read on Hypha."
+msgstr "Copiado. Péguelo en su Claude, y le devuelve un borrador para leer en Hypha."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice the server refused without a reason"
+msgid "That was refused, and nothing changed."
+msgstr "Eso fue rechazado, y nada cambió."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, while a part's screen loads"
+msgid "Opening…"
+msgstr "Abriendo…"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Only a steward links accounts. It is on by itself while tokens or decisions need it."
+msgstr "Solo un steward vincula cuentas. Se activa por sí solo mientras los tokens o las decisiones lo necesiten."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "What you pick below is posted, from now on."
+msgstr "Lo que elija abajo se publica, desde ahora."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "No new move and no new list. Tokens can still come home."
+msgstr "Ningún movimiento nuevo ni lista nueva. Los tokens todavía pueden volver a casa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "May members link their own account?"
+msgstr "¿Pueden los miembros vincular su propia cuenta?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "Pause every new move?"
+msgstr "¿Poner en pausa todo movimiento nuevo?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, over what a part waits for"
+msgid "It still needs"
+msgstr "Todavía necesita"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/greenhouse/moduleNames.ts
+msgctxt "module hypha, description"
+msgid "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. Every part starts off, so switching the module on changes nothing until somebody picks one. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery."
+msgstr "Elija qué hace su espacio en Hypha por esta aldea, parte por parte: dónde viven los tokens, dónde se registran o se votan las decisiones, de quién es cada cuenta allá, un sello sobre los libros y señales cortas. Cada parte empieza apagada, así que activar el módulo no cambia nada hasta que alguien elija una. Los tokens de la aldea siguen funcionando aquí en todo caso, y lo que cruzó siempre puede volver a casa. También muestra los contratos de sus tokens, cuántos existen y su tesorería, tal como lo informa Base. Las personas publican y votan en Hypha: nada de aquí firma allá a menos que usted configure la entrega automática."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/ModuleSettingsSection.tsx
+msgctxt "ModuleSettingsSection, over the settings Hypha's own screen does not hold"
+msgid "Everything else this module reads"
+msgstr "Todo lo demás que lee este módulo"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "May members move tokens to Hypha?"
+msgstr "¿Pueden los miembros mover tokens a Hypha?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Launch on Hypha"
+msgstr "Lanzar en Hypha"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, whether a part is on"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "The bridge set to live, here."
+msgstr "El puente en vivo, aquí mismo."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Automatic delivery"
+msgstr "Entrega automática"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, where a part lives now"
+msgid "Both places"
+msgstr "Los dos lugares"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Makes your space there and gets your stewards voting, one step at a time."
+msgstr "Crea su espacio allá y pone a votar a sus stewards, un paso a la vez."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, for whom"
+msgid "Villages with a space on Hypha, or about to make one, that want tokens, votes or records on a public chain."
+msgstr "Aldeas que tienen un espacio en Hypha, o están por crear uno, y quieren tokens, votos o registros en una cadena pública."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "The stewards vote on each list."
+msgstr "Los stewards votan cada lista."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "You see every step and nothing moves."
+msgstr "Usted ve cada paso y nada se mueve."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Nothing is posted."
+msgstr "No se publica nada."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, setup"
+msgid "Choose your parts first. Most need your space's address and number on Hypha, and the guide inside helps you make the space. Signals need a key from Hypha."
+msgstr "Elija primero sus partes. La mayoría necesita la dirección y el número de su espacio en Hypha, y la guía de adentro le ayuda a crear el espacio. Las señales necesitan una llave de Hypha."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, when the parts would not load"
+msgid "How each part stands didn't load. You can still open one."
+msgstr "No se pudo leer cómo está cada parte. Todavía puede abrir cualquiera."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, title of a proposal on Hypha, 50 letters at most"
+msgid "{short}, moves {first} to {last}"
+msgstr "{short}, movimientos {first} a {last}"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "A token made on Hypha and linked below."
+msgstr "Un token creado en Hypha y vinculado abajo."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "People"
+msgstr "Personas"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, benefit 5"
+msgid "When Base does not answer, nothing changes and no figure turns into a zero"
+msgstr "Cuando Base no responde, nada cambia y ninguna cifra se vuelve cero"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "Your space's address. Set it under Launch on Hypha."
+msgstr "La dirección de su espacio. Póngala en Lanzar en Hypha."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how a chosen part stands"
+msgid "Working"
+msgstr "Funcionando"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Members ask on their profile, and a steward says yes."
+msgstr "Los miembros lo piden en su perfil, y un steward dice que sí."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "A delivery contract that passed every check below."
+msgstr "Un contrato de entrega que haya pasado cada revisión de abajo."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, toast after a choice"
+msgid "Saved"
+msgstr "Guardado"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Members can move the tokens you allow below."
+msgstr "Los miembros pueden mover los tokens que usted permita abajo."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, where a part lives now"
+msgid "On Hypha"
+msgstr "En Hypha"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, benefit 1"
+msgid "Each token lives in the village, in both places or on Hypha, and never in two places at once"
+msgstr "Cada token vive en la aldea, en los dos lugares o en Hypha, y nunca está en dos lugares a la vez"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "Seal each moon after it closes?"
+msgstr "¿Sellar cada luna después de que cierre?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how a chosen part stands"
+msgid "Ready. The module is off"
+msgstr "Lista. El módulo está apagado"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "Your space's number. Set it under Launch on Hypha."
+msgstr "El número de su espacio. Póngalo en Lanzar en Hypha."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "Live"
+msgstr "En vivo"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, when no part is used"
+msgid "Nothing yet. Everything stays in the village until you open a part and choose."
+msgstr "Nada todavía. Todo se queda en la aldea hasta que usted abra una parte y elija."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how a chosen part stands"
+msgid "Not ready yet"
+msgstr "Aún no está lista"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Seals each closed moon's ledger, so anybody can check that no row changed since."
+msgstr "Sella el libro de cada luna cerrada, para que cualquiera pueda comprobar que ninguna línea cambió desde entonces."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "The village's own contract makes them, under a cap the stewards set. Nobody outside has reviewed that contract."
+msgstr "El contrato propio de la aldea los hace, con un tope que ponen los stewards. Nadie de afuera ha revisado ese contrato."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Each closed moon is sealed within the hour, and the ones before it too."
+msgstr "Cada luna cerrada se sella en menos de una hora, y las anteriores también."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "Somebody to look at a token that stopped."
+msgstr "Que alguien revise un token que se detuvo."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice that never arrived"
+msgid "That did not reach the server, so nothing changed."
+msgstr "Eso no llegó al servidor, así que nada cambió."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "Practice"
+msgstr "Práctica"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, benefit 3"
+msgid "Members link their own Hypha account on their profile, and a steward confirms it"
+msgstr "Cada miembro vincula su propia cuenta de Hypha en su perfil, y un steward la confirma"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, while the parts load"
+msgid "Reading how each part stands…"
+msgstr "Leyendo cómo está cada parte…"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Tokens"
+msgstr "Tokens"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, heading"
+msgid "What should Hypha do for this village?"
+msgstr "¿Qué debe hacer Hypha por esta aldea?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/greenhouse/moduleNames.ts
+msgctxt "module hypha, promise"
+msgid "Tokens, decisions and accounts, shared with your space on Hypha as far as you choose."
+msgstr "Tokens, decisiones y cuentas, compartidos con su espacio en Hypha hasta donde usted elija."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Readings"
+msgstr "Lecturas"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "Automatic"
+msgstr "Automática"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HandToClaude.tsx
+msgctxt "Hypha, fold over an instruction for an assistant"
+msgid "What it says"
+msgstr "Lo que dice"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, where a part lives now"
+msgid "In the village"
+msgstr "En la aldea"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "People"
+msgstr "Personas"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, data"
+msgid "Which member has which wallet, every move there and back, the decisions recorded on Hypha, and the sealed books, where members are written as codes. Also contract addresses, supply and treasury figures, and a log of outcomes that arrived."
+msgstr "Qué miembro tiene qué billetera, cada movimiento de ida y de vuelta, las decisiones registradas en Hypha y los libros sellados, donde los miembros aparecen como códigos. También direcciones de contratos, cifras de tokens y de tesorería, y un registro de los resultados que llegaron."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Decisions"
+msgstr "Decisiones"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Lets members hold village tokens in their own wallets on Hypha, and bring them home."
+msgstr "Permite que los miembros tengan tokens de la aldea en sus propias billeteras en Hypha, y los traigan a casa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HandToClaude.tsx
+msgctxt "Hypha, under the button that copies an instruction for an assistant"
+msgid "For a Claude connected to Hypha as you. It writes a draft and submits nothing."
+msgstr "Para un Claude conectado a Hypha en nombre suyo. Escribe un borrador y no envía nada."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HandToClaude.tsx
+msgctxt "Hypha, when the browser will not copy an instruction"
+msgid "Copying was blocked. Open the words below and copy them."
+msgstr "No se pudo copiar. Abra las palabras de abajo y cópielas."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, benefit 4"
+msgid "A checklist walks you onto Hypha, and each step turns green from what the chain says"
+msgstr "Una lista de pasos le lleva hasta Hypha, y cada paso se pone verde con lo que dice la cadena"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Your token contracts, supply and treasury as Base reports them, and outcomes that matched no proposal."
+msgstr "Los contratos de sus tokens, cuántos existen y su tesorería tal como lo informa Base, y los resultados que no coincidieron con ninguna propuesta."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Records the village's rule changes on Hypha, or holds their vote there."
+msgstr "Registra en Hypha los cambios a las reglas de la aldea, o lleva su votación allá."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Signals"
+msgstr "Señales"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/BridgeLists.tsx
+msgctxt "Hypha bridge, text of a proposal on Hypha that sends a list"
+msgid "Moves {first} to {last} on our village's list: {count} people take {name} to their own wallets on Hypha. These amounts have already left their balances in the village. Vote once the village says this proposal matches its list."
+msgstr "Movimientos {first} a {last} de la lista de nuestra aldea: {count} personas llevan {name} a sus propias billeteras en Hypha. Estas cantidades ya salieron de sus saldos en la aldea. Vote cuando la aldea diga que esta propuesta coincide con su lista."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a section"
+msgid "Books"
+msgstr "Libros"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, text of a proposal on Hypha that makes a token"
+msgid "{tokenName} already works in our village. This makes it here as well, so members can hold it in their own wallets. Nobody receives any yet."
+msgstr "{tokenName} ya funciona en nuestra aldea. Esto lo crea también aquí, para que los miembros puedan tenerlo en sus propias billeteras. Nadie recibe nada todavía."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/BridgeTokens.tsx
+msgctxt "Hypha bridge, title of a proposal on Hypha, 50 letters at most"
+msgid "New token: {shortName}"
+msgstr "Token nuevo: {shortName}"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "Who makes members' moves on Hypha?"
+msgstr "¿Quién hace los movimientos de los miembros en Hypha?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how many parts are used and how many wait"
+msgid "Parts in use: {used}. Not ready yet: {waiting}."
+msgstr "Partes en uso: {used}. Aún no están listas: {waiting}."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Moves go on as set above."
+msgstr "Los movimientos siguen como se eligió arriba."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HandToClaude.tsx
+msgctxt "Hypha, button that copies an instruction for an assistant connected to Hypha"
+msgid "Hand this to your Claude"
+msgstr "Entregue esto a su Claude"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Lets a contract of the village's own make members' moves, in place of a vote on each list."
+msgstr "Permite que un contrato propio de la aldea haga los movimientos de los miembros, en lugar de votar cada lista."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Ties each member to their own Hypha account, once a steward has looked."
+msgstr "Une a cada miembro con su propia cuenta de Hypha, una vez que un steward la revisa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a choice"
+msgid "Pause"
+msgstr "Pausa"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, a question"
+msgid "Post on your space's board?"
+msgstr "¿Publicar en el tablero de su espacio?"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a section does"
+msgid "Posts short notes on your space's board, with no names and no amounts."
+msgstr "Publica notas cortas en el tablero de su espacio, sin nombres ni cantidades."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "The key Hypha gives your space."
+msgstr "La llave que Hypha le da a su espacio."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/modules/moduleWords.ts
+msgctxt "module hypha, benefit 2"
+msgid "Decisions stay here, are recorded on Hypha as well, or are voted on there, and Base says how each one ended"
+msgstr "Las decisiones se quedan aquí, se registran también en Hypha o se votan allá, y Base dice cómo terminó cada una"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a part waits for"
+msgid "The pause to end."
+msgstr "Que termine la pausa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Nobody can. What is there can still come home."
+msgstr "Nadie puede. Lo que está allá todavía puede volver a casa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, what a choice means"
+msgid "Nothing is sealed."
+msgstr "No se sella nada."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, how many parts are used"
+msgid "Parts in use: {used}."
+msgstr "Partes en uso: {used}."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, button"
+msgid "Try again"
+msgstr "Intente de nuevo"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, whether a part is on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha setup, while the module is off"
+msgid "The module is off, so no part does anything yet. What crossed before can still come home."
+msgstr "El módulo está apagado, así que ninguna parte hace nada todavía. Lo que cruzó antes aún puede volver a casa."
+
+# needs-native-review: the Hypha module's setup, 2 Jan 2027
+#: client/src/components/hypha/HyphaReadings.tsx
+msgctxt "HyphaModulePanel, p"
+msgid "What this village reads from, and where it reads it. Who changed one, and when, is on the record."
+msgstr "De dónde lee esta aldea, y dónde lo lee. Queda registrado quién cambió cada dato y cuándo."

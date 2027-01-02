@@ -18,6 +18,7 @@
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { MINT_FAUCET, TREASURY, allTokens, tokenDef, type TokenDef } from "./ledger";
+import { livesOnlyOnHypha, onlyThereRefusal } from "./hypha/homes";
 
 /**
  * Seat fees rest here between the moment a place is taken and the moment the
@@ -100,7 +101,8 @@ export function sendRefusal(slug: string): string | null {
   if (!def.transferable) {
     return `${def.name} is set to stay put. An admin can open sending in the token registry`;
   }
-  return null;
+  // 0480: a village may choose that a token lives on Hypha only. Members then send and spend it there.
+  return onlyThereRefusal(def.slug, def.name)?.error ?? null;
 }
 
 /**
@@ -205,7 +207,8 @@ export function priceRefusal(slug: string): string | null {
       ? `${def.name} is recognition and can never be a price. Recognition is the signal, credits are the value`
       : `A price is posted in a credit token. ${def.name} is a ${def.kind} token`;
   }
-  return null;
+  // Nobody could pay it: members spend a token that lives on Hypha there (0480).
+  return onlyThereRefusal(def.slug, def.name)?.error ?? null;
 }
 
 // ── The launch guard ────────────────────────────────────────────────────────
@@ -233,6 +236,8 @@ export interface SpendSurface {
  */
 export async function spendSurfacesFor(pool: Pool, slug: string): Promise<SpendSurface[]> {
   const found: SpendSurface[] = [];
+  // 0480: a token that lives on Hypha is used there, and no row in this village takes it.
+  if (livesOnlyOnHypha(slug)) return [{ key: "hypha", detail: "it goes to each member's own wallet on Hypha" }];
 
   const [rooms] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS n FROM accommodation_prices p JOIN accommodations a ON a.id = p.accommodation_id " +

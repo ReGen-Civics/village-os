@@ -14,6 +14,7 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
 import { checkIn } from "./bridgeApi";
+import HandToClaude from "./HandToClaude";
 import type { BridgeVillageToken, Press } from "./HyphaBridgePanel";
 
 const STATE: Record<BridgeBatchState, MessageDescriptor> = {
@@ -72,7 +73,7 @@ export default function BridgeLists({ data, villageTokens, ...shared }: Shared &
         );
       })}
 
-      {open.map((b) => <OpenList key={b.id} batch={b} name={nameOf(b.token)} {...shared} />)}
+      {open.map((b) => <OpenList key={b.id} batch={b} name={nameOf(b.token)} contract={data.links.find((l) => l.slug === b.token)?.contract ?? ""} {...shared} />)}
 
       {past.length > 0 && (
         <details className="mt-3">
@@ -114,7 +115,7 @@ function download(batch: AdminBridgeBatch) {
   URL.revokeObjectURL(url);
 }
 
-function OpenList({ batch, name, password, press, busy }: Shared & { batch: AdminBridgeBatch; name: string }) {
+function OpenList({ batch, name, contract, password, press, busy }: Shared & { batch: AdminBridgeBatch; name: string; contract: string }) {
   const { t } = useLingui();
   const [fresh, setFresh] = useState<ProposalCheck | null>(null);
   const [closing, setClosing] = useState(false);
@@ -123,6 +124,9 @@ function OpenList({ batch, name, password, press, busy }: Shared & { batch: Admi
   const word = t({ message: "close", context: "Hypha bridge, the word a steward types to close a list" });
   const count = batch.lines.length;
   const checking = busy === `check:${batch.id}`;
+  const numbers = batch.lines.map((l) => l.moveNo);
+  const [first, last] = [Math.min(...numbers), Math.max(...numbers)];
+  const short = name.slice(0, 18).trim(); // Hypha takes 50 letters in a title
 
   return (
     <div className={`${TILE} mt-3 space-y-4`} data-testid="bridge-list">
@@ -180,6 +184,11 @@ function OpenList({ batch, name, password, press, busy }: Shared & { batch: Admi
               : t({ message: "Check the proposal", context: "Hypha bridge, button that compares the proposal with the list" })}
           </button>
         </div>
+        {batch.state === "listed" && (
+          <HandToClaude kind="airdrop" token={contract} lines={batch.lines}
+            title={t({ message: `${short}, moves ${first} to ${last}`, context: "Hypha bridge, title of a proposal on Hypha, 50 letters at most" })}
+            text={t({ message: `Moves ${first} to ${last} on our village's list: ${count} people take ${name} to their own wallets on Hypha. These amounts have already left their balances in the village. Vote once the village says this proposal matches its list.`, context: "Hypha bridge, text of a proposal on Hypha that sends a list" })} />
+        )}
       </div>
 
       {!checking && check && <Verdict check={check} />}

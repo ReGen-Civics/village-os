@@ -18,6 +18,9 @@ import {
   type MyBridge,
 } from "../../../shared/hyphaBridge";
 import * as repo from "../../repos/hyphaBridge";
+import { exportHyphaPersonFor } from "../../repos/hyphaPeople";
+import { exportHoldsOf, keptSlugsOf } from "../../repos/hyphaHomes";
+import { isOnlyThere } from "./homes";
 import { balanceOf, memberAccount, tokenDef } from "../ledger";
 import { bridgeMode, bridgePaused, leaveRefusal, type BridgeCtx } from "./bridge";
 import type { BridgeChain } from "./bridgePort";
@@ -69,6 +72,7 @@ function blockFor(link: repo.LinkRow, at: { chainId: number | null; finalized: n
 
 const moveView = (m: repo.MoveRow): BridgeMoveView => ({
   id: m.id, moveNo: m.moveNo, direction: m.direction, token: m.slug, units: m.units, state: m.state, createdAt: m.createdAt, txHash: m.txHash,
+  ...(m.state === "listed" && !m.batchId ? { byContract: true } : {}),
 });
 
 /** One member's bridge: their wallet, their tokens in both places, their moves. */
@@ -77,6 +81,7 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
   const wallet = await repo.activeWallet(pool, userId);
   const moves = await repo.movesOfMember(pool, userId);
   const links = (await repo.allLinks(pool)).filter((l) => l.state !== "pending");
+  const kept = await keptSlugsOf(pool, userId);
   const at = links.length && wallet ? await head(chain) : { chainId: null, finalized: null };
   const tokens = await Promise.all(
     links.flatMap((link) => {
@@ -101,6 +106,8 @@ export async function myBridge(ctx: BridgeCtx, userId: string): Promise<MyBridge
           contract: link.contract,
           // While a token is stopped nobody is told to send it anywhere.
           homeAddress: link.state === "linked" ? link.bridgeAddress : null,
+          onlyThere: isOnlyThere(link),
+          keptHere: kept.has(link.slug),
         };
       })()];
     }),
@@ -155,6 +162,7 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
       bridgeAddress: l.bridgeAddress,
       canMove: l.canMove,
       prepared: l.prepared,
+      home: l.home,
       out,
       inFlight: waiting.get(l.slug) ?? 0,
       supply: supply === null ? null : unitsOf(supply, decimals),
@@ -193,4 +201,4 @@ export async function adminBridge(ctx: BridgeCtx, nameOf: (userId: string) => Pr
 }
 
 /** Everything the bridge's tables hold about one member, for their own download. */
-export const exportHyphaBridge = (pool: Pool, userId: string) => repo.exportHyphaBridgeFor(pool, userId);
+export const exportHyphaBridge = async (pool: Pool, userId: string) => ({ ...(await repo.exportHyphaBridgeFor(pool, userId)), keptHere: await exportHoldsOf(pool, userId), ...(await exportHyphaPersonFor(pool, userId)) });

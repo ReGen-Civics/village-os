@@ -68,6 +68,33 @@ export const ALERT_NOTICE_WORDS = {
   "alert.forumReportSerious": {
     title: msg({ message: "A serious report on a forum post is waiting for review", context: "notice alert, title" }),
   },
+  "alert.hyphaSpaceChanged": {
+    title: msg({ message: "Something about your space on Hypha needs a look. The Hypha module's page says what", context: "notice alert, title" }),
+  },
+  "alert.hyphaBooksChanged": {
+    title: msg({ message: "The ledger no longer matches a sealed moon. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaSignalsStopped": {
+    title: msg({ message: "Signals are not reaching Hypha. Someone needs to look", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedBrakeOn": {
+    title: msg({ message: "Hypha passed this, and applying is switched off here: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaPassedUnchecked": {
+    title: msg({ message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordEnded": {
+    title: msg({ message: "Hypha ended this without passing it: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordRead": {
+    title: msg({ message: "Read this on Hypha and say whether the words match: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaRecordReady": {
+    title: msg({ message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" }),
+  },
+  "alert.hyphaDeliveryStuck": {
+    title: msg({ message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" }),
+  },
   "alert.hyphaTokenStopped": {
     title: msg({ message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" }),
   },

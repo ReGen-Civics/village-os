@@ -208,8 +208,8 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
   },
   "hypha": {
     name: msg({ message: "Hypha Bridge", context: "module hypha, name" }),
-    description: msg({ message: "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.", context: "module hypha, description" }),
-    promise: msg({ message: "Your DAO's real numbers from Base, on your own pages.", context: "module hypha, promise" }),
+    description: msg({ message: "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. Every part starts off, so switching the module on changes nothing until somebody picks one. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.", context: "module hypha, description" }),
+    promise: msg({ message: "Tokens, decisions and accounts, shared with your space on Hypha as far as you choose.", context: "module hypha, promise" }),
   },
   "comms": {
     name: msg({ message: "Village Comms", context: "module comms, name" }),

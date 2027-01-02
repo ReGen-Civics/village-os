@@ -366,7 +366,7 @@ export default function ModuleSettingsSection({
    */
   const needsAnswer = (v: Dial) => !!v.placeDependent && !v.answered;
 
-  // The Hypha panel owns its own four account fields, so the generic list
+  // Hypha's own screen holds the settings of its parts, so the generic list
   // leaves them alone. Every other module shows every dial it owns.
   const listed = (dials ?? []).filter((v) => moduleId !== "hypha" || !HYPHA_PANEL_KEYS.includes(v.key));
 
@@ -414,6 +414,15 @@ export default function ModuleSettingsSection({
           )}
           {listed.length === 0 && !ConfigPanel && !elsewhere && !failed && (
             <p className="text-sm text-gray-500"><Trans context="ModuleSettingsSection, p">{moduleName} has no settings of its own.</Trans></p>
+          )}
+
+          {moduleId === "hypha" && (
+            // The landing target for a `config` readiness address. First on the page, because it is
+            // where the module is set up: what follows it is addresses a village seldom changes.
+            <div className="mb-6" id={`module-config-${moduleId}`}>
+              <HyphaModulePanel password={password} vars={dials ?? []} onVariableSaved={load} />
+              <h5 className="mt-6 text-sm font-semibold text-foreground"><Trans context="ModuleSettingsSection, over the settings Hypha's own screen does not hold">Everything else this module reads</Trans></h5>
+            </div>
           )}
 
           <div className="space-y-3">
@@ -571,14 +580,6 @@ export default function ModuleSettingsSection({
               );
             })}
           </div>
-
-          {moduleId === "hypha" && (
-            // The landing target for a `config` readiness address: hypha's
-            // second half is a contract confirmed in this panel, not a dial.
-            <div className="mt-4" id={`module-config-${moduleId}`}>
-              <HyphaModulePanel password={password} vars={dials ?? []} onVariableSaved={load} />
-            </div>
-          )}
 
           {ConfigPanel && (
             // Likewise for a module whose setup is its structural config, such

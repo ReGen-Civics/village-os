@@ -1,0 +1,886 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:185
+msgctxt "Launch on Hypha, a step read aloud"
+msgid ", done"
+msgstr ", hecho"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:185
+msgctxt "Launch on Hypha, a step read aloud"
+msgid ", not read"
+msgstr ", sin leer"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:170
+msgctxt "Launch on Hypha, how far along"
+msgid "{done} of {all} done. Each step turns green by itself when Base shows it, a few minutes after you do it."
+msgstr "{done} de {all} hechos. Cada paso se pone verde solo cuando Base lo muestra, unos minutos después de hacerlo."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts:15
+msgctxt "notice wallet, title"
+msgid "{name} asked to link their Hypha account"
+msgstr "{name} pidió vincular su cuenta de Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:171
+msgctxt "Hypha people, toast after a refusal"
+msgid "{name} was told why"
+msgstr "Ya se le dijo a {name} por qué"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:182
+msgctxt "Hypha people, toast after confirming"
+msgid "{name}'s account is linked"
+msgstr "La cuenta de {name} está vinculada"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:112
+msgctxt "Hypha people, a wallet a member stopped using"
+msgid "{was}'s earlier wallet"
+msgstr "La billetera anterior de {was}"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:142
+msgctxt "Launch on Hypha, what a subscription is for"
+msgid "A space that runs out can make no proposal and take no vote until it is paid for."
+msgstr "Un espacio vencido no puede hacer propuestas ni votar hasta que se pague."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:99
+msgctxt "Launch on Hypha, when the address is not a space's"
+msgid "A space's address has /dho/ in it."
+msgstr "La dirección de un espacio lleva /dho/."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:133
+msgctxt "Hypha account, a refusal with the steward's own words"
+msgid "A steward did not link it: {refused}"
+msgstr "Un steward no la vinculó: {refused}"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts:22
+msgctxt "notice wallet, body"
+msgid "A steward left you a note. Open your profile to read it"
+msgstr "Un steward le dejó una nota. Abra su perfil para leerla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:125
+msgctxt "Hypha account, an ask that waits"
+msgid "A steward will look at this wallet and confirm it is yours."
+msgstr "Un steward revisará esta billetera y confirmará que es suya."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:144
+msgctxt "Launch on Hypha, the subscription"
+msgid "Active until {until}."
+msgstr "Activo hasta el {until}."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:144
+msgctxt "Launch on Hypha, the subscription"
+msgid "Active."
+msgstr "Activo."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:174
+msgctxt "Hypha account, when an address cannot be one"
+msgid "An address is 0x and 40 letters and numbers."
+msgstr "Una dirección es 0x y 40 letras y números."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:186
+msgctxt "Hypha account, button that asks"
+msgid "Ask a steward to link it"
+msgstr "Pedir a un steward que la vincule"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:95
+msgctxt "Hypha people, what to check first"
+msgid "Ask the person to show you the address on their own Hypha screen, and compare it with this one. Tokens sent to a wrong address cannot be called back."
+msgstr "Pida a la persona que le muestre la dirección en su propia pantalla de Hypha y compárela con esta. Los tokens enviados a una dirección equivocada no se pueden recuperar."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:133
+msgctxt "Launch on Hypha, link the people too"
+msgid "Ask them to link their account on their profile here too. You confirm it under People."
+msgstr "Pídales que vinculen también su cuenta en su perfil aquí. Usted la confirma en Personas."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:101
+msgctxt "Launch on Hypha, save button while it works"
+msgid "Asking Hypha…"
+msgstr "Preguntando a Hypha…"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:105
+msgctxt "Hypha people, when the chain is silent"
+msgid "Base did not answer just now, so we cannot say who is in the space."
+msgstr "Base no respondió ahora, así que no podemos decir quién está en el espacio."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:187
+msgctxt "Launch on Hypha, the chain did not answer"
+msgid "Base did not answer, so we cannot tell. Look again in a minute."
+msgstr "Base no respondió, así que no lo sabemos. Mire otra vez en un minuto."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:128
+msgctxt "Launch on Hypha, a step"
+msgid "Bring your stewards in"
+msgstr "Traiga a sus stewards"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:22
+msgctxt "Hypha account, how it was linked"
+msgid "checked by a steward"
+msgstr "revisada por un steward"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:113
+msgctxt "Launch on Hypha, what to choose"
+msgid "Choose 1 Member 1 Vote, quorum {percent} and unity {percent}. Do it while you are the only member: your one vote passes it."
+msgstr "Elija 1 Member 1 Vote, quorum {percent} y unity {percent}. Hágalo mientras usted es el único miembro: su único voto lo aprueba."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:24
+msgctxt "Hypha account, how it was linked"
+msgid "confirmed by Hypha"
+msgstr "confirmada por Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx:34
+msgctxt "Hypha bridge, how a member's wallet was linked"
+msgid "confirmed by Hypha"
+msgstr "confirmada por Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/BridgeWallets.tsx:82
+msgctxt "Hypha bridge, how a wallet was proven"
+msgid "Confirmed by Hypha"
+msgstr "Confirmada por Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:141
+msgctxt "Hypha account, button that signs in to Hypha"
+msgid "Connect with Hypha"
+msgstr "Conectar con Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:125
+msgctxt "Hypha people, h4 over the sign-in settings"
+msgid "Connect with Hypha"
+msgstr "Conectar con Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:86
+msgctxt "server message: hypha"
+msgid "Connecting through Hypha is not open in this village yet"
+msgstr "Conectar por medio de Hypha todavía no está abierto en esta aldea"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/CopyAddress.tsx:35
+msgctxt "Hypha, copy button beside words to paste there"
+msgid "Copy"
+msgstr "Copiar"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:122
+msgctxt "Launch on Hypha, why entry matters"
+msgid "Everyone in the space has a vote, so choose Invite Request. Hypha starts a new space this way."
+msgstr "Cada persona en el espacio tiene un voto, así que elija Invite Request. Hypha crea así los espacios nuevos."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:29
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Hypha confirmed it is you. Your account is linked."
+msgstr "Hypha confirmó que es usted. Su cuenta está vinculada."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:35
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Hypha did not answer, so nothing was linked. Try again in a few minutes."
+msgstr "Hypha no respondió, así que no se vinculó nada. Inténtelo de nuevo en unos minutos."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:87
+msgctxt "server message: hypha"
+msgid "Hypha did not answer. Try again in a few minutes"
+msgstr "Hypha no respondió. Inténtelo de nuevo en unos minutos"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:34
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Hypha does not let this account connect yet. Link it by its address instead."
+msgstr "Hypha todavía no deja conectar esta cuenta. Vincúlela por su dirección."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:183
+msgctxt "Hypha account, the notice before asking"
+msgid "Hypha is public. Anybody can see what a wallet holds and every move in and out of it, for good. Here, the stewards see that this wallet is yours, and no other member is told."
+msgstr "Hypha es público. Cualquiera puede ver lo que tiene una billetera y cada movimiento que entra o sale, para siempre. Aquí, los stewards ven que esta billetera es suya y no se le dice a ningún otro miembro."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:105
+msgctxt "Hypha account, what the card is for"
+msgid "Hypha is where this village's tokens and votes can live on a public chain. Linking your account tells the village which wallet there is yours."
+msgstr "Hypha es donde los tokens y los votos de esta aldea pueden vivir en una cadena pública. Al vincular su cuenta, la aldea sabe qué billetera de allá es suya."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:66
+msgctxt "server message: hypha"
+msgid "Hypha knows no space at that address, or it is not on the chain yet"
+msgstr "Hypha no conoce ningún espacio en esa dirección, o todavía no está en la cadena"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:111
+msgctxt "Launch on Hypha, before the space was read"
+msgid "Hypha starts a space at other numbers."
+msgstr "Hypha crea los espacios con otros números."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:36
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Hypha's answer did not check out, so nothing was linked. Tell a steward if it happens again."
+msgstr "La respuesta de Hypha no se pudo comprobar, así que no se vinculó nada. Avise a un steward si vuelve a pasar."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:183
+msgctxt "Hypha people, button that confirms"
+msgid "I checked, it is theirs"
+msgstr "Lo revisé, es suya"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:109
+msgctxt "Hypha people, a list"
+msgid "In the space, and linked here"
+msgstr "En el espacio y vinculadas aquí"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:131
+msgctxt "Launch on Hypha, who is in the space"
+msgid "In the space: {members}. Of those, linked to someone here: {linked}."
+msgstr "En el espacio: {members}. De esas, vinculadas a alguien de aquí: {linked}."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:112
+msgctxt "Launch on Hypha, the space counts votes by tokens"
+msgid "It counts votes by tokens now. Choose 1 Member 1 Vote."
+msgstr "Ahora cuenta los votos por tokens. Elija 1 Member 1 Vote."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:147
+msgctxt "Launch on Hypha, the subscription"
+msgid "It has run out. No proposal and no vote works until it is paid for."
+msgstr "Está vencido. Ninguna propuesta ni voto funciona hasta que se pague."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:160
+msgctxt "Hypha account, button"
+msgid "Keep it"
+msgstr "Conservarla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:138
+msgctxt "Launch on Hypha, a step"
+msgid "Keep the space active"
+msgstr "Mantenga activo el espacio"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:169
+msgctxt "Launch on Hypha, h3"
+msgid "Launch on Hypha"
+msgstr "Lanzar en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:119
+msgctxt "Launch on Hypha, a step"
+msgid "Let people in by invitation"
+msgstr "Deje entrar por invitación"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:88
+msgctxt "Launch on Hypha, a value to paste"
+msgid "Link"
+msgstr "Enlace"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:146
+msgctxt "Hypha account, button that opens the form"
+msgid "Link by wallet address"
+msgstr "Vincular por dirección de billetera"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:120
+msgctxt "Hypha people, button that opens the steward's own form"
+msgid "Link somebody yourself"
+msgstr "Vincular a alguien usted mismo"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:153
+msgctxt "Launch on Hypha, a step"
+msgid "Link your first token"
+msgstr "Vincule su primer token"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:114
+msgctxt "Hypha people, a list"
+msgid "Linked here, not in the space"
+msgstr "Vinculadas aquí, fuera del espacio"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:157
+msgctxt "Launch on Hypha, tokens"
+msgid "Linked: {made}."
+msgstr "Vinculados: {made}."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:80
+msgctxt "server message: hypha"
+msgid "Linking a Hypha account is closed in this village just now"
+msgstr "Vincular una cuenta de Hypha está cerrado en esta aldea por ahora"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:39
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Linking a Hypha account is closed in this village just now."
+msgstr "Vincular una cuenta de Hypha está cerrado en esta aldea por ahora."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:72
+msgctxt "Hypha people, while it loads"
+msgid "Loading people…"
+msgstr "Cargando personas…"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:172
+msgctxt "Launch on Hypha, button"
+msgid "Look again"
+msgstr "Mirar otra vez"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:158
+msgctxt "Launch on Hypha, tokens"
+msgid "Made here and not on Hypha yet: {waiting}."
+msgstr "Creados aquí y todavía no en Hypha: {waiting}."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:81
+msgctxt "Launch on Hypha, a step"
+msgid "Make your space on Hypha"
+msgstr "Cree su espacio en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:24
+msgctxt "Hypha people, why linking is open"
+msgid "Members can ask for their account to be linked, on their profile."
+msgstr "Los miembros pueden pedir que se vincule su cuenta, en su perfil."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:85
+msgctxt "Hypha people, while this part is off"
+msgid "Members cannot ask yet. Turn on Members link their Hypha accounts in this module's settings, or link somebody yourself below."
+msgstr "Los miembros todavía no pueden pedirlo. Active Members link their Hypha accounts en los ajustes de este módulo, o vincule a alguien usted mismo abajo."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:120
+msgctxt "Launch on Hypha, entry is by invitation"
+msgid "Members vote on everyone who asks to join."
+msgstr "Los miembros votan sobre cada persona que pide entrar."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:86
+msgctxt "Launch on Hypha, a value to paste"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:177
+msgctxt "Hypha people, button"
+msgid "Never mind"
+msgstr "Mejor no"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:76
+msgctxt "server message: hypha"
+msgid "No Hypha account of yours is linked"
+msgstr "Usted no tiene ninguna cuenta de Hypha vinculada"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:92
+msgctxt "Hypha people, when nobody asked"
+msgid "Nobody is waiting."
+msgstr "Nadie está esperando."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:187
+msgctxt "Hypha account, button"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:157
+msgctxt "Hypha account, before unlinking"
+msgid "Nothing new will go to that wallet. What is in it stays yours, and tokens you send home from it still reach you."
+msgstr "Nada nuevo irá a esa billetera. Lo que hay en ella sigue siendo suyo, y los tokens que envíe de vuelta desde ella le siguen llegando."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:74
+msgctxt "server message: hypha"
+msgid "Nothing of yours is waiting"
+msgstr "No hay nada suyo en espera"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:110
+msgctxt "Launch on Hypha, how the space votes"
+msgid "Now: {quorum}% must vote, and {unity}% of them must say yes."
+msgstr "Ahora: debe votar el {quorum}%, y el {unity}% de ellos debe decir que sí."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:110
+msgctxt "Hypha people, a list"
+msgid "On Hypha, not linked here"
+msgstr "En Hypha, sin vincular aquí"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:170
+msgctxt "Hypha account, where to find the address; Hypha is a link"
+msgid "Open <0>Hypha</0> and sign in. Press your picture at the top, then the address that starts with 0x. It is copied."
+msgstr "Abra <0>Hypha</0> e inicie sesión. Presione su foto arriba y luego la dirección que empieza con 0x. Queda copiada."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:26
+msgctxt "Hypha people, why linking is open"
+msgid "Open because decisions reach Hypha, and a vote there needs a known voter."
+msgstr "Abierto porque las decisiones llegan a Hypha, y un voto allá necesita un votante conocido."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:25
+msgctxt "Hypha people, why linking is open"
+msgid "Open because tokens here can go to Hypha, and they need a wallet to go to."
+msgstr "Abierto porque los tokens de aquí pueden ir a Hypha, y necesitan una billetera de destino."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:85
+msgctxt "Launch on Hypha, link to Hypha's form"
+msgid "Open Hypha's new space form"
+msgstr "Abrir el formulario de espacio nuevo de Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:148
+msgctxt "Launch on Hypha, link to Hypha's form"
+msgid "Open the Activate Space form"
+msgstr "Abrir el formulario Activate Space"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:123
+msgctxt "Launch on Hypha, link to Hypha's form"
+msgid "Open the Entry Method form"
+msgstr "Abrir el formulario Entry Method"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:114
+msgctxt "Launch on Hypha, link to Hypha's form"
+msgid "Open the Voting Method form"
+msgstr "Abrir el formulario Voting Method"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:96
+msgctxt "Launch on Hypha, label of the address box"
+msgid "Open your space on Hypha and paste its address here"
+msgstr "Abra su espacio en Hypha y pegue aquí su dirección"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:141
+msgctxt "Hypha account, sign-in button while it works"
+msgid "Opening Hypha…"
+msgstr "Abriendo Hypha…"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:79
+msgctxt "Hypha people, h3"
+msgid "People"
+msgstr "Personas"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:23
+msgctxt "Hypha account, how it was linked"
+msgid "proven by your signature"
+msgstr "probada con su firma"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:87
+msgctxt "Launch on Hypha, a value to paste"
+msgid "Purpose"
+msgstr "Propósito"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:172
+msgctxt "Launch on Hypha, button while it works"
+msgid "Reading Base…"
+msgstr "Leyendo Base…"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:56
+msgctxt "Launch on Hypha, while it loads"
+msgid "Reading Base…"
+msgstr "Leyendo Base…"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:128
+msgctxt "Hypha people, the sign-in is set up"
+msgid "Ready. Members see a button on their profile, and Hypha itself says which wallet is theirs."
+msgstr "Listo. Los miembros ven un botón en su perfil, y Hypha misma dice qué billetera es la suya."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:101
+msgctxt "Launch on Hypha, button"
+msgid "Save and find its number"
+msgstr "Guardar y buscar su número"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:88
+msgctxt "server message: hypha"
+msgid "Save your space's address on Hypha first"
+msgstr "Primero guarde la dirección de su espacio en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:106
+msgctxt "Hypha people, before a space is set"
+msgid "Save your space's number first. Then you see here who is in it."
+msgstr "Primero guarde el número de su espacio. Después verá aquí quién está en él."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:83
+msgctxt "server message: hypha"
+msgid "Say why, so they know what to put right"
+msgstr "Diga por qué, para que sepan qué corregir"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:132
+msgctxt "Launch on Hypha, how people join"
+msgid "Send each steward the space's address. They press Request Invite, and you vote yes. With {least} people a vote still passes when one is away."
+msgstr "Envíe a cada steward la dirección del espacio. Ellos presionan Request Invite y usted vota que sí. Con {least} personas una votación se aprueba aunque falte una."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:185
+msgctxt "Hypha people, button that opens the reason box"
+msgid "Send it back"
+msgstr "Devolverla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:176
+msgctxt "Hypha people, button that refuses"
+msgid "Send it back"
+msgstr "Devolverla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:166
+msgctxt "Hypha account, after asking"
+msgid "Sent. A steward will look at it."
+msgstr "Enviado. Un steward la revisará."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:106
+msgctxt "Launch on Hypha, a step"
+msgid "Set voting to {percent} and {percent}"
+msgstr "Ponga la votación en {percent} y {percent}"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:84
+msgctxt "Launch on Hypha, how to make a space"
+msgid "Sign in to Hypha, open its new space form, and paste these three. Leave everything else as it is."
+msgstr "Inicie sesión en Hypha, abra su formulario de espacio nuevo y pegue estos tres. Deje todo lo demás como está."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:159
+msgctxt "Launch on Hypha, where tokens are linked"
+msgid "Skip this while your tokens live only in the village. Otherwise open Tokens on this page: it gives the exact settings to choose on Hypha."
+msgstr "Salte este paso mientras sus tokens vivan solo en la aldea. Si no, abra Tokens en esta página: le da los ajustes exactos que debe elegir en Hypha."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:169
+msgctxt "Hypha people, when two people gave one address"
+msgid "Somebody else here has this address, or asked for it too. Find out whose it is before you confirm."
+msgstr "Otra persona de aquí tiene esta dirección, o también la pidió. Averigüe de quién es antes de confirmar."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:94
+msgctxt "Launch on Hypha, the space was found"
+msgid "Space {spaceId}, read from Base."
+msgstr "Espacio {spaceId}, leído de Base."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:134
+msgctxt "Hypha people, before the list of settings"
+msgid "Still missing, or not an address we can use:"
+msgstr "Todavía falta, o no es una dirección que podamos usar:"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:156
+msgctxt "Launch on Hypha, tokens"
+msgid "Stopped, and waiting for a steward: {stopped}."
+msgstr "Detenidos, en espera de un steward: {stopped}."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:128
+msgctxt "Hypha account, button"
+msgid "Take it back"
+msgstr "Retirarla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:127
+msgctxt "Hypha account, after taking an ask back"
+msgid "Taken back. Nothing is waiting."
+msgstr "Retirada. No hay nada en espera."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:93
+msgctxt "Launch on Hypha, a step"
+msgid "Tell the village which space is yours"
+msgstr "Diga a la aldea cuál es su espacio"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:20
+msgctxt "server message: hypha"
+msgid "That address cannot be linked from here. Ask a steward to look at it with you"
+msgstr "Esa dirección no se puede vincular desde aquí. Pida a un steward que la revise con usted"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:21
+msgctxt "server message: hypha"
+msgid "That ask changed a moment ago. Look at it again"
+msgstr "Esa solicitud cambió hace un momento. Mírela otra vez"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:15
+msgctxt "server message: hypha"
+msgid "That Hypha account belongs to another member here"
+msgstr "Esa cuenta de Hypha pertenece a otro miembro de aquí"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:38
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "That Hypha account or its wallet belongs to another member here. Ask a steward to look at it with you."
+msgstr "Esa cuenta de Hypha o su billetera pertenece a otro miembro de aquí. Pida a un steward que la revise con usted."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:180
+msgctxt "Hypha account, when a profile link is not one"
+msgid "That is not a Hypha profile link."
+msgstr "Ese no es un enlace de perfil de Hypha."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:81
+msgctxt "server message: hypha"
+msgid "That is not a Hypha profile. Paste the link to your own page there, or leave it empty"
+msgstr "Ese no es un perfil de Hypha. Pegue el enlace a su propia página de allá, o déjelo vacío"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:31
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "That sign-in had run out, or began in another browser. Start again from here."
+msgstr "Ese inicio de sesión venció, o empezó en otro navegador. Empiece de nuevo desde aquí."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:16
+msgctxt "server message: hypha"
+msgid "That wallet is already linked to you"
+msgstr "Esa billetera ya está vinculada a usted"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:132
+msgctxt "Hypha people, label of the return address"
+msgid "The address Hypha sends people back to"
+msgstr "La dirección a la que Hypha devuelve a las personas"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:82
+msgctxt "Hypha people, while the module is off"
+msgid "The Hypha module is off, so nobody can ask. Members can still unlink their own account."
+msgstr "El módulo de Hypha está apagado, así que nadie puede pedirlo. Los miembros todavía pueden desvincular su propia cuenta."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:54
+msgctxt "Launch on Hypha, when it would not load"
+msgid "The launch list didn't load."
+msgstr "La lista de lanzamiento no cargó."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:177
+msgctxt "Hypha account, label of the profile box"
+msgid "The link to your page there, if you like"
+msgstr "El enlace a su página de allá, si quiere"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:70
+msgctxt "Hypha people, when it would not load"
+msgid "The people list didn't load."
+msgstr "La lista de personas no cargó."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:167
+msgctxt "Hypha people, link to a person's page on Hypha"
+msgid "Their page on Hypha"
+msgstr "Su página en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:133
+msgctxt "Hypha people, when the village has no address of its own"
+msgid "This village has no address of its own yet. Set FRONTEND_URL where it is hosted."
+msgstr "Esta aldea todavía no tiene dirección propia. Ponga FRONTEND_URL donde está alojada."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:71
+msgctxt "Hypha people, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:55
+msgctxt "Launch on Hypha, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:150
+msgctxt "Hypha account, button"
+msgid "Unlink"
+msgstr "Desvincular"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:159
+msgctxt "Hypha account, after unlinking"
+msgid "Unlinked."
+msgstr "Desvinculada."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:146
+msgctxt "Hypha account, button that opens the form"
+msgid "Use another wallet"
+msgstr "Usar otra billetera"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:90
+msgctxt "Hypha people, h4 over the asks that wait"
+msgid "Waiting for you"
+msgstr "En espera de usted"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:172
+msgctxt "Hypha people, label of the reason box"
+msgid "What should they put right?"
+msgstr "¿Qué debe corregir?"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:129
+msgctxt "Hypha people, how to set the sign-in up"
+msgid "With this, Hypha itself says which wallet is whose and no steward has to check. Ask Hypha to register this village as a public client and give them the address below. Then fill in the three Connect with Hypha settings on this module."
+msgstr "Con esto, Hypha misma dice de quién es cada billetera y ningún steward tiene que revisarlo. Pida a Hypha que registre esta aldea como cliente público y deles la dirección de abajo. Después llene los tres ajustes de Connect with Hypha en este módulo."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:159
+msgctxt "Hypha account, the press that unlinks"
+msgid "Yes, unlink it"
+msgstr "Sí, desvincularla"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:22
+msgctxt "server message: hypha"
+msgid "You already asked. Take that one back first if it was wrong"
+msgstr "Usted ya lo pidió. Retire primero esa solicitud si estaba mal"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:62
+msgctxt "server message: hypha"
+msgid "You have a move on its way to the wallet you have now. Wait for it, or cancel it first"
+msgstr "Usted tiene un movimiento en camino a la billetera que usa ahora. Espere a que llegue, o cancélelo primero"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:37
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "You have a move on its way to the wallet you have now. Wait for it, or cancel it, then connect again."
+msgstr "Usted tiene un movimiento en camino a la billetera que usa ahora. Espere a que llegue, o cancélelo, y conecte otra vez."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:135
+msgctxt "Hypha account, while tokens are on their way"
+msgid "You have a move on its way, so this stays as it is until it arrives or you cancel it."
+msgstr "Usted tiene un movimiento en camino, así que esto se queda como está hasta que llegue o usted lo cancele."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts:53
+msgctxt "server message: hypha"
+msgid "You have asked many times today. Try again tomorrow"
+msgstr "Usted lo ha pedido muchas veces hoy. Inténtelo de nuevo mañana"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:30
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "You said no on Hypha, so nothing was linked."
+msgstr "Usted dijo que no en Hypha, así que no se vinculó nada."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/LaunchPart.tsx:146
+msgctxt "Launch on Hypha, the subscription"
+msgid "Your first proposal starts a free month."
+msgstr "Su primera propuesta inicia un mes gratis."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:104
+msgctxt "Hypha account, h2 on the profile"
+msgid "Your Hypha account"
+msgstr "Su cuenta de Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts:18
+msgctxt "notice wallet, title"
+msgid "Your Hypha account is linked"
+msgstr "Su cuenta de Hypha está vinculada"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/lib/noticeAreas/wallet.ts:21
+msgctxt "notice wallet, title"
+msgid "Your Hypha account is not linked yet"
+msgstr "Su cuenta de Hypha todavía no está vinculada"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:33
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Your Hypha profile has no wallet yet. Open Hypha once while signed in, then connect again."
+msgstr "Su perfil de Hypha todavía no tiene billetera. Abra Hypha una vez con su sesión iniciada y conecte otra vez."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:32
+msgctxt "Hypha account, after a sign-in to Hypha"
+msgid "Your Hypha profile is not finished. Finish it on Hypha, then connect again."
+msgstr "Su perfil de Hypha no está completo. Complételo en Hypha y conecte otra vez."
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:168
+msgctxt "Hypha account, label of the wallet box"
+msgid "Your Hypha wallet address"
+msgstr "La dirección de su billetera de Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:118
+msgctxt "Hypha account, link to the member's page on Hypha"
+msgid "Your page on Hypha"
+msgstr "Su página en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/parts/PeoplePart.tsx:102
+msgctxt "Hypha people, h4 over the comparison with the chain"
+msgid "Your space on Hypha"
+msgstr "Su espacio en Hypha"
+
+# needs-native-review: linking Hypha accounts and the launch list, 2 Jan 2027
+#: client/src/components/hypha/HyphaProfileCard.tsx:112
+msgctxt "Hypha account, label over the linked wallet"
+msgid "Your wallet there"
+msgstr "Su billetera de allá"

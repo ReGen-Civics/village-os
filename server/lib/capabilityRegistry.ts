@@ -291,6 +291,8 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/governance/ballots/:id/objections/:objectionId/rule",
       "/api/forum/threads/:id/decide",
       "/api/admin/roles/:id/holders",
+      "/api/admin/hypha/decisions/:id/bind",
+      "/api/admin/hypha/decisions/:id/match",
     ],
   },
   {

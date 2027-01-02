@@ -29,9 +29,11 @@ import {
   type SetupTarget,
 } from "../../shared/modules";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
+import { hyphaReadiness } from "../../shared/hyphaParts";
 import { commsReadiness } from "./comms/setup";
 import { recordEvent } from "./events";
 import { hasRealContent } from "./examples";
+import { hyphaParts } from "./hypha/parts";
 import { markModuleUse, usageMarkPending } from "./moduleUsage";
 import { secretValue } from "./secrets";
 import { isAnswered, stringVar } from "./variables";
@@ -509,7 +511,7 @@ const READINESS_HINTS: Record<string, string> = {
   exchange: "List a token and post its price first",
   commerce: "Create one product first",
   crowdpool: "Link one hub campaign first",
-  hypha: "Set your DHO address, then confirm one token contract first",
+  hypha: "Choose what Hypha should do for this village first",
   redemption: "Write how redemption works here first",
   events: "Say which hemisphere this village is in first",
   comms: "Finish the checklist in Comms Settings first",
@@ -545,8 +547,8 @@ export const READINESS_TARGETS: Record<string, SetupTarget> = {
   saberra: { kind: "config", module: "saberra", label: "Organisational Memory" },
   redemption: settingTarget("redemption.process_text"),
   events: settingTarget("calendar.hemisphere"),
-  // Hypha's address moves as its two halves are answered, so its reader picks
-  // between these rather than reading one fixed entry.
+  // Hypha's address moves as what it waits for is answered, so its reader picks
+  // between this and others.
   hypha: settingTarget("hypha.org_url"),
   comms: { kind: "tab", tab: "comms-settings", label: "Comms Settings" },
 };
@@ -574,8 +576,8 @@ let readinessAttached = false;
  * either (a room without a price reads as real content to the default, and a
  * stay nobody can book is not ready). Crowdpool and redemption have no rows
  * at all to count, so their content is config: a linked campaign, and the
- * words a member is told to follow. Hypha needs an address and a confirmed
- * binding, neither of which the examples engine knows how to see. Events is
+ * words a member is told to follow. Hypha is ready when one of the parts a
+ * village chose has what it needs, which no table can say. Events is
  * not waiting on content at all, but on an ANSWER — see its reader below.
  *
  * Every answer carries its `target` as well as its hint, so the surfaces that
@@ -667,36 +669,29 @@ export function attachModuleReadiness(getPool: () => Pool): void {
     }
     if (def.id === "hypha") {
       /*
-       * The third custom reader, and the one that keeps an unconfigured fork
-       * honest. This module's content is a DHO address plus at least one token
-       * contract a human confirmed, and neither is a row the examples engine
-       * knows how to count.
+       * The third custom reader. The module is several parts a village picks from
+       * (shared/hyphaParts.ts), so ready means one part somebody chose has what a
+       * person fills in beforehand: a space, its number, a key. A token contract
+       * confirmed for the readings still counts, as it did when the readings were
+       * all there was. A village that chose nothing has nothing to go live with.
        *
-       * Both halves are required and the order matters to the founder reading
-       * the hint. Without the org URL every Hypha surface hides by design
-       * (`shared/hypha.ts`), so a binding with no DHO behind it has nowhere to
-       * link out to. Without a confirmed binding there is no name, no supply
-       * and no treasury figure to show, and a page of empty cards is exactly
-       * the broken-looking module this reader exists to prevent.
+       * ITS ADDRESS MOVES WITH ITS ANSWER: what is missing first is where the
+       * link lands, so nobody is sent to a field they have already filled in.
        */
-      /*
-       * ITS ADDRESS MOVES WITH ITS ANSWER, which is why this reader builds one
-       * rather than reading a fixed entry. Sending a founder who has already
-       * set the DHO address back to the DHO address field is a link that looks
-       * like help and is not; once that half is answered, what is left is the
-       * contract to confirm, which is the Hypha panel further down the same
-       * card.
-       */
-      const bindings: SetupTarget = { kind: "config", module: "hypha", label: "the Hypha Bridge" };
+      const parts: SetupTarget = { kind: "config", module: "hypha", label: "the Hypha Bridge" };
+      const missing: Record<"choice" | "address" | "number" | "key", { hint: string; target: SetupTarget }> = {
+        choice: { hint, target: parts },
+        address: { hint: "Set your space's address on Hypha first", target },
+        number: { hint: "Set your space's number on Hypha first", target: settingTarget("hypha.space_id") },
+        key: { hint: "Save the key Hypha gave your space first", target: parts },
+      };
       def.readiness = async () => {
         try {
-          if (!stringVar("hypha.org_url").trim()) return { ready: false, hint, target };
-          const [[bound]] = await getPool().query<RowDataPacket[]>(
-            "SELECT COUNT(*) n FROM hypha_token_bindings",
-          );
-          return { ready: Number(bound.n) > 0, hint, target: bindings };
+          const [[bound]] = await getPool().query<RowDataPacket[]>("SELECT COUNT(*) n FROM hypha_token_bindings");
+          const at = hyphaReadiness(await hyphaParts(getPool()), { address: !!stringVar("hypha.org_url").trim(), contract: Number(bound.n) > 0 });
+          return { ready: at.ready, ...missing[at.missing ?? "choice"] };
         } catch {
-          return { ready: false, hint, target };
+          return { ready: false, hint, target: parts };
         }
       };
       continue;

@@ -57,6 +57,7 @@ import { getCalendarRow, occurrenceOf, type CalendarRow } from "./calendar";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
 import { TREASURY, ledgerEntryExists, memberAccount, postTransfer, tokenDef } from "./ledger";
 import { EVENT_ESCROW } from "./spending";
+import { onlyThereRefusal } from "./hypha/homes";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
 import { refusalWords } from "./refuse";
@@ -242,6 +243,12 @@ async function claimCharge(
     if (!price) {
       await conn.commit();
       return { done: FREE };
+    }
+    // A price set before the village chose that this token lives on Hypha only (0480). A place already paid for stood above.
+    const onlyThere = onlyThereRefusal(price.tokenType, tokenDef(price.tokenType)?.name ?? price.tokenType);
+    if (onlyThere) {
+      await conn.rollback();
+      return { done: { ok: false, ...onlyThere } };
     }
     let claimed: SeatChargeRow;
     if (existing) {

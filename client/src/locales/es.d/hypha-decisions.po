@@ -1,0 +1,604 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, where decisions live"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what a choice means"
+msgid "Members vote here, as always."
+msgstr "Los miembros votan aquí, como siempre."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, where decisions live"
+msgid "Both"
+msgstr "Ambos"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what a choice means"
+msgid "Members vote here. Changes to the rules are recorded on Hypha too."
+msgstr "Los miembros votan aquí. Los cambios a las reglas también quedan registrados en Hypha."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, where decisions live"
+msgid "Hypha"
+msgstr "Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what a choice means"
+msgid "Changes to the rules are voted on Hypha and come back here."
+msgstr "Los cambios a las reglas se votan en Hypha y vuelven aquí."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, which changes wait for Hypha"
+msgid "The big ones"
+msgstr "Los grandes"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, which changes wait for Hypha"
+msgid "All of them"
+msgstr "Todos"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, which changes wait for Hypha"
+msgid "None"
+msgstr "Ninguno"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Not in effect yet"
+msgstr "Todavía sin efecto"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Ready to put on Hypha"
+msgstr "Listo para llevarlo a Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Needs a second reader"
+msgstr "Falta que alguien más lo lea"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "On Hypha, being voted"
+msgstr "En Hypha, en votación"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Passed on Hypha"
+msgstr "Aprobado en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Did not pass on Hypha"
+msgstr "No se aprobó en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, state of a record"
+msgid "Stopped here"
+msgstr "Detenido aquí"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, toast after copying"
+msgid "Copied"
+msgstr "Copiado"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when the browser will not copy"
+msgid "Copying was blocked. Select the words and copy them."
+msgstr "No se pudo copiar. Seleccione el texto y cópielo."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, toast after naming a proposal"
+msgid "Saved. Somebody else now reads it on Hypha"
+msgstr "Guardado. Ahora otra persona lo lee en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, a proposal found on the chain"
+msgid "Proposal {id}, opened {when}"
+msgstr "Propuesta {id}, abierta el {when}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, toast after saying the words match"
+msgid "Noted. The vote on Hypha decides now"
+msgstr "Anotado. Ahora decide la votación en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, toast after saying the words differ"
+msgid "Let go. Name the right proposal"
+msgstr "Se soltó. Indique la propuesta correcta"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, link to the proposal"
+msgid "Proposal {id} on Hypha"
+msgstr "Propuesta {id} en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button"
+msgid "Copy the title"
+msgstr "Copiar el título"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button"
+msgid "Copy the words"
+msgstr "Copiar el texto"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button that copies an instruction for an assistant connected to Hypha"
+msgid "Hand this to your Claude"
+msgstr "Entregar esto a su Claude"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what the second reader does"
+msgid "Open it on Hypha and compare it with the words above. The chain cannot read words, so a person does."
+msgstr "Ábrala en Hypha y compárela con el texto de arriba. La cadena no lee palabras, así que lo hace una persona."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when the reader may not answer themselves"
+msgid "{who} named proposal {id}. Somebody else reads it there and says whether the words match."
+msgstr "{who} indicó la propuesta {id}. Otra persona la lee allá y dice si el texto coincide."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, toast after a check"
+msgid "Read Base and checked every record"
+msgstr "Se leyó Base y se revisó cada registro"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button that looks for the proposal on the chain"
+msgid "Look for it on Hypha"
+msgstr "Buscarla en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when no proposal was found"
+msgid "Nothing there fits yet. A new one takes about twenty minutes to settle."
+msgstr "Nada de allá encaja todavía. Una nueva tarda unos veinte minutos en asentarse."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button that picks a found proposal"
+msgid "This one"
+msgstr "Esta"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, label of the proposal field"
+msgid "Or its number or address"
+msgstr "O su número o dirección"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button that saves the proposal"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, mark on a change that is waiting"
+msgid "Waits for Hypha"
+msgstr "Espera a Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, fold over the words"
+msgid "The words"
+msgstr "El texto"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when the time to vote on Hypha has passed and nothing came of it"
+msgid "Voting there is over, and Hypha settles nothing by itself. Somebody in your space opens the proposal and asks it to finish."
+msgstr "La votación allá terminó, y Hypha no cierra nada por sí sola. Alguien de su espacio abre la propuesta y le pide que termine."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, how to put a record on Hypha"
+msgid "Copy the title and the words into a new Collective Agreement on Hypha, and publish it. Change nothing."
+msgstr "Copie el título y el texto en un nuevo Collective Agreement en Hypha y publíquelo. No cambie nada."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, link to Hypha's page for a new agreement"
+msgid "Write it on Hypha"
+msgstr "Escribirlo en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button"
+msgid "The words match"
+msgstr "El texto coincide"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button"
+msgid "They differ"
+msgstr "Es distinto"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, fold over naming another proposal"
+msgid "It is another proposal"
+msgstr "Es otra propuesta"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, while it loads"
+msgid "Loading decisions…"
+msgstr "Cargando las decisiones…"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when it would not load"
+msgid "Decisions didn't load."
+msgstr "Las decisiones no cargaron."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, the question"
+msgid "Where does the village decide on its rules?"
+msgstr "¿Dónde decide la aldea sus reglas?"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what coming back from Hypha does"
+msgid "Coming back here starts with this village's own unity and quorum. Choose another way to vote under Governance."
+msgstr "Al volver aquí se empieza con la unidad y el quórum propios de la aldea. Elija otra forma de votar en Gobernanza."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what has to be set first"
+msgid "First give this module your space's address and its number on Hypha."
+msgstr "Primero indique a este módulo la dirección de su espacio y su número en Hypha."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, while the module is off"
+msgid "The Hypha module is not open to members, so nothing new is recorded."
+msgstr "El módulo de Hypha no está abierto a los miembros, así que no se registra nada nuevo."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, label of the picker for which changes wait"
+msgid "Which changes wait until Hypha has passed them too?"
+msgstr "¿Qué cambios esperan a que Hypha también los apruebe?"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, when the choice counts"
+msgid "It counts for votes that close from now on."
+msgstr "Vale para las votaciones que cierren de ahora en adelante."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, what never goes to Hypha"
+msgid "Always decided here: starting the Game, handing a power over or back, how votes are counted, agreements, payments, and anything about a person."
+msgstr "Siempre se decide aquí: iniciar el Juego, entregar o devolver un poder, cómo se cuentan los votos, los acuerdos, los pagos y todo lo que trate de una persona."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, button that reads the chain now"
+msgid "Check now"
+msgstr "Revisar ahora"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/parts/DecisionsPart.tsx
+msgctxt "Hypha decisions, fold over finished records"
+msgid "Finished"
+msgstr "Terminados"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, where the decision is recorded"
+msgid "Recorded on Hypha, and passed there."
+msgstr "Registrada en Hypha, y aprobada allá."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, where the decision is recorded"
+msgid "It carried here, and Hypha ended it without passing it. It does not take effect."
+msgstr "Se aprobó aquí, y Hypha la cerró sin aprobarla. No entra en vigor."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, where the decision is recorded"
+msgid "Hypha ended its record without passing it. The decision here stands."
+msgstr "Hypha cerró su registro sin aprobarlo. La decisión de aquí sigue en pie."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, where the decision is recorded"
+msgid "It carried here, and takes effect once it passes on Hypha too."
+msgstr "Se aprobó aquí, y entra en vigor cuando también se apruebe en Hypha."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, where the decision is recorded"
+msgid "It is being recorded on Hypha too."
+msgstr "También se está registrando en Hypha."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/components/hypha/RecordedOnHypha.tsx
+msgctxt "decision page, link to the proposal that records the decision"
+msgid "Proposal {id} on Hypha"
+msgstr "Propuesta {id} en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "There is no such record"
+msgstr "No existe ese registro"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal does something besides agreeing to words. Only a plain agreement can carry a record"
+msgstr "Esa propuesta hace algo más que acordar un texto. Solo un acuerdo simple puede llevar un registro"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal has already ended without passing"
+msgstr "Esa propuesta ya terminó sin aprobarse"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal is not a plain agreement. On Hypha, choose Collective Agreement"
+msgstr "Esa propuesta no es un acuerdo simple. En Hypha, elija Collective Agreement"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "No agreement in your space fits this record yet. A new one takes about twenty minutes to settle on Base"
+msgstr "Ningún acuerdo de su espacio encaja todavía con este registro. Uno nuevo tarda unos veinte minutos en asentarse en Base"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Base has not settled a proposal with number {id}. A new one takes about twenty minutes"
+msgstr "Base no ha asentado ninguna propuesta con el número {id}. Una nueva tarda unos veinte minutos"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal belongs to another space on Hypha"
+msgstr "Esa propuesta es de otro espacio de Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "More than one agreement fits this record. Look for them, and choose which one it is"
+msgstr "Más de un acuerdo encaja con este registro. Búsquelos y elija cuál es"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal already records another decision"
+msgstr "Esa propuesta ya registra otra decisión"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That proposal was opened before this record was made, so it cannot be carrying it"
+msgstr "Esa propuesta se abrió antes de que existiera este registro, así que no puede llevarlo"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Paste the proposal's address on Hypha, or its number"
+msgstr "Pegue la dirección de la propuesta en Hypha, o su número"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Hypha gave that proposal another number than the one written inside it, which happens when two are published at once. Publish it again"
+msgstr "Hypha le dio a esa propuesta un número distinto del que lleva escrito, lo que pasa cuando se publican dos a la vez. Publíquela de nuevo"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "That record changed a moment ago. Look at it again"
+msgstr "Ese registro cambió hace un momento. Mírelo de nuevo"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "You named this proposal, so somebody else reads it and says whether the words match"
+msgstr "Usted indicó esta propuesta, así que otra persona la lee y dice si el texto coincide"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Give this village's space number on Hypha first"
+msgstr "Primero indique el número del espacio de esta aldea en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "No proposal number found in that. Hypha's page address does not carry it: paste the number, or ask a steward to find it under Decisions on the Hypha page of Admin"
+msgstr "No hay ningún número de propuesta ahí. La dirección de la página de Hypha no lo lleva: pegue el número, o pida a un custodio que lo busque en Decisiones, en la página de Hypha de Administración"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha passed this, and applying is switched off here: {title}"
+msgstr "Hypha aprobó esto, y aquí la aplicación está apagada: {title}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}"
+msgstr "Hypha aprobó esto, y nadie pudo comprobar qué espacio votó, así que decide una persona: {title}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Hypha ended this without passing it: {title}"
+msgstr "Hypha cerró esto sin aprobarlo: {title}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Read this on Hypha and say whether the words match: {title}"
+msgstr "Lea esto en Hypha y diga si el texto coincide: {title}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change waits to be put on Hypha: {title}"
+msgstr "Un cambio aprobado espera que lo lleven a Hypha: {title}"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.org_url, description"
+msgid "The one place this platform sends people for governance, proposals, treasury and membership on Hypha. Every module derives its deep links from this single value; leaving it blank hides every Hypha button, so nobody meets a dead link. Open your space on Hypha and copy the address up to its name: https://app.hypha.earth/en/dho/your-space."
+msgstr "El único lugar al que esta plataforma envía a las personas para gobernanza, propuestas, tesorería y membresía en Hypha. Cada módulo deriva sus enlaces directos de este único valor; dejarlo en blanco oculta todos los botones de Hypha, para que nadie se tope con un enlace roto. Abra su espacio en Hypha y copie la dirección hasta su nombre: https://app.hypha.earth/en/dho/your-space."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.space_id, description"
+msgid "The numeric id of your DAO's space on Hypha's Base contracts. Every on-chain proposal your DAO creates is stamped with it. The space's web address carries its name and no number, so look it up on the Hypha Bridge module's page. Fill this in and the governance webhook checks it: a delivery that names a different space is refused, even when its signature is good, because one hub watches Base for many villages off one listener and a routing mistake there arrives correctly signed. A delivery that names no space at all is recorded and an operator is told, and a passed one waits for a person to apply it, so an idle check is never read as a passing one. Left blank, nothing can be checked, so every passed vote waits for a person to apply it (after launch, any member can ask the village to decide it)."
+msgstr "El id numérico del espacio de su DAO en los contratos de Hypha en Base. Cada propuesta en cadena que crea su DAO lleva este sello. La dirección web del espacio lleva su nombre y ningún número, así que búsquelo en la página del módulo Puente de Hypha. Complételo y el webhook de gobernanza lo verifica: una entrega que nombra otro espacio se rechaza, aunque su firma sea válida, porque un solo centro vigila Base para muchas aldeas desde un solo receptor y un error de enrutamiento ahí llega correctamente firmado. Una entrega que no nombra ningún espacio se registra y se avisa a un operador, y una aprobada espera a que una persona la aplique, para que una verificación inactiva nunca se lea como una que pasó. En blanco, no se puede verificar nada, así que cada voto aprobado espera a que una persona lo aplique (después del lanzamiento, cualquier miembro puede pedir a la aldea que lo decida)."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, label"
+msgid "Record decisions on Hypha"
+msgstr "Registrar las decisiones en Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, description"
+msgid "Where a change to the Game's rules is written down once it carries. Village: here, as always. Both: it is decided here, and the stewards also record it as an agreement in your space on Hypha. To hold the vote itself on Hypha, set How village-wide ballots decide to Hypha: that choice covers this one. Starting the Game, handing a power over or back, how votes are counted, agreements, and everything about a person are decided here whatever this says."
+msgstr "Dónde queda escrito un cambio a las reglas del Juego cuando se aprueba. La aldea: aquí, como siempre. Ambos: se decide aquí, y los custodios también lo registran como un acuerdo en su espacio de Hypha. Para que la votación misma sea en Hypha, ponga Hypha en la forma en que deciden las votaciones de toda la aldea: esa elección incluye esta. Iniciar el Juego, entregar o devolver un poder, cómo se cuentan los votos, los acuerdos y todo lo que trate de una persona se deciden aquí, diga lo que diga esto."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, choice village, label"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, choice village, hint"
+msgid "Decided here, kept here."
+msgstr "Se decide aquí, se guarda aquí."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, choice both, label"
+msgid "Both"
+msgstr "Ambos"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_home, choice both, hint"
+msgid "Decided here, recorded on Hypha too."
+msgstr "Se decide aquí, y también se registra en Hypha."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, label"
+msgid "Changes that wait for Hypha"
+msgstr "Cambios que esperan a Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, description"
+msgid "While decisions are recorded in both places, which carried changes wait to take effect until the agreement on Hypha has passed too. Structural means every change above the routine size. A change that waits takes effect at its own time or when Hypha passes it, whichever is later, and never if Hypha ends it without passing it. It is read when a vote here closes. A change that only moves where decisions live never waits, so the village can always come back."
+msgstr "Mientras las decisiones se registran en ambos lugares, qué cambios aprobados esperan para entrar en vigor hasta que el acuerdo en Hypha también se apruebe. Los grandes son todos los cambios por encima del tamaño rutinario. Un cambio que espera entra en vigor a su hora o cuando Hypha lo aprueba, lo que llegue después, y nunca si Hypha lo cierra sin aprobarlo. Se lee cuando cierra una votación aquí. Un cambio que solo mueve dónde viven las decisiones nunca espera, para que la aldea siempre pueda volver."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice none, label"
+msgid "None"
+msgstr "Ninguno"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice none, hint"
+msgid "Every change takes effect here. Hypha keeps the record."
+msgstr "Cada cambio entra en vigor aquí. Hypha guarda el registro."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice structural, label"
+msgid "The big ones"
+msgstr "Los grandes"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice structural, hint"
+msgid "Structural and constitutional changes wait."
+msgstr "Esperan los cambios estructurales y constitucionales."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice all, label"
+msgid "All of them"
+msgstr "Todos"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.decisions_confirm, choice all, hint"
+msgid "Every recorded change waits."
+msgstr "Espera cada cambio registrado."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.agreements_address, label"
+msgid "Hypha's agreements contract"
+msgstr "El contrato de acuerdos de Hypha"
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable hypha.agreements_address, description"
+msgid "The contract a plain agreement on Hypha calls. The village checks it, so that only an agreement can stand as the record of a decision. The default is Hypha's own on Base. Change it only to test on another chain."
+msgstr "El contrato al que llama un acuerdo simple en Hypha. La aldea lo comprueba, para que solo un acuerdo pueda ser el registro de una decisión. El valor de fábrica es el de Hypha en Base. Cámbielo solo para probar en otra cadena."
+
+# needs-native-review: decisions and Hypha, 2 Jan 2027
+#: client/src/pages/Mint.tsx
+msgctxt "Mint, span"
+msgid "app.hypha.earth/en/dho/"
+msgstr "app.hypha.earth/en/dho/"

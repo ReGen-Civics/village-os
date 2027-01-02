@@ -697,15 +697,21 @@ describe.skipIf(!configured)("the Hypha bridge", () => {
     expect(await linkWallet(w.ctx, { userId: "x", address: w.chain.treasury, confirmAddress: w.chain.treasury, by: "s" })).toMatchObject({ ok: false });
   });
 
-  it("plans a new credit token on Hypha unless told village only, and refuses an open-ended supply", async () => {
+  it("plans a new credit token where the village's dial or the person says, and refuses an open-ended supply", async () => {
     const t = { slug: "sunny", name: "Sunny Day", kind: "credit" };
-    expect(preparedFor({ symbol: "SUN", maxSupply: 5000 }, t, true)).toEqual({ prepared: { name: "Sunny Day", symbol: "SUN", maxSupply: 5000 } });
-    expect(preparedFor({}, t, true)).toEqual({ prepared: { name: "Sunny Day", symbol: "SUNNY", maxSupply: 1_000_000 } });
-    expect(preparedFor({ villageOnly: true }, t, true)).toEqual({ prepared: null });
-    expect(preparedFor({}, t, false)).toEqual({ prepared: null });
-    expect(preparedFor({}, { ...t, kind: "voice" }, true)).toEqual({ prepared: null });
+    const stays = { prepared: null, home: "village" };
+    expect(preparedFor({}, t, true), "the dial ships as the village").toEqual(stays);
+    expect(preparedFor({ home: "hypha" }, t, true)).toMatchObject({ home: "hypha", prepared: { symbol: "SUNNY" } });
+    await setVariable(pool, "hypha.tokens_home", "both");
+    expect(preparedFor({ home: "village" }, t, true)).toEqual(stays);
+    expect(preparedFor({ symbol: "SUN", maxSupply: 5000 }, t, true)).toEqual({ prepared: { name: "Sunny Day", symbol: "SUN", maxSupply: 5000 }, home: "both" });
+    expect(preparedFor({}, t, true)).toEqual({ prepared: { name: "Sunny Day", symbol: "SUNNY", maxSupply: 1_000_000 }, home: "both" });
+    expect(preparedFor({ villageOnly: true }, t, true)).toEqual(stays);
+    expect(preparedFor({}, t, false)).toEqual(stays);
+    expect(preparedFor({}, { ...t, kind: "voice" }, true)).toEqual(stays);
     expect(preparedFor({ symbol: "SUN", maxSupply: 0 }, t, true)).toMatchObject({ code: "hypha.supplyShape" });
     expect(preparedFor({ symbol: "s1", maxSupply: 5 }, t, true)).toMatchObject({ code: "hypha.symbolShape" });
+    await setVariable(pool, "hypha.tokens_home", "village");
     const w = await world([], { link: false });
     await planOnHypha(pool, w.slug, { name: "Coin", symbol: "COIN", maxSupply: 10 });
     expect(await w.link()).toMatchObject({ state: "pending", contract: null, prepared: { symbol: "COIN", maxSupply: 10 } });

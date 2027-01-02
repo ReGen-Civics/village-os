@@ -18,6 +18,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "game.onlyProposerReportsTheirProposal": msg({ message: "Only the proposer reports their proposal's outcome", context: "server message: game" }),
   "game.onlyProposerTakesTheirProposal": msg({ message: "Only the proposer takes their proposal to the vote", context: "server message: game" }),
   "game.pasteHyphaProposalLinkId": msg({ message: "Paste the Hypha proposal link (or id) so the pass can be verified", context: "server message: game" }),
-  "game.pasteHyphaProposalSUrl": msg({ message: "Paste the Hypha proposal's URL (or its numeric id). No number found in that", context: "server message: game" }),
+  "game.pasteHyphaProposalSUrl": msg({ message: "No proposal number found in that. Hypha's page address does not carry it: paste the number, or ask a steward to find it under Decisions on the Hypha page of Admin", context: "server message: game" }),
   "game.sponsoringDraftTakesFullProposer": msg({ message: "Sponsoring a draft takes full proposer standing", context: "server message: game" }),
 };

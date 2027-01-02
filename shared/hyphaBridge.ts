@@ -9,6 +9,7 @@
  *
  * Nothing in this file reads a chain, a database or a clock.
  */
+import type { TokenHome } from "./hyphaHomes";
 
 /** What the bridge does in this village. `shadow` shows its work and moves nothing. */
 export const BRIDGE_MODES = ["off", "shadow", "live"] as const;
@@ -18,7 +19,8 @@ export type BridgeLinkState = "pending" | "linked" | "quarantined";
 export type BridgeDirection = "out" | "home";
 export type BridgeMoveState = "held" | "listed" | "confirmed" | "refunded" | "released" | "unclaimed";
 export type BridgeBatchState = "listed" | "published" | "executed" | "dead";
-export type WalletProof = "steward-checked" | "signed";
+/** `hypha-signin`: the member signed in to Hypha, and Hypha said which wallet is theirs. */
+export type WalletProof = "steward-checked" | "signed" | "hypha-signin";
 
 /** Hypha's airdrop form takes this many lines and no more. */
 export const MAX_BATCH_LINES = 50;
@@ -37,6 +39,8 @@ export interface BridgeMoveView {
   state: BridgeMoveState;
   createdAt: string;
   txHash: string | null;
+  /** True while the village's own contract has it (0484): no steward's list and no vote is in the way. */
+  byContract?: boolean;
 }
 
 export interface BridgeTokenView {
@@ -52,6 +56,10 @@ export interface BridgeTokenView {
   contract: string | null;
   /** Where a member sends this token to bring it home. */
   homeAddress: string | null;
+  /** It lives on Hypha (0480): what arrives here is sent on, and nobody sends or spends it here. */
+  onlyThere?: boolean;
+  /** Theirs stays here until they say to send it on: it came home, or they took a move back. */
+  keptHere?: boolean;
 }
 
 export interface MyBridge {
@@ -86,6 +94,8 @@ export interface AdminBridgeLink {
   bridgeAddress: string | null;
   canMove: boolean;
   prepared: PreparedToken | null;
+  /** Where the token lives (0480). Absent reads as both places. */
+  home?: TokenHome;
   /** Village units sitting in the bridge account. */
   out: number;
   /** Of those, units no mint has been seen for yet. */

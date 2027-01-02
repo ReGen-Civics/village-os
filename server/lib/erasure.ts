@@ -266,6 +266,8 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { guestPersonKey } from "../../shared/comms/kinds";
 import { ownsItsAddress } from "./applicantAccount";
 import { forgetHyphaBridgeFor } from "./hypha/bridge";
+import { forgetHyphaBooksFor } from "./hypha/seal";
+import { forgetRecordHands } from "../repos/hyphaDecisions";
 import { isTombstone } from "./oauthAccounts";
 import { forgetNotebookForMember } from "../repos/villageDocuments";
 import { DEPARTED_MEMBER_NAME } from "../../shared/memberFirstName";
@@ -852,6 +854,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "hypha-bridge",
       run: async () => {
         await forgetHyphaBridgeFor(pool, target.id);
+        await forgetHyphaBooksFor(pool, target.id); // the salts that tie their sealed lines to them (0483); every seal still holds
+        await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
       },
     },
     {
@@ -2153,6 +2157,8 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
       name: "hypha-bridge-after-tombstone",
       run: async () => {
         await forgetHyphaBridgeFor(pool, target.id);
+        await forgetHyphaBooksFor(pool, target.id); // the salts that tie their sealed lines to them (0483); every seal still holds
+        await forgetRecordHands(pool, target.id); // which records on Hypha they named or read (0481); the records stay
       },
     },
     {

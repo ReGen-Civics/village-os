@@ -1,18 +1,23 @@
 /**
  * Where a new token lives, asked in Admin's create form while the Hypha module
- * is on. "Create on Hypha too" is the default. The token is made here either
- * way; this records the two figures a person then types on Hypha.
+ * is on. It starts on the village's own dial, which ships as "village". The
+ * token is made here either way; this records where it will live, and the two
+ * figures a person then types on Hypha.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ModuleLifecycle } from "@shared/modules";
+import { isTokenHome, type TokenHome } from "@shared/hyphaHomes";
 import { FIELD, HINT, LABEL } from "@/components/journey/look";
 
 /** Hypha's own limits: 2 to 10 capital letters, and a cap its records can hold. */
 const SYMBOL = /^[A-Z]{2,10}$/;
 const MOST = 2147483647;
 
-export interface HyphaChoice { villageOnly: boolean; symbol: string; maxSupply: string }
-export const HYPHA_DEFAULT: HyphaChoice = { villageOnly: false, symbol: "", maxSupply: "" };
+/** `home` is null until somebody presses one, and then the village's dial is what it means. */
+export interface HyphaChoice { home: TokenHome | null; symbol: string; maxSupply: string }
+export const HYPHA_DEFAULT: HyphaChoice = { home: null, symbol: "", maxSupply: "" };
+
+const homeOf = (kind: string, choice: HyphaChoice, dial: unknown): TokenHome => (canGoToHypha(kind) ? choice.home ?? (isTokenHome(dial) ? dial : "village") : "village");
 
 export const hyphaIsOn = (lifecycles: Record<string, ModuleLifecycle> | null): boolean =>
   !!lifecycles?.hypha && lifecycles.hypha !== "off";
@@ -27,32 +32,39 @@ const supplyOf = (typed: string): number | null => {
 };
 
 /** What the create route is sent. A person who was never asked is never signed up. */
-export function hyphaBody(asked: boolean, kind: string, choice: HyphaChoice): { villageOnly: true } | { villageOnly: false; symbol: string; maxSupply: number } {
+export function hyphaBody(asked: boolean, kind: string, choice: HyphaChoice, dial: unknown): { home: TokenHome; symbol?: string; maxSupply?: number } {
   const maxSupply = supplyOf(choice.maxSupply);
-  if (!asked || choice.villageOnly || !canGoToHypha(kind) || maxSupply === null) return { villageOnly: true };
-  return { villageOnly: false, symbol: choice.symbol, maxSupply };
+  const home = homeOf(kind, choice, dial);
+  if (!asked || home === "village" || maxSupply === null) return { home: "village" };
+  return { home, symbol: choice.symbol, maxSupply };
 }
 
-/** False while "on Hypha too" is chosen and a figure it needs is missing. */
-export function hyphaReady(asked: boolean, kind: string, choice: HyphaChoice): boolean {
-  if (!asked || choice.villageOnly || !canGoToHypha(kind)) return true;
+/** False while Hypha is chosen and a figure it needs is missing. */
+export function hyphaReady(asked: boolean, kind: string, choice: HyphaChoice, dial: unknown): boolean {
+  if (!asked || homeOf(kind, choice, dial) === "village") return true;
   return SYMBOL.test(choice.symbol) && supplyOf(choice.maxSupply) !== null;
 }
 
-export default function CreateOnHypha({ kind, sendable, choice, onChange }: { kind: string; sendable: boolean; choice: HyphaChoice; onChange: (next: HyphaChoice) => void }) {
+export default function CreateOnHypha({ kind, sendable, choice, dial, onChange }: { kind: string; sendable: boolean; choice: HyphaChoice; dial: unknown; onChange: (next: HyphaChoice) => void }) {
   const { t } = useLingui();
   const may = canGoToHypha(kind);
-  const onHypha = may && !choice.villageOnly;
+  const home = homeOf(kind, choice, dial);
+  const onHypha = home !== "village";
+  const radio = "size-5 shrink-0 accent-notice";
   return (
     <fieldset className="my-2 w-full rounded-xl border border-border/60 px-4 py-3">
       <legend className={`${LABEL} px-1`}><Trans context="Hypha bridge, question in the new token form">Where should it live?</Trans></legend>
       <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-        <input type="radio" name="hypha-choice" className="size-5 shrink-0 accent-notice" checked={onHypha} disabled={!may} onChange={() => onChange({ ...choice, villageOnly: false })} />
-        <Trans context="Hypha bridge, choice in the new token form">Create on Hypha too</Trans>
+        <input type="radio" name="hypha-choice" className={radio} checked={!onHypha} onChange={() => onChange({ ...choice, home: "village" })} />
+        <Trans context="Hypha bridge, choice in the new token form">Village only</Trans>
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-        <input type="radio" name="hypha-choice" className="size-5 shrink-0 accent-notice" checked={!onHypha} onChange={() => onChange({ ...choice, villageOnly: true })} />
-        <Trans context="Hypha bridge, choice in the new token form">Village only</Trans>
+        <input type="radio" name="hypha-choice" className={radio} checked={home === "both"} disabled={!may} onChange={() => onChange({ ...choice, home: "both" })} />
+        <Trans context="Hypha bridge, choice in the new token form">Here and on Hypha</Trans>
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+        <input type="radio" name="hypha-choice" className={radio} checked={home === "hypha"} disabled={!may} onChange={() => onChange({ ...choice, home: "hypha" })} />
+        <Trans context="Hypha bridge, choice in the new token form">Hypha only: given here, used there</Trans>
       </label>
       {!may && <p className={HINT}><Trans context="Hypha bridge, when a kind of token cannot go to Hypha">Only a credit token can go to Hypha and come back.</Trans></p>}
       {onHypha && (

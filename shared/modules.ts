@@ -1998,33 +1998,47 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "hypha",
-    guild: ["basescan-api-key", "base-rpc-url"],
+    guild: ["basescan-api-key", "base-rpc-url", "hypha-space-key", "hypha-operator-key"],
     setupNeeds: [
       {
-        id: "dho-address",
-        kind: "decision",
-        ref: "hypha.org_url",
-        title: "Set your DHO address",
-        scope: "village",
-        phase: "before-enable",
-        need: "required",
-        fixAt: "/modules/hypha#setting-hypha.org_url",
-        since: "1.2.0",
-        certainty: "verified",
-        source: "server/lib/modules.ts READINESS_HINTS and READINESS_TARGETS",
-      },
-      {
-        id: "first-contract",
+        id: "choose-parts",
         kind: "content",
         ref: "hypha",
-        title: "Confirm one token contract",
+        title: "Choose what Hypha should do here",
         scope: "village",
         phase: "before-enable",
         need: "required",
         fixAt: "/modules/hypha",
+        since: "1.11.0",
+        certainty: "verified",
+        source: "server/lib/modules.ts READINESS_HINTS and shared/hyphaParts.ts hyphaReadiness",
+      },
+      // Most parts need the two below. The sealed books and linked accounts need neither.
+      {
+        id: "dho-address",
+        kind: "decision",
+        ref: "hypha.org_url",
+        title: "Set your space's address on Hypha",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/modules/hypha#setting-hypha.org_url",
         since: "1.2.0",
         certainty: "verified",
-        source: "server/lib/modules.ts READINESS_HINTS and READINESS_TARGETS",
+        source: "server/lib/hypha/parts.ts",
+      },
+      {
+        id: "space-number",
+        kind: "decision",
+        ref: "hypha.space_id",
+        title: "Set your space's number on Hypha",
+        scope: "village",
+        phase: "before-enable",
+        need: "recommended",
+        fixAt: "/modules/hypha#setting-hypha.space_id",
+        since: "1.11.0",
+        certainty: "verified",
+        source: "server/lib/hypha/parts.ts",
       },
     ],
     tier: "included",
@@ -2036,13 +2050,12 @@ export const MODULES: ModuleDef[] = [
     // this module does not touch.
     dataClass: "member-pii",
     group: "know-and-decide",
-    // Required, and honestly so: without a DHO address and a confirmed contract
-    // there is nothing to read. The Go-live card waits for readiness, which is
-    // what stops a fork shipping an empty page that looks broken.
+    // Required, and honestly so: every part starts off, so until somebody picks
+    // one there is nothing to go live with. The Go-live card waits for that.
     setup: "required",
     name: "Hypha Bridge",
     description:
-      "Your DAO on Hypha, read from Base and shown here: the contracts this village actually holds, total supply and treasury balance as the chain reports them, and governance outcomes that find their way back to the proposal they came from. Nothing here signs anything on Hypha. Once the stewards open the bridge, members can also move a village credit token to their own wallet there and bring it home. Needs a Base endpoint somebody pays for, and it says which of the two listener paths this village is on.",
+      "Choose what your space on Hypha does for this village, part by part: where tokens live, where decisions are recorded or voted on, whose account there is whose, a seal on the books, and short signals. Every part starts off, so switching the module on changes nothing until somebody picks one. Village tokens keep working here either way, and what crossed can always come home. It also shows your token contracts, their supply and your treasury as Base reports them. People publish and vote on Hypha: nothing here signs there unless you set up automatic delivery.",
     // FREE TO EVERY VILLAGE (R58c). No pricing record, no licence key, no
     // entitlement gate, and that is the v1.0 commercial shape for every module:
     // modules earn $ReGen from the builders' pool and cost a village nothing.

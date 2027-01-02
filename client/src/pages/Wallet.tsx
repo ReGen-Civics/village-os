@@ -73,6 +73,7 @@ const orderStatusWord = (status: string): string => (ORDER_STATUS_WORD[status] ?
 
 // Its own file, fetched after the page: most villages never open the bridge.
 const HyphaBridgeCard = lazy(() => import("@/components/hypha/HyphaBridgeCard"));
+const MyLinesCheck = lazy(() => import("@/components/hypha/MyLinesCheck"));
 
 export default function Wallet() {
   const { t } = useLingui();
@@ -321,6 +322,7 @@ export default function Wallet() {
           {user && redemptionModule && <RedemptionPanel />}
           {redemptionModule && <RedemptionQueue />}
           {user && <Suspense fallback={null}><HyphaBridgeCard onMoved={load} /></Suspense>}
+          {user && <Suspense fallback={null}><MyLinesCheck /></Suspense>}
 
           <div className="bg-card border border-border rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">

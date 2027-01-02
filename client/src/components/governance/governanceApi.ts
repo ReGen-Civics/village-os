@@ -12,6 +12,7 @@
  * field the server stopped sending should fail at the typecheck, not by
  * quietly showing an empty bar to a village mid-vote.
  */
+import type { DecisionRecordLine } from "@shared/hyphaDecisions";
 import type { VoiceSpreadView } from "@shared/voiceSpread";
 import { authToken } from "@/lib/gameApi";
 import { i18n } from "@lingui/core";
@@ -111,6 +112,8 @@ export interface Ballot {
   outcomeNote: string | null;
   /** A launch vote that carried and was refused at the carry: why the Game did not start. Absent on other ballots. */
   launchHeld?: string | null;
+  /** Where a closed decision is recorded on Hypha, and whether it waits for that. Null or absent when it is not. */
+  hyphaRecord?: DecisionRecordLine | null;
   closedBy: string | null;
   closedAt: string | null;
   tallies: { yesW: number; noW: number; abstainW: number };

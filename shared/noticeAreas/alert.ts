@@ -28,7 +28,16 @@ export const ALERT_NOTICE_KEYS = {
   "alert.exchangeOrdersStuck": { type: "payment", values: { count: "count", ids: "text" } },
   "alert.forumPostFlagged": { type: "moderation", values: {} },
   "alert.forumReportSerious": { type: "moderation", values: {} },
+  "alert.hyphaSpaceChanged": { type: "payments_alert", values: {} },
+  "alert.hyphaBooksChanged": { type: "governance", values: {} },
+  "alert.hyphaSignalsStopped": { type: "governance", values: {} },
+  "alert.hyphaPassedBrakeOn": { type: "governance", values: { title: "text" } },
+  "alert.hyphaPassedUnchecked": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordEnded": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordRead": { type: "governance", values: { title: "text" } },
+  "alert.hyphaRecordReady": { type: "governance", values: { title: "text" } },
   "alert.hyphaTokenStopped": { type: "payments_alert", values: { name: "text" } },
+  "alert.hyphaDeliveryStuck": { type: "payments_alert", values: { name: "text" } },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
   "alert.confirmationBounced": { type: "application_unconfirmed", values: { roles: "commaList" } },
   "alert.confirmationSpam": { type: "application_unconfirmed", values: { roles: "commaList" } },
@@ -129,6 +138,33 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.forumReportSerious": {
     title: { message: "A serious report on a forum post is waiting for review", context: "notice alert, title" },
+  },
+  "alert.hyphaSpaceChanged": {
+    title: { message: "Something about your space on Hypha needs a look. The Hypha module's page says what", context: "notice alert, title" },
+  },
+  "alert.hyphaBooksChanged": {
+    title: { message: "The ledger no longer matches a sealed moon. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaSignalsStopped": {
+    title: { message: "Signals are not reaching Hypha. Someone needs to look", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedBrakeOn": {
+    title: { message: "Hypha passed this, and applying is switched off here: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaPassedUnchecked": {
+    title: { message: "Hypha passed this, and nobody could check whose space voted, so a person decides: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordEnded": {
+    title: { message: "Hypha ended this without passing it: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordRead": {
+    title: { message: "Read this on Hypha and say whether the words match: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaRecordReady": {
+    title: { message: "A carried change waits to be put on Hypha: {title}", context: "notice alert, title" },
+  },
+  "alert.hyphaDeliveryStuck": {
+    title: { message: "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look", context: "notice alert, title" },
   },
   "alert.hyphaTokenStopped": {
     title: { message: "{name} stopped crossing to Hypha, both ways. Someone needs to look", context: "notice alert, title" },

@@ -31,6 +31,7 @@ const headers = (): Record<string, string> => {
 const PROOF: Record<WalletProof, MessageDescriptor> = {
   "steward-checked": msg({ message: "checked by a steward", context: "Hypha bridge, how a member's wallet was linked" }),
   signed: msg({ message: "proven by your signature", context: "Hypha bridge, how a member's wallet was linked" }),
+  "hypha-signin": msg({ message: "confirmed by Hypha", context: "Hypha bridge, how a member's wallet was linked" }),
 };
 
 const MOVE_STATE: Record<BridgeMoveState, MessageDescriptor> = {
@@ -75,20 +76,22 @@ export default function HyphaBridgeCard({ onMoved }: {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const cancel = async (id: string) => {
-    setCancelling(id);
+  const press = async (busy: string, path: string, landed: string) => {
+    setCancelling(busy);
     setError("");
     setNotice("");
-    const got = await ask(fetch(`/api/hypha/bridge/moves/${encodeURIComponent(id)}/cancel`, { method: "POST", headers: headers(), body: "{}" }));
+    const got = await ask(fetch(`/api/hypha/bridge/${path}`, { method: "POST", headers: headers(), body: "{}" }));
     setCancelling("");
     if (got.ok) {
-      setNotice(t({ message: "Cancelled. The tokens are back in your balance here.", context: "Hypha bridge, after cancelling a move" }));
+      setNotice(landed);
       onMoved?.();
     } else {
       setError(got.reason);
     }
     await load();
   };
+
+  const cancel = (id: string) => press(id, `moves/${encodeURIComponent(id)}/cancel`, t({ message: "Cancelled. The tokens are back in your balance here.", context: "Hypha bridge, after cancelling a move" }));
 
   if (!mine) {
     if (!failed || !hyphaOn) return null;
@@ -154,8 +157,9 @@ export default function HyphaBridgeCard({ onMoved }: {
           {mine.tokens.map((tok) => {
             const isOpen = open?.slug === tok.slug ? open.what : null;
             const onItsWay = mine.moves.some((m) => m.token === tok.slug && m.direction === "out" && (m.state === "held" || m.state === "listed"));
-            const canMove = movingOpen && tok.canMove && !!mine.wallet && !onItsWay;
-            const canComeHome = !!tok.homeAddress && !!mine.wallet && (tok.onHypha === null || tok.onHypha > 0);
+            // A token that lives on Hypha goes by itself, and is not brought home to be used here.
+            const canMove = movingOpen && tok.canMove && !!mine.wallet && !onItsWay && !tok.onlyThere;
+            const canComeHome = !tok.onlyThere && !!tok.homeAddress && !!mine.wallet && (tok.onHypha === null || tok.onHypha > 0);
             const name = tok.name;
             return (
               <li key={tok.slug} className={BOX}>
@@ -176,9 +180,10 @@ export default function HyphaBridgeCard({ onMoved }: {
                     )}
                   </div>
                 </dl>
+                {tok.onlyThere && <LivesThere token={tok} wallet={!!mine.wallet} busy={cancelling === tok.slug} onSendOn={() => void press(tok.slug, `tokens/${encodeURIComponent(tok.slug)}/send-on`, t({ message: "It is waiting for a steward's list, and goes to Hypha from there.", context: "Hypha bridge, after a member sends a kept balance on" }))} />}
                 {/* The closed door, the missing wallet and the move already on its way are each said once, in their own place. */}
-                {tok.reason && !tok.canMove && movingOpen && !!mine.wallet && !onItsWay && <p className={`${HINT} mt-2`}>{tok.reason}</p>}
-                {movingOpen && onItsWay && (
+                {tok.reason && !tok.canMove && !tok.onlyThere && movingOpen && !!mine.wallet && !onItsWay && <p className={`${HINT} mt-2`}>{tok.reason}</p>}
+                {movingOpen && onItsWay && !tok.onlyThere && (
                   <p className={`${HINT} mt-2`}>{t({ message: `You have a move of ${name} on its way. One at a time.`, context: "Hypha bridge, when a second move has to wait" })}</p>
                 )}
                 {(canMove || canComeHome) && (
@@ -234,7 +239,7 @@ export default function HyphaBridgeCard({ onMoved }: {
                       ? t({ message: `${amount} to Hypha`, context: "Hypha bridge, one move on the member's list" })
                       : t({ message: `${amount} home from Hypha`, context: "Hypha bridge, one move on the member's list" })}
                   </p>
-                  <p className="text-muted-foreground">{i18n._(MOVE_STATE[m.state])}</p>
+                  <p className="text-muted-foreground">{m.byContract ? t({ message: "Being made on Hypha by the village's own contract", context: "Hypha bridge, where a move stands" }) : i18n._(MOVE_STATE[m.state])}</p>
                   <p className="text-xs text-muted-foreground">
                     {t({ message: `Move ${moveNo}, ${when}`, context: "Hypha bridge, a move's number and day" })}
                   </p>
@@ -253,6 +258,28 @@ export default function HyphaBridgeCard({ onMoved }: {
         </div>
       )}
     </section>
+  );
+}
+
+/** A token that lives on Hypha: where what they hold here is going, in one sentence, and the one press there is. */
+function LivesThere({ token, wallet, busy, onSendOn }: { token: BridgeTokenView; wallet: boolean; busy: boolean; onSendOn: () => void }) {
+  const { t } = useLingui();
+  const name = token.name;
+  return (
+    <div className={`${HINT} mt-2 space-y-2`}>
+      <p>{t({ message: `${name} lives on Hypha. Send it and spend it there, from your own wallet.`, context: "Hypha bridge, a token that lives on Hypha only" })}</p>
+      {token.balance > 0 && !token.keptHere && (
+        <p>{wallet
+          ? t({ message: "What you hold here goes to your wallet by itself. Balances there are public, for good. You can take a move back until a steward puts it on a list.", context: "Hypha bridge, a balance that is about to be sent on" })
+          : t({ message: "What you hold here is waiting for your Hypha account. It is yours, and it goes there once your wallet is linked. Balances there are public, for good.", context: "Hypha bridge, a balance with no wallet to go to" })}</p>
+      )}
+      {token.balance > 0 && token.keptHere && (
+        <>
+          <p>{t({ message: "What you hold here stays here until you send it on.", context: "Hypha bridge, a balance kept in the village" })}</p>
+          <button type="button" disabled={busy} onClick={onSendOn} className={BTN_SECONDARY}>{t({ message: `Send ${name} on to Hypha`, context: "Hypha bridge, button that sends a kept balance on" })}</button>
+        </>
+      )}
+    </div>
   );
 }
 

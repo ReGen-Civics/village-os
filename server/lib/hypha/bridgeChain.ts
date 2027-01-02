@@ -26,7 +26,8 @@
 import { cleanAddress } from "../../../shared/hyphaBridge";
 import { baseChainClient, baseRpcUrl, rpcErrorText } from "../base-reads";
 import { PROPOSALS_ABI, SPACE_FACTORY_ABI, SPACE_TOKEN_ABI, TRANSFER_EVENT } from "./abi";
-import type { BridgeChain, ChainTransfer, ProposalFacts } from "./bridgePort";
+import type { BridgeChain, ChainTransfer, MoveMint, ProposalFacts } from "./bridgePort";
+import { MOVE_MINTED_EVENT } from "./operatorAbi";
 
 /** The two contract addresses, read at each use so a changed setting needs no restart. */
 export interface HyphaAddresses {
@@ -234,6 +235,25 @@ export function createBridgeChain(addresses: HyphaAddressesGetter): BridgeChain 
           }
         }
         return out.sort((a, b) => a.block - b.block || a.logIndex - b.logIndex);
+      }),
+
+    moveMints: (contract, fromBlock, toBlock) =>
+      ask("moves made by the bridge contract", async (client) => {
+        const address = mustAddress(contract, "the bridge contract");
+        await mustBeFinal(client, toBlock);
+        const out: MoveMint[] = [];
+        for (let start = fromBlock; start <= toBlock; start += LOG_STEP) {
+          const end = Math.min(start + LOG_STEP - 1, toBlock);
+          const logs = await client.getLogs({ address, event: MOVE_MINTED_EVENT, fromBlock: BigInt(start), toBlock: BigInt(end), strict: false });
+          for (const log of logs) {
+            const { moveNo, to, amount } = log.args;
+            if (log.removed || log.address.toLowerCase() !== address || log.transactionHash === null || log.logIndex === null || moveNo === undefined || to === undefined || amount === undefined) {
+              throw new Error(`a move between blocks ${start} and ${end} came back unreadable`);
+            }
+            out.push({ moveNo, to: to.toLowerCase(), wei: amount, txHash: log.transactionHash.toLowerCase(), logIndex: log.logIndex });
+          }
+        }
+        return out;
       }),
 
     proposalsSince: (spaceId, fromBlock) =>

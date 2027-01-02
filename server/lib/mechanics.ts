@@ -68,6 +68,7 @@ import {
 } from "../../shared/mintRuleKeys";
 import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { ceilingBinds } from "../../shared/workValue";
+import { readProposalInput } from "../../shared/hyphaDecisions";
 import { VOTE_RUNS_ON, isLifecycle, lifecycleWords, voteModuleSwitchProblem } from "../../shared/moduleSwitch";
 import { highestTierFrom, type ThresholdSettings as HighestTierSettings } from "../../shared/ballotSubjects";
 import { exitChangeKey, exitChangeOf, judgeMatrixItem, matrixChangeKey, type ExitVoteDoor } from "./consequenceVote";
@@ -1135,7 +1136,7 @@ export function displayChangeValue(key: string, raw: string): string {
  * rule this build cannot see would be a sentence about a payment nobody
  * checked.
  */
-function changeLabel(key: string, mintRules: Map<string, MintRuleValues>): string {
+export function changeLabel(key: string, mintRules: Map<string, MintRuleValues>): string {
   if (moduleOfChangeKey(key) !== null) return moduleChangeLabel(key);
   if (isMintRuleCreateKey(key)) {
     const rest = key.slice(MINT_RULE_CREATE_KEY_PREFIX.length);
@@ -1279,25 +1280,11 @@ export function rowToProposal(r: RowDataPacket): ProposalRow {
 }
 
 /**
- * Pull the numeric on-chain proposal id out of whatever the founder pastes:
- * a full Hypha app URL (the id is the last numeric path segment, query and
- * hash tolerated) or the bare number itself. Null when nothing numeric is
- * there — the caller should ask again rather than guess.
+ * The on-chain proposal number in whatever the founder pastes, or null when
+ * there is none and the caller should ask again. `readProposalInput` says what
+ * Hypha's own addresses look like and why they carry no number.
  */
-export function parseHyphaProposalId(input: string): string | null {
-  const s = String(input ?? "").trim();
-  if (/^\d{1,40}$/.test(s)) return s;
-  try {
-    const url = new URL(s);
-    const segments = url.pathname.split("/").filter(Boolean);
-    for (let i = segments.length - 1; i >= 0; i--) {
-      if (/^\d{1,40}$/.test(segments[i])) return segments[i];
-    }
-  } catch {
-    /* not a URL either */
-  }
-  return null;
-}
+export const parseHyphaProposalId = (input: string): string | null => readProposalInput(input).number;
 
 export async function proposalById(pool: Pool, id: string): Promise<ProposalRow | null> {
   const [rows] = await pool.query<RowDataPacket[]>("SELECT * FROM mechanics_proposals WHERE id = ?", [id]);

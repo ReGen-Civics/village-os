@@ -7,6 +7,7 @@
  * stewards voted on Hypha, a member sent tokens home. This finishes what they did:
  *
  *   made there, and on a list     the line has arrived
+ *   made by the village's own contract, which names the move: that move has arrived, and no other
  *   made there, and on no list    the token stops, both ways, and a person looks
  *   sent home from a known wallet given back to that member here
  *   sent home from anywhere else  kept aside for a steward to assign
@@ -23,11 +24,14 @@ import { randomUUID } from "crypto";
 import type { PoolConnection } from "mysql2/promise";
 import { HYPHA_BRIDGE_ACCOUNT, HYPHA_DECIMALS, unitsToText, unitsToWei, weiToUnits } from "../../../shared/hyphaBridge";
 import * as repo from "../../repos/hyphaBridge";
+import { homeRow, keepHere } from "../../repos/hyphaHomes";
 import { lockUserRowForUpdate } from "../../repos/users";
 import { balanceOf, memberAccount, postTransferOn, tokenDef } from "../ledger";
 import { refusalWords } from "../refuse";
 import { Refused, decide, inTransaction, isDead, otherChain, publish, readProposals, type BridgeCtx, type Outcome } from "./bridge";
 import type { ChainTransfer } from "./bridgePort";
+import { contractsOf } from "../../repos/hyphaOperator";
+import { isThisMove, numberTheMints } from "./operatorMatch";
 
 /** Blocks asked for at once. */
 const STEP = 2_000;
@@ -60,12 +64,20 @@ interface Span {
 async function readSpan(ctx: BridgeCtx, link: repo.LinkRow, finalized: number): Promise<Span | null> {
   const contract = link.contract!;
   const transfers: ChainTransfer[] = [];
+  // The village's own bridge contracts for this token (0484), an earlier one too: each says which move it made.
+  const makers = await contractsOf(ctx.pool, link.slug);
   let at = link.scanBlock;
   for (let i = 0; i < MAX_STEPS && at < finalized; i++) {
     const to = Math.min(at + STEP, finalized);
     const got = await ctx.chain.transfers(contract, at + 1, to);
     if (!got) return null;
-    transfers.push(...got);
+    let numbered: ChainTransfer[] | null = got;
+    for (const m of makers) {
+      const made = (await ctx.chain.moveMints?.(m.contract, at + 1, to)) ?? null;
+      numbered = made && numbered && numberTheMints(numbered, made);
+      if (!numbered) return null;
+    }
+    transfers.push(...numbered);
     at = to;
   }
   const complete = at === finalized;
@@ -135,10 +147,11 @@ async function applySpan(conn: PoolConnection, span: Span, accepted: boolean): P
 
   // ── Every mint against a line ────────────────────────────────────────────
   const listed = await repo.movesLocked(conn, slug, "listed");
-  const held = accepted ? await repo.movesLocked(conn, slug, "held") : [];
+  // A mint that names its move may find it still waiting here: the village's books were put back to an earlier day.
+  const held = accepted || mints.some((m) => m.moveNo !== undefined) ? await repo.movesLocked(conn, slug, "held") : [];
   const counted = await repo.confirmedMints(conn, slug, mints.map((m) => m.txHash));
   const take = (rows: repo.MoveRow[], m: ChainTransfer) => {
-    const i = rows.findIndex((r) => r.address === m.to && r.wei === m.wei);
+    const i = rows.findIndex((r) => isThisMove(r, m));
     return i < 0 ? null : rows.splice(i, 1)[0];
   };
   const landed: Array<{ row: repo.MoveRow; mint: ChainTransfer; note?: string }> = [];
@@ -146,9 +159,9 @@ async function applySpan(conn: PoolConnection, span: Span, accepted: boolean): P
   for (const mint of mints) {
     if (counted.has(`${mint.txHash}:${mint.logIndex}`)) continue;
     const row = take(listed, mint);
-    const waiting = row ? null : take(held, mint);
+    const waiting = row || (!accepted && mint.moveNo === undefined) ? null : take(held, mint);
     if (row) landed.push({ row, mint });
-    else if (waiting) landed.push({ row: waiting, mint, note: "Arrived outside a list, matched by a steward" });
+    else if (waiting) landed.push({ row: waiting, mint, note: mint.moveNo === undefined ? "Arrived outside a list, matched by a steward" : "Made by the village's contract under this move's number" });
     else strangers.push(mint);
   }
   if (strangers.length && !accepted) {
@@ -237,6 +250,8 @@ async function giveBack(conn: PoolConnection, m: { slug: string; userId: string;
     idempotencyKey: `hypha_${m.key}`,
   });
   if (!posted.ok || posted.duplicate) throw new Error(`hypha bridge: ${m.moveId} could not be given back: ${posted.error ?? "already paid"}`);
+  // A token that lives on Hypha is sent on from here, so what came home would leave again at once and circle for ever.
+  if ((await homeRow(conn, m.slug))?.home === "hypha") await keepHere(conn, m.userId, m.slug, "came-home");
 }
 
 /** Read one linked token up to the newest settled block. */

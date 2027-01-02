@@ -78,6 +78,8 @@ export default function BridgeWallets({ data, people, password, press, busy }: {
                     ? t({ message: "Retired", context: "Hypha bridge, a wallet no longer used" })
                     : w.proof === "signed"
                       ? t({ message: "Signed by them", context: "Hypha bridge, how a wallet was proven" })
+                      : w.proof === "hypha-signin"
+                      ? t({ message: "Confirmed by Hypha", context: "Hypha bridge, how a wallet was proven" })
                       : t({ message: "Checked by a steward", context: "Hypha bridge, how a wallet was proven" })}
                 </span>
                 {w.active && (retiring === w.userId ? (

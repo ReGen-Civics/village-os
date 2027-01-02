@@ -419,11 +419,15 @@ export async function markExpired(pool: Pool, ballotId: string): Promise<number>
  * landing exactly on it belongs to the cycle that just began. The digest holds
  * while this is above zero, because publishing "what changed this moon" with
  * the changes missing is the one page a returning player reads first.
+ *
+ * A change that waits for Hypha (0481) is left out. It may wait for weeks, it has
+ * changed nothing this moon, and one moon's digest must not wait with it.
  */
 export async function countUnfinishedBefore(pool: Pool, boundary: Date): Promise<number> {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS n FROM ballots WHERE status = 'passed' AND landing_status IN ('pending','applying') " +
-      "AND lands_at IS NOT NULL AND lands_at < ?",
+      "AND lands_at IS NOT NULL AND lands_at < ? AND NOT EXISTS (SELECT 1 FROM hypha_decisions h " +
+      "WHERE h.kind = 'ballot' AND h.ref = ballots.id AND h.waits = 1 AND h.state IN ('prepared','bound','matched'))",
     [sqlInstant(boundary)],
   );
   return Number(rows[0]?.n ?? 0);
@@ -616,4 +620,18 @@ export async function scheduledLandings(pool: Pool, ballotIds: readonly string[]
     [...ballotIds],
   );
   return new Set(rows.map((r) => String(r.id)));
+}
+
+/**
+ * A change that waited for Hypha, and Hypha ended it without passing it. It reads
+ * as failed, the way a vetoed one does, and it can never land. Zero means it was
+ * no longer waiting.
+ */
+export async function failRefusedOnHypha(pool: Pool, ballotId: string): Promise<number> {
+  const [res] = await pool.query<ResultSetHeader>(
+    "UPDATE ballots SET status = 'failed', landing_status = 'expired' " +
+      "WHERE id = ? AND status = 'passed' AND vetoed_at IS NULL AND landing_status IN ('pending','stalled')",
+    [ballotId],
+  );
+  return Number(res.affectedRows);
 }

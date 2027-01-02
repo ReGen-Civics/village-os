@@ -7,6 +7,7 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
+import HandToClaude from "./HandToClaude";
 import type { BridgeVillageToken, Press } from "./HyphaBridgePanel";
 
 /** Vouchers for one thing of the village's. They stay here. */
@@ -19,7 +20,8 @@ interface Shared { password: string; press: Press; busy: string }
 export default function BridgeTokens({ data, villageTokens, ...shared }: Shared & { data: AdminBridge; villageTokens: readonly BridgeVillageToken[] }) {
   const { t } = useLingui();
   const [other, setOther] = useState("");
-  const links = [...data.links].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
+  // A token the village chose to keep has nothing to make on Hypha.
+  const links = data.links.filter((l) => l.state !== "pending" || l.home !== "village").sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   /** Members must be able to send it here before it can cross. Unknown counts as yes: the server asks again. */
   const sendable = (slug: string) => villageTokens.find((x) => x.slug === slug)?.transferable !== false;
   const decimals = (slug: string) => villageTokens.find((x) => x.slug === slug)?.decimals ?? null;
@@ -73,6 +75,7 @@ function MakeAndLink({ slug, name, prepared, open, sendable, password, press, bu
   const [contract, setContract] = useState("");
   const [spaceId, setSpaceId] = useState("");
   const tokenName = prepared?.name ?? name;
+  const shortName = tokenName.slice(0, 30).trim();
   const symbol = prepared?.symbol ?? "";
   const maxSupply = prepared ? String(prepared.maxSupply) : "";
   const address = cleanAddress(contract);
@@ -111,6 +114,11 @@ function MakeAndLink({ slug, name, prepared, open, sendable, password, press, bu
         <p className={`${HINT} mt-2`}>
           <Trans context="Hypha bridge, what to do after the token is made on Hypha">Publish it and vote it through. Give nobody any yet: a token that already has a supply cannot be linked.</Trans>
         </p>
+        {prepared && (
+          <HandToClaude kind="issue-new-token" name={tokenName} symbol={symbol} maxSupply={prepared.maxSupply}
+            title={t({ message: `New token: ${shortName}`, context: "Hypha bridge, title of a proposal on Hypha, 50 letters at most" })}
+            text={t({ message: `${tokenName} already works in our village. This makes it here as well, so members can hold it in their own wallets. Nobody receives any yet.`, context: "Hypha bridge, text of a proposal on Hypha that makes a token" })} />
+        )}
       </div>
       <form
         className="space-y-3"
@@ -183,7 +191,8 @@ function Linked({ link, decimals, password, press, busy }: Shared & { link: Admi
       <p className="break-all text-xs text-muted-foreground">
         <Trans context="Hypha bridge, where a linked token lives">Contract <code className="select-all font-mono">{link.contract}</code>, space {link.spaceId}. Tokens come home to <code className="select-all font-mono">{link.bridgeAddress}</code>.</Trans>
       </p>
-      {link.state === "linked" && (
+      {/* Where it lives decides the rest: one that stays here never leaves, and one that lives on Hypha goes by itself. */}
+      {link.state === "linked" && (link.home ?? "both") === "both" && (
         <button
           type="button"
           role="switch"

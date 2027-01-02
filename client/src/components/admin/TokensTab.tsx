@@ -70,6 +70,8 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
   /** Asked only while the Hypha module is on. Its default is to make the token there too. */
   const hyphaOn = hyphaIsOn(lifecycles);
   const [hypha, setHypha] = useState(HYPHA_DEFAULT);
+  /** The village's own dial for where a new token lives. The form starts there. */
+  const [hyphaHome, setHyphaHome] = useState<unknown>(null);
   const [renaming, setRenaming] = useState<{ slug: string; name: string } | null>(null);
   /**
    * The recognition token's name from a ReGen Civics file (ProfileImport.tsx),
@@ -109,6 +111,7 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
         setHanded({ name, found: !!recognition });
       }
       setMintCap(Number(t.mintCapPerCycle) || 0);
+      setHyphaHome(t.hyphaHome);
       setPlayers(Array.isArray(p) ? p : []);
     } catch { setTokens([]); }
     setLoading(false);
@@ -121,7 +124,7 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
       const res = await fetch(`${API_BASE}/admin/tokens`, {
         method: "POST",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ ...form, ...hyphaBody(hyphaOn, form.kind, hypha) }),
+        body: JSON.stringify({ ...form, ...hyphaBody(hyphaOn, form.kind, hypha, hyphaHome) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
@@ -485,8 +488,8 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                   onChange={(e) => setForm({ ...form, transferable: e.target.checked })} />
                 <Trans context="tokens tab, create form, peer transfers">members may send it</Trans>
               </label>
-              {hyphaOn && <CreateOnHypha kind={form.kind} sendable={form.transferable} choice={hypha} onChange={setHypha} />}
-              <button onClick={create} disabled={!form.slug || !form.name || !hyphaReady(hyphaOn, form.kind, hypha)}
+              {hyphaOn && <CreateOnHypha kind={form.kind} sendable={form.transferable} choice={hypha} dial={hyphaHome} onChange={setHypha} />}
+              <button onClick={create} disabled={!form.slug || !form.name || !hyphaReady(hyphaOn, form.kind, hypha, hyphaHome)}
                 className={BTN_PRIMARY}>
                 <Trans context="TokensTab, button">Create
               </Trans></button>

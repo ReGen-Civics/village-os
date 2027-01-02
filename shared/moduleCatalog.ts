@@ -605,19 +605,19 @@ export const MODULE_CATALOG: Record<string, ModuleCatalogEntry> = {
     emblem: "Orbit",
   },
   hypha: {
-    promise: "Your DAO's real numbers from Base, on your own pages.",
+    promise: "Tokens, decisions and accounts, shared with your space on Hypha as far as you choose.",
     benefits: [
-      "Find your token contracts from your founder account, then confirm each one yourself",
-      "The name on screen is the one the contract answers to, read from the chain and dated",
-      "Total supply and treasury balance as facts about the village, not one member's holding",
-      "A failed chain read shows the last true figure with when it was true, and never a zero",
-      "Outcomes that match no proposal are listed for a steward instead of dropped",
+      "Each token lives in the village, in both places or on Hypha, and never in two places at once",
+      "Decisions stay here, are recorded on Hypha as well, or are voted on there, and Base says how each one ended",
+      "Members link their own Hypha account on their profile, and a steward confirms it",
+      "A checklist walks you onto Hypha, and each step turns green from what the chain says",
+      "When Base does not answer, nothing changes and no figure turns into a zero",
     ],
-    forWhom: "Villages whose equity and governance already live on a Hypha DAO on Base.",
+    forWhom: "Villages with a space on Hypha, or about to make one, that want tokens, votes or records on a public chain.",
     setupSummary:
-      "Set your DHO address and founder Base account, look your tokens up, and confirm each contract. Reading the chain needs a Base endpoint somebody pays for.",
+      "Choose your parts first. Most need your space's address and number on Hypha, and the guide inside helps you make the space. Signals need a key from Hypha.",
     dataSummary:
-      "Contract addresses, what those contracts call themselves, village-level supply and treasury figures, and a log of outcomes that arrived. Once the bridge is used, which member has which wallet address, and every move there and back.",
+      "Which member has which wallet, every move there and back, the decisions recorded on Hypha, and the sealed books, where members are written as codes. Also contract addresses, supply and treasury figures, and a log of outcomes that arrived.",
     hue: 175,
     emblem: "Landmark",
   },

@@ -4,7 +4,7 @@ import path from "node:path";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { describe, expect, it } from "vitest";
 import { precompileMessages } from "./precompileEnglish";
-import { bootChunks, CopyCollector, copyPartRead, LONG_MESSAGE_CHARS, partsBesideFiles, renderChunkCopy, SHORT_LITERAL_CHARS, wrapPreloadHelper, writeCopyParts } from "./copySplit";
+import { bootChunks, CopyCollector, copyPartRead, LONG_MESSAGE_CHARS, MOVED_MESSAGE_CHARS, partsBesideFiles, renderChunkCopy, SHORT_LITERAL_CHARS, wrapPreloadHelper, writeCopyParts } from "./copySplit";
 
 /**
  * Long English leaves the lazy chunks for a per-chunk part in dist/i18n
@@ -37,10 +37,25 @@ describe("precompileMessages with a split collector", () => {
   });
 
   it("measures the threshold on the English as written", () => {
-    const exact = "x".repeat(LONG_MESSAGE_CHARS);
+    const exact = "x".repeat(MOVED_MESSAGE_CHARS);
     const seen: string[] = [];
     precompileMessages(`t({id:"Ab12Cd",message:"${exact}"}); t({id:"Ef34Gh",message:"${exact.slice(1)}"})`, (id) => seen.push(id));
     expect(seen).toEqual(["Ab12Cd"]);
+  });
+
+  it("says which moved messages are short, so the chunk plan goes on counting them", () => {
+    const seen: boolean[] = [];
+    const long = "x".repeat(LONG_MESSAGE_CHARS);
+    precompileMessages(`t({id:"Ab12Cd",message:"${long}"}); t({id:"Ef34Gh",message:"${long.slice(1)}"})`, (_id, _compiled, short) => seen.push(short));
+    expect(seen).toEqual([false, true]);
+    const c = new CopyCollector();
+    c.record("/a.tsx", "Ab12Cd", JSON.stringify([long]));
+    c.record("/a.tsx", "Ef34Gh", JSON.stringify(["Save this one"]), true);
+    c.record("/a.tsx", "Ef34Gh", JSON.stringify(["Save this one"]), true);
+    expect(c.shortWords("/a.tsx")).toBe(',message:["Save this one"],message:["Save this one"]');
+    expect(c.shortWords("/b.tsx")).toBe("");
+    c.forget("/a.tsx");
+    expect(c.shortWords("/a.tsx")).toBe("");
   });
 
   it("moves nothing without a collector, which is how tests and dev run", () => {

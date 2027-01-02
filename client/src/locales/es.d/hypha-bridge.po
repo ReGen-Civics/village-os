@@ -4,12 +4,6 @@ msgstr ""
 "Language: es\n"
 
 # needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
-#: client/src/components/admin/HyphaModulePanel.tsx
-msgctxt "HyphaModulePanel, p"
-msgid "What this village reads from Base, who reads it, and where an outcome goes when it comes home. The platform reads the chain and links you out to Hypha to act. It signs nothing there. The token bridge below is the one part that moves village tokens."
-msgstr "Lo que esta aldea lee de Base, quién lo lee y adónde va un resultado cuando vuelve. La plataforma lee la cadena y le da enlaces a Hypha para actuar. Allá no firma nada. El puente de tokens de abajo es la única parte que mueve tokens de la aldea."
-
-# needs-native-review: moving tokens to Hypha and back, 2 Jan 2027
 #: client/src/components/hypha/BridgeLists.tsx
 msgctxt "Hypha bridge, button that compares the proposal with the list"
 msgid "Check the proposal"

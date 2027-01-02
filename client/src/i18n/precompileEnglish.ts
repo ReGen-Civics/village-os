@@ -106,15 +106,21 @@ function compiledLiteral(literal: string, head: string): string {
 }
 
 /**
- * English at least this long leaves a lazy chunk when the build splits copy
- * (copySplit.ts). A shorter message stays inline: its id and the lookup cost
- * about what the words do.
+ * What counts as long English: a chunk that holds any gets a part (copySplit.ts).
  */
 export const LONG_MESSAGE_CHARS = 40;
 
 /**
+ * English at least this long leaves a lazy chunk when the build splits copy. It was LONG_MESSAGE_CHARS until 2 Jan 2027,
+ * and a message from 20 to 39 characters still left `,message:[x[12]]` behind, because its words moved as a plain string:
+ * 6,552 of those on de9913ad, 108 KB. Whole, it leaves its id. Measured there: members' files 7932 to 7732 KB, admin's 2220
+ * to 2096, and what a page waits for (its files with their parts, gzipped) about half a percent more, for the ids written twice.
+ */
+export const MOVED_MESSAGE_CHARS = 12;
+
+/**
  * Compile every macro message in `code`. With `onLong` (the production build
- * only, see copySplit.ts), a message of LONG_MESSAGE_CHARS or more is taken
+ * only, see copySplit.ts), a message of MOVED_MESSAGE_CHARS or more is taken
  * OUT of its descriptor instead, leaving `{ id }`, and handed to `onLong` with
  * its compiled form as JSON. The runtime then finds it by id in the English
  * the chunk loads before it runs.
@@ -132,7 +138,7 @@ export const LONG_MESSAGE_CHARS = 40;
  */
 export function precompileMessages(
   code: string,
-  onLong?: (id: string, compiledJson: string) => void,
+  onLong?: (id: string, compiledJson: string, short: boolean) => void,
   dropAt?: (index: number) => boolean,
   dropContext = false,
   onMessage?: (id: string, compiledJson: string, context: string) => void,
@@ -180,11 +186,12 @@ export function precompileMessages(
     // Every message the build sees, whether it stays, moves to a part or is dropped for a mirror: the words list (wordsList.ts).
     onMessage?.(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled, context ? literalText(context.literal) : "");
     const drop = dropAt?.(m.index) ?? false;
-    if (drop || (onLong && literalText(msg[1]).length >= LONG_MESSAGE_CHARS)) {
+    const chars = literalText(msg[1]).length;
+    if (drop || (onLong && chars >= MOVED_MESSAGE_CHARS)) {
       // `head` matched ID, so it holds Lingui's 6-character hashed id. An
       // explicit `id:` of another shape never matches ID and is never split.
       // A dropped message goes nowhere: its shared English table ships it.
-      if (!drop) onLong!(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled);
+      if (!drop) onLong!(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled, chars < LONG_MESSAGE_CHARS);
       // Drop `message: <literal>` and one comma beside it: the one after when
       // another field follows, else the one before it.
       const after = /^\s*,\s*/.exec(code.slice(fieldsEnd));
@@ -232,7 +239,7 @@ export function mirrorSpans(code: string): Array<[number, number]> {
 /** Drop every macro message inside a `mirrorOf(...)` or `englishKeyed(...)` call, compile the rest (see mirrorSpans). */
 export function stripMirrorMessages(
   code: string,
-  onLong?: (id: string, compiledJson: string) => void,
+  onLong?: (id: string, compiledJson: string, short: boolean) => void,
   dropContext = false,
   onMessage?: (id: string, compiledJson: string, context: string) => void,
 ): string {
@@ -249,7 +256,8 @@ export interface WordsListSink {
 
 /** Where the build's split English is collected, per module (copySplit.ts). */
 export interface LongCopySink {
-  record(moduleId: string, id: string, compiledJson: string): void;
+  /** `short`: under LONG_MESSAGE_CHARS, so the chunk plan still counts it (CopyCollector.shortWords). */
+  record(moduleId: string, id: string, compiledJson: string, short?: boolean): void;
   /** A module's earlier messages, dropped when the module is transformed again. */
   forget(moduleId: string): void;
 }
@@ -278,7 +286,7 @@ export function precompileEnglish(split?: LongCopySink, words?: WordsListSink): 
       sink?.forget(id);
       list?.forget(id);
       const onMessage = list ? (msgId: string, compiled: string, context: string) => list.record(id, msgId, compiled, context) : undefined;
-      const onLong = sink ? (msgId: string, compiled: string) => sink.record(id, msgId, compiled) : undefined;
+      const onLong = sink ? (msgId: string, compiled: string, short: boolean) => sink.record(id, msgId, compiled, short) : undefined;
       // A production build drops a mirror's English (mirrorSpans) and every context (precompileMessages); dev and vitest keep both.
       const out = building ? stripMirrorMessages(code, onLong, true, onMessage) : precompileMessages(code, onLong, undefined, false, onMessage);
       return out === code ? null : { code: out, map: null };

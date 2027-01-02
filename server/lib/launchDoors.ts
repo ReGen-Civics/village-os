@@ -44,6 +44,9 @@ export const VOTE_RULE_DIAL_EXTRAS: readonly string[] = [
   // not be able to choose who answers.
   "governance.launch_roll",
   "governance.default_method",
+  // Whether a carried change waits for Hypha before it takes effect (0481).
+  "hypha.decisions_home",
+  "hypha.decisions_confirm",
   "governance.consent_window_days",
   "governance.steward_veto_tiers",
   "governance.hypha_threshold",

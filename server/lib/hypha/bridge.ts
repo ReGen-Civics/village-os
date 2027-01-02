@@ -42,12 +42,16 @@ import {
 } from "../../../shared/hyphaBridge";
 import { retryLostRace } from "../../db/concurrency";
 import * as repo from "../../repos/hyphaBridge";
+import { dropWaitingFor, forgetHyphaPersonFor } from "../../repos/hyphaPeople";
 import { lockUserRowForUpdate } from "../../repos/users";
 import { lockLedgerAccounts, memberAccount, postTransferOn, tokenDef, type TokenDef } from "../ledger";
 import { refusalWords, type RefusalWords } from "../refuse";
 import { MODULE_VOUCHERS } from "../spending";
 import { boolVar, stringVar } from "../variables";
 import type { BridgeChain, ProposalFacts } from "./bridgePort";
+import { forgetHoldsOf, keepHere } from "../../repos/hyphaHomes";
+import { isTokenHome, type TokenHome } from "../../../shared/hyphaHomes";
+import { homeForNewTokens, loadTokenHomes } from "./homes";
 import { proposalDifferences, touchesToken } from "./proposalMatch";
 
 export interface BridgeCtx {
@@ -136,30 +140,33 @@ function symbolFrom(name: string, slug: string): string {
 
 /**
  * What to choose on Hypha for a token being created here. Null when it stays in
- * the village: the module is off, the person said so, or its kind cannot cross.
+ * the village: the module is off, its kind cannot cross, or that is the choice.
+ * The choice is the person's, and the village's dial where they made none.
  */
 export function preparedFor(
-  body: { villageOnly?: unknown; symbol?: unknown; maxSupply?: unknown } | undefined,
+  body: { home?: unknown; villageOnly?: unknown; symbol?: unknown; maxSupply?: unknown } | undefined,
   token: { slug: string; name: string; kind: string },
   moduleOn: boolean,
-): { prepared: PreparedToken | null } | RefusalWords {
-  if (!moduleOn || body?.villageOnly === true || token.kind !== "credit") return { prepared: null };
+): { prepared: PreparedToken | null; home: TokenHome } | RefusalWords {
+  const dial = homeForNewTokens();
+  const home = isTokenHome(body?.home) ? body.home : body?.villageOnly === true ? "village" : body?.villageOnly === false && dial === "village" ? "both" : dial;
+  if (!moduleOn || home === "village" || token.kind !== "credit") return { prepared: null, home: "village" };
   const symbol = String(body?.symbol ?? "").trim() || symbolFrom(token.name, token.slug);
   const maxSupply = body?.maxSupply == null || body.maxSupply === "" ? USUAL_SUPPLY : Number(body.maxSupply);
   if (!SYMBOL.test(symbol)) return refusalWords("hypha.symbolShape", "A symbol on Hypha is 2 to 10 capital letters");
   if (!Number.isInteger(maxSupply) || maxSupply < 1 || maxSupply > MOST_SUPPLY) {
     return refusalWords("hypha.supplyShape", "The most that may exist on Hypha is a whole number from 1 to 2147483647. Hypha reads 0 as no limit");
   }
-  return { prepared: { name: token.name, symbol, maxSupply } };
+  return { prepared: { name: token.name, symbol, maxSupply }, home };
 }
 
 /** Record that a token made here is also to be made on Hypha. */
-export const planOnHypha = (pool: Pool, slug: string, prepared: PreparedToken): Promise<void> => repo.savePendingLink(pool, slug, prepared);
+export const planOnHypha = (pool: Pool, slug: string, prepared: PreparedToken, home: TokenHome = "both"): Promise<void> => repo.savePendingLink(pool, slug, prepared, home);
 
 // ── Out ─────────────────────────────────────────────────────────────────────
 
 /** Why nobody can start a move right now, before any token or person is named. */
-function doorRefusal(moduleOn: boolean): RefusalWords | null {
+export function doorRefusal(moduleOn: boolean): RefusalWords | null {
   if (!moduleOn || bridgeMode() === "off") return refusalWords("hypha.bridgeClosed", "Moving to Hypha is closed in this village just now");
   if (bridgePaused()) return refusalWords("hypha.bridgePaused", "New moves to Hypha are paused");
   if (bridgeMode() !== "live") return refusalWords("hypha.bridgeShadow", "The stewards are still testing the bridge, so nothing moves yet");
@@ -221,28 +228,38 @@ export async function requestMove(
       throw new Refused(409, refusalWords("hypha.moveOpen", "You already have a move of {name} on its way. Wait for it, or cancel it first", { name }));
     }
 
-    const id = `hmv-${randomUUID()}`;
-    await repo.insertMove(conn, {
-      id, direction: "out", slug, userId: input.userId, address: wallet.address, units,
-      wei: unitsToWei(units, def.decimals), state: "held", txHash: null, logIndex: null, sourceKey, note: null,
-    });
-    const posted = await postTransferOn(conn, {
-      from: account,
-      to: HYPHA_BRIDGE_ACCOUNT,
-      tokenType: slug,
-      // ALREADY MINOR: the wire, the row and the ledger all count in the token's smallest unit.
-      amount: units,
-      source: "hypha_out",
-      sourceRef: id,
-      description: "Moved to Hypha",
-      idempotencyKey: `hypha_out:${id}`,
-    });
-    if (!posted.ok) {
-      // The ledger's own sentence names accounts by their internal ids, so a member reads this one.
-      throw new Refused(409, refusalWords("hypha.notEnough", "You do not hold that much {name} free to move", { name }));
-    }
+    const id = await takeOut(conn, { def, userId: input.userId, address: wallet.address, units, sourceKey, note: null });
+    // The ledger's own sentence names accounts by their internal ids, so a member reads this one.
+    if (!id) throw new Refused(409, refusalWords("hypha.notEnough", "You do not hold that much {name} free to move", { name }));
     return { move: (await repo.moveById(conn, id))!, again: false };
   });
+}
+
+/**
+ * The row and its posting, for a member's press and for the job that sends on
+ * what lives on Hypha. Null when the ledger said no: throw, so the row goes too.
+ */
+export async function takeOut(
+  conn: PoolConnection,
+  m: { def: TokenDef; userId: string; address: string; units: number; sourceKey: string; note: string | null },
+): Promise<string | null> {
+  const id = `hmv-${randomUUID()}`;
+  await repo.insertMove(conn, {
+    id, direction: "out", slug: m.def.slug, userId: m.userId, address: m.address, units: m.units,
+    wei: unitsToWei(m.units, m.def.decimals), state: "held", txHash: null, logIndex: null, sourceKey: m.sourceKey, note: m.note,
+  });
+  const posted = await postTransferOn(conn, {
+    from: memberAccount(m.userId),
+    to: HYPHA_BRIDGE_ACCOUNT,
+    tokenType: m.def.slug,
+    // ALREADY MINOR: the wire, the row and the ledger all count in the token's smallest unit.
+    amount: m.units,
+    source: "hypha_out",
+    sourceRef: id,
+    description: "Moved to Hypha",
+    idempotencyKey: `hypha_out:${id}`,
+  });
+  return posted.ok ? id : null;
 }
 
 /** Give a waiting move back: the opposite posting, in the transaction that moved the row. */
@@ -281,6 +298,8 @@ export async function cancelMove(ctx: BridgeCtx, input: { userId: string; id: st
       throw new Refused(409, refusalWords("hypha.cancelWaits", "This move was on a list, and the stewards are looking into that token. Nothing is lost"));
     }
     await refundHeld(conn, move, "Cancelled by the member");
+    // A token that lives on Hypha would be sent on again at once. They said no, so it stays until they say otherwise.
+    if (link?.home === "hypha") await keepHere(conn, input.userId, seen.slug, "cancelled");
     return { move: (await repo.moveById(conn, move.id))! };
   });
 }
@@ -300,6 +319,8 @@ export async function forgetHyphaBridgeFor(pool: Pool, userId: string): Promise<
     });
   }
   await repo.forgetAddressesOf(pool, userId);
+  await forgetHoldsOf(pool, userId);
+  await forgetHyphaPersonFor(pool, userId);
 }
 
 /** What the module switch asks: nothing may be between the two places when it goes off. */
@@ -476,7 +497,7 @@ export async function linkToken(ctx: BridgeCtx, input: { slug: string; contract:
     return no(409, refusalWords("hypha.contractHasSupply", "Some of that token already exists on Hypha. Only a new one that nobody holds can be linked"));
   }
 
-  return decide(ctx.pool, async (conn) => {
+  const out = await decide(ctx.pool, async (conn) => {
     await repo.ensureLinkRow(conn, def.slug);
     const link = await repo.linkLocked(conn, def.slug);
     if (link && link.state !== "pending" && (await repo.countMovesOf(conn, def.slug))) {
@@ -492,6 +513,8 @@ export async function linkToken(ctx: BridgeCtx, input: { slug: string; contract:
     });
     return { slug: def.slug };
   });
+  if (out.ok) await loadTokenHomes(ctx.pool);
+  return out;
 }
 
 /** Open or close members' moves of one token. What is already on its way, and on its way home, is untouched. */
@@ -502,6 +525,10 @@ export async function allowMoves(ctx: BridgeCtx, input: { slug: string; canMove:
   return decide(ctx.pool, async (conn) => {
     const link = await repo.linkLocked(conn, input.slug);
     if (!link || link.state === "pending") throw new Refused(409, refusalWords("hypha.linkFirst", "Link that token to its contract on Hypha first"));
+    // Opening this on a token that lives on Hypha would start every balance moving, and closing it would leave them nowhere to go.
+    const name = tokenDef(input.slug)?.name ?? input.slug;
+    if (link.home === "hypha") throw new Refused(409, refusalWords("hypha.homeDecides", "{name} lives on Hypha, so its moves follow that choice. Change where it lives, or pause the bridge", { name }));
+    if (link.home === "village" && input.canMove) throw new Refused(409, refusalWords("hypha.homeIsVillage", "{name} lives in the village only. Choose both places for it first", { name }));
     await repo.setCanMove(conn, link.slug, input.canMove);
     return { canMove: input.canMove };
   });
@@ -522,21 +549,32 @@ export async function linkWallet(
   if (!address) return no(400, refusalWords("hypha.walletShape", "That is not a wallet address. It is 0x and 40 letters and numbers"));
   if (cleanAddress(input.confirmAddress) !== address) return no(400, refusalWords("hypha.walletTwice", "The two addresses differ. Type the same one twice"));
   return decide(ctx.pool, async (conn) => {
-    if (!(await lockUserRowForUpdate(conn, input.userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
-    if ((await repo.allLinks(conn)).some((l) => l.bridgeAddress === address || l.contract === address)) {
-      throw new Refused(409, refusalWords("hypha.walletIsTreasury", "That address is the village's own on Hypha"));
-    }
-    const known = await repo.walletAt(conn, address);
-    if (known && known.userId !== input.userId) {
-      throw new Refused(409, refusalWords("hypha.walletTaken", "That address belongs to another member here, and an address never changes hands"));
-    }
-    if (known?.active) return { address };
-    await refuseWhileMoving(conn, input.userId);
-    await repo.retireWallets(conn, input.userId);
-    if (known) await repo.reviveWallet(conn, known.id, input.by);
-    else await repo.insertWallet(conn, { id: shortId("hwl"), userId: input.userId, address, proof: "steward-checked", addedBy: input.by });
+    await recordWallet(conn, { userId: input.userId, address, by: input.by });
     return { address };
   });
+}
+
+/** The same, inside a caller's own transaction (people.ts: a confirmed request, or a sign-in to Hypha). Throws `Refused`. */
+export async function recordWallet(conn: PoolConnection, w: { userId: string; address: string; by: string }): Promise<void> {
+  const taken = () => new Refused(409, refusalWords("hypha.walletTaken", "That address belongs to another member here, and an address never changes hands"));
+  if (!(await lockUserRowForUpdate(conn, w.userId)).length) throw new Refused(404, refusalWords("common.noSuchMember", "no such member"));
+  if ((await repo.allLinks(conn)).some((l) => l.bridgeAddress === w.address || l.contract === w.address)) {
+    throw new Refused(409, refusalWords("hypha.walletIsTreasury", "That address is the village's own on Hypha"));
+  }
+  const known = await repo.walletAt(conn, w.address);
+  if (known && known.userId !== w.userId) throw taken();
+  await dropWaitingFor(conn, w.userId, w.address);
+  if (known?.active) return;
+  await refuseWhileMoving(conn, w.userId);
+  await repo.retireWallets(conn, w.userId);
+  if (known) return repo.reviveWallet(conn, known.id, w.by);
+  try {
+    await repo.insertWallet(conn, { id: shortId("hwl"), userId: w.userId, address: w.address, proof: "steward-checked", addedBy: w.by });
+  } catch (e) {
+    // Two people given one address in the same moment: the address's own key let one of them through.
+    if ((e as { code?: string })?.code === "ER_DUP_ENTRY") throw taken();
+    throw e;
+  }
 }
 
 /** The member stops using their wallet. The address stays theirs, so a late arrival still reaches them. */

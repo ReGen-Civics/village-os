@@ -1,0 +1,431 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, when the browser cannot hash"
+msgid "This browser could not work it out. Open the village on a secure address and try again."
+msgstr "Este navegador no pudo calcularlo. Abra la aldea en una dirección segura e inténtelo de nuevo."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, h2"
+msgid "Your lines in the sealed books"
+msgstr "Sus líneas en los libros sellados"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, what it does"
+msgid "Each closed moon's ledger is sealed with a code. Your browser can check that your own lines are in it, and unchanged."
+msgstr "El registro de cada luna cerrada se sella con un código. Su navegador puede comprobar que sus propias líneas están ahí y sin cambios."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, button while it works"
+msgid "Checking…"
+msgstr "Comprobando…"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, button"
+msgid "Check my lines"
+msgstr "Comprobar mis líneas"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a bad result"
+msgid "{bad} of your {all} lines do not match the seal. Show this to a steward."
+msgstr "{bad} de sus {all} líneas no coinciden con el sello. Muéstreselo a un steward."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, a good result"
+msgid "All {all} of your lines are in the sealed books, unchanged."
+msgstr "Sus {all} líneas están en los libros sellados, sin cambios."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, opens the list"
+msgid "Show them"
+msgstr "Mostrarlas"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, one line"
+msgid "{on}: {what} came to you"
+msgstr "{on}: {what} le llegaron"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, one line"
+msgid "{on}: {what} left you"
+msgstr "{on}: {what} salieron de usted"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, link to the agreement that carries a seal"
+msgid "Compare it on Hypha"
+msgstr "Compararlo en Hypha"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#. placeholder {0}: m.publishedRef
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, the number of the agreement that carries a seal"
+msgid "Agreement {0} on Hypha"
+msgstr "Acuerdo {0} en Hypha"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, button that saves them"
+msgid "Keep a copy"
+msgstr "Guardar una copia"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/MyLinesCheck.tsx
+msgctxt "Check my lines, warning beside the copy"
+msgid "Whoever you give it to can see these lines are yours."
+msgstr "Quien la reciba podrá ver que estas líneas son suyas."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, toast after sealing"
+msgid "Sealed every moon that was closed"
+msgstr "Se sellaron todas las lunas cerradas"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, toast when no moon was waiting"
+msgid "Nothing new to seal"
+msgstr "Nada nuevo que sellar"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, toast after copying the line for Hypha"
+msgid "Copied"
+msgstr "Copiado"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, when the browser will not copy"
+msgid "Copying was blocked. Select the line and copy it."
+msgstr "No se pudo copiar. Seleccione la línea y cópiela."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, toast after saving which agreement carries a seal"
+msgid "Saved"
+msgstr "Guardado"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, when the page would not load"
+msgid "The sealed books didn't load."
+msgstr "Los libros sellados no cargaron."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, while the page loads"
+msgid "Loading the sealed books…"
+msgstr "Cargando los libros sellados…"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, h3"
+msgid "Sealed books"
+msgstr "Libros sellados"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, what a seal is and what it proves"
+msgid "Each closed moon's ledger rows are closed with one code. Put the code in an agreement on Hypha, and anybody with the file can check that no row was changed since. It does not show that a row was right, or whose code is whose."
+msgstr "Las filas del registro de cada luna cerrada se cierran con un código. Ponga el código en un acuerdo en Hypha y cualquiera que tenga el archivo podrá comprobar que ninguna fila cambió desde entonces. No muestra que una fila fuera correcta ni de quién es cada código."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, while it is off"
+msgid "This is off, so no new moon is sealed. What is sealed stays here."
+msgstr "Esto está apagado, así que no se sella ninguna luna nueva. Lo sellado se queda aquí."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, check button while it works"
+msgid "Checking…"
+msgstr "Comprobando…"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button that compares the seals with the ledger"
+msgid "Check every seal"
+msgstr "Comprobar todos los sellos"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button that seals closed moons now"
+msgid "Seal closed moons now"
+msgstr "Sellar ahora las lunas cerradas"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, result of a good check"
+msgid "Every sealed row is still what it was."
+msgstr "Cada fila sellada sigue siendo la que era."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, result of a bad check"
+msgid "The ledger no longer matches what was sealed."
+msgstr "El registro ya no coincide con lo que se selló."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, what is wrong with a moon"
+msgid "{moon}: the sealed file itself was altered."
+msgstr "{moon}: se alteró el propio archivo sellado."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, rows that differ from a seal"
+msgid "{moon}: {changed} changed, {missing} gone ({rows})"
+msgstr "{moon}: {changed} cambiadas, {missing} desaparecidas ({rows})"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, rows no seal holds yet"
+msgid "Rows that arrived late and go in the next seal: {waiting}"
+msgstr "Filas que llegaron tarde y van en el próximo sello: {waiting}"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, when nothing is sealed"
+msgid "No moon is sealed yet. The first one is sealed after somebody closes a moon."
+msgstr "Todavía no hay ninguna luna sellada. La primera se sella después de que alguien cierre una luna."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#. placeholder {0}: s.moon
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, a sealed moon, the day it ends and how many rows"
+msgid "{0}, up to {until}. Rows: {count}"
+msgstr "{0}, hasta el {until}. Filas: {count}"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button that copies the line for an agreement"
+msgid "Copy the line for Hypha"
+msgstr "Copiar la línea para Hypha"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button that saves the sealed file"
+msgid "Download the file"
+msgstr "Descargar el archivo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, label of the agreement field"
+msgid "The agreement on Hypha that carries it"
+msgstr "El acuerdo en Hypha que lo lleva"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, hint in the agreement field"
+msgid "Its number or its link"
+msgstr "Su número o su enlace"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/BooksPart.tsx
+msgctxt "Hypha books, button that saves the agreement"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, a kind the village may post"
+msgid "A decision passed"
+msgstr "Se aprobó una decisión"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, a kind the village may post"
+msgid "A season opened"
+msgstr "Comenzó una temporada"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, a kind the village may post"
+msgid "A moon closed"
+msgstr "Se cerró una luna"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, a kind the village may post"
+msgid "A quest opened"
+msgstr "Se abrió una misión"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, how one stands"
+msgid "Waiting to go"
+msgstr "Esperando salir"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, how one stands"
+msgid "On Hypha"
+msgstr "En Hypha"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, how one stands"
+msgid "Did not go"
+msgstr "No salió"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, why one did not go"
+msgid "Hypha refused the key. Ask them for a new one."
+msgstr "Hypha rechazó la clave. Pídales una nueva."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, why one did not go"
+msgid "Hypha knows no space by that name."
+msgstr "Hypha no conoce ningún espacio con ese nombre."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, why one did not go"
+msgid "Hypha would not take it."
+msgstr "Hypha no lo aceptó."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, why one did not go"
+msgid "Hypha did not answer. It is tried again by itself."
+msgstr "Hypha no respondió. Se intenta de nuevo por sí solo."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, when the page would not load"
+msgid "The signals didn't load."
+msgstr "Las señales no cargaron."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, while the page loads"
+msgid "Loading the signals…"
+msgstr "Cargando las señales…"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, h3"
+msgid "Signals"
+msgstr "Señales"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, what they are"
+msgid "Short notes on your space's Signals board, which anybody may be able to read. A note never holds a member's name or an amount. Nothing from before you switch a kind on is sent."
+msgstr "Notas cortas en el tablero de señales de su espacio, que quizá cualquiera pueda leer. Una nota nunca lleva el nombre de un miembro ni una cantidad. No se envía nada anterior al momento en que usted activa un tipo."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, while it is off"
+msgid "This is off, so nothing is posted."
+msgstr "Esto está apagado, así que no se publica nada."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, the space they go to"
+msgid "Your space: {space}"
+msgstr "Su espacio: {space}"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, when no space is known"
+msgid "Set your Hypha address first. It has to be a space on hypha.earth."
+msgstr "Primero indique su dirección de Hypha. Tiene que ser un espacio en hypha.earth."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, the key"
+msgid "The space's key is set."
+msgstr "La clave del espacio está guardada."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, when the key is missing"
+msgid "Hypha gives your space a key. Save it under <0>Integrations</0>."
+msgstr "Hypha le da una clave a su espacio. Guárdela en <0>Integraciones</0>."
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, heading over the kinds"
+msgid "What to post"
+msgstr "Qué publicar"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, toast after choosing what to post"
+msgid "Saved"
+msgstr "Guardado"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, toast after asking to try again"
+msgid "It goes again within five minutes"
+msgstr "Sale de nuevo en menos de cinco minutos"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+#: client/src/components/hypha/parts/SignalsPart.tsx
+msgctxt "Hypha signals, button that sends one again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "The ledger no longer matches a sealed moon. Someone needs to look"
+msgstr "El registro ya no coincide con una luna sellada. Alguien tiene que revisarlo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "Signals are not reaching Hypha. Someone needs to look"
+msgstr "Las señales no están llegando a Hypha. Alguien tiene que revisarlo"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "You have checked your lines many times this hour. Try again later"
+msgstr "Ha comprobado sus líneas muchas veces esta hora. Inténtelo más tarde"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "There is no such sealed moon"
+msgstr "No existe esa luna sellada"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That signal is not one that gave up"
+msgstr "Esa señal no es una que se haya rendido"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Switch the sealed books on first"
+msgstr "Active primero los libros sellados"
+
+# needs-native-review: the sealed books and the signals, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Give the agreement's number on Hypha, or its link"
+msgstr "Dé el número del acuerdo en Hypha, o su enlace"

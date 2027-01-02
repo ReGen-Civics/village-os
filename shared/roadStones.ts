@@ -214,6 +214,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "consent-hub-read-key": "connect",
   "fix-desk-token": "connect",
   "basescan-api-key": "connect",
+  "hypha-space-key": "connect",
   "base-rpc-url": "connect",
   "satellite-imagery-key": "connect",
   "riverside-webhook-secret": "connect",
@@ -255,7 +256,8 @@ export const NEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "hidden-map/basemap": "modules",
   "season-places/dated-seasons": "modules",
   "hypha/dho-address": "modules",
-  "hypha/first-contract": "modules",
+  "hypha/choose-parts": "modules",
+  "hypha/space-number": "modules",
   "comms/consent-words": "modules",
   "saberra/service-address": "modules",
   // Seat the people: a power somebody has to hold.

@@ -2371,7 +2371,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Hypha",
     label: "Your Hypha DHO address",
     description:
-      "The one place this platform sends people for governance, proposals, treasury and membership on Hypha. Every module derives its deep links from this single value; leaving it blank hides every Hypha button, so nobody meets a dead link.",
+      "The one place this platform sends people for governance, proposals, treasury and membership on Hypha. Every module derives its deep links from this single value; leaving it blank hides every Hypha button, so nobody meets a dead link. Open your space on Hypha and copy the address up to its name: https://app.hypha.earth/en/dho/your-space.",
     type: "text",
     default: "",
   },
@@ -2380,7 +2380,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Hypha",
     label: "Hypha space id (on-chain)",
     description:
-      "The numeric id of your DAO's space on Hypha's Base contracts. Every on-chain proposal your DAO creates is stamped with it. Found in your Hypha space's URL or from any of its proposals on Basescan. Fill this in and the governance webhook checks it: a delivery that names a different space is refused, even when its signature is good, because one hub watches Base for many villages off one listener and a routing mistake there arrives correctly signed. A delivery that names no space at all is recorded and an operator is told, and a passed one waits for a person to apply it, so an idle check is never read as a passing one. Left blank, nothing can be checked, so every passed vote waits for a person to apply it (after launch, any member can ask the village to decide it).",
+      "The numeric id of your DAO's space on Hypha's Base contracts. Every on-chain proposal your DAO creates is stamped with it. The space's web address carries its name and no number, so look it up on the Hypha Bridge module's page. Fill this in and the governance webhook checks it: a delivery that names a different space is refused, even when its signature is good, because one hub watches Base for many villages off one listener and a routing mistake there arrives correctly signed. A delivery that names no space at all is recorded and an operator is told, and a passed one waits for a person to apply it, so an idle check is never read as a passing one. Left blank, nothing can be checked, so every passed vote waits for a person to apply it (after launch, any member can ask the village to decide it).",
     type: "text",
     default: "",
     ring: "founder",
@@ -2467,6 +2467,108 @@ export const VARIABLES: VariableDef[] = [
     ring: "founder",
   },
   {
+    key: "hypha.tokens_home",
+    category: "Hypha",
+    label: "Where a new token lives",
+    description:
+      "The choice a new credit token starts with while the Hypha module is on. Whoever makes the token can choose another. Village: it stays here. Both: it works here, and members may move some to Hypha. Hypha: what members are given is sent on to their own wallets there, and they use it there. A token that already exists keeps the home it has; each one's home is set on the Hypha Bridge module's page.",
+    type: "choice",
+    default: "village",
+    ring: "founder",
+    choices: [
+      { value: "village", label: "The village", hint: "It stays here." },
+      { value: "both", label: "Both", hint: "Here, and on Hypha for whoever moves some." },
+      { value: "hypha", label: "Hypha only", hint: "Given here, held and used on Hypha." },
+    ],
+  },
+  {
+    key: "hypha.people",
+    category: "Hypha",
+    label: "Members link their Hypha accounts",
+    description:
+      "Whether members may link their own Hypha account on their profile, for a steward to confirm. It is on by itself while tokens or decisions live on Hypha, because both need to know whose account is whose. Turning it off unlinks nobody, and a member can always unlink their own.",
+    type: "choice",
+    default: "off",
+    ring: "founder",
+    choices: [
+      { value: "off", label: "Off", hint: "Only a steward links accounts." },
+      { value: "on", label: "On", hint: "Members ask, and a steward confirms." },
+    ],
+  },
+  {
+    key: "hypha.oauth_issuer",
+    category: "Hypha",
+    label: "Connect with Hypha: login server",
+    description:
+      "The address of Hypha's own login server, for the Connect with Hypha button on the profile. Hypha's is https://auth.hypha.earth. The button appears once this, the client id and the resource are all set, and this village has its own address (FRONTEND_URL). Blank means no button.",
+    type: "text",
+    default: "",
+    ring: "founder",
+  },
+  {
+    key: "hypha.oauth_client_id",
+    category: "Hypha",
+    label: "Connect with Hypha: client id",
+    description:
+      "The name Hypha knows this village by, which Hypha gives you when they register it. It is no secret. Ask for a public client, and give them the return address shown under People on this module's page.",
+    type: "text",
+    default: "",
+    ring: "founder",
+  },
+  {
+    key: "hypha.oauth_resource",
+    category: "Hypha",
+    label: "Connect with Hypha: resource",
+    description:
+      "What the village asks Hypha to read: the person's own record, once, to learn which wallet is theirs. Hypha's is https://app.hypha.earth/api/v2.",
+    type: "text",
+    default: "",
+    ring: "founder",
+  },
+  {
+    key: "hypha.decisions_home",
+    category: "Hypha",
+    label: "Record decisions on Hypha",
+    criticality: "structural",
+    description:
+      "Where a change to the Game's rules is written down once it carries. Village: here, as always. Both: it is decided here, and the stewards also record it as an agreement in your space on Hypha. To hold the vote itself on Hypha, set How village-wide ballots decide to Hypha: that choice covers this one. Starting the Game, handing a power over or back, how votes are counted, agreements, and everything about a person are decided here whatever this says.",
+    type: "choice",
+    default: "village",
+    choices: [
+      { value: "village", label: "The village", hint: "Decided here, kept here." },
+      { value: "both", label: "Both", hint: "Decided here, recorded on Hypha too." },
+    ],
+  },
+  {
+    key: "hypha.decisions_confirm",
+    category: "Hypha",
+    label: "Changes that wait for Hypha",
+    criticality: "structural",
+    description:
+      "While decisions are recorded in both places, which carried changes wait to take effect until the agreement on Hypha has passed too. Structural means every change above the routine size. A change that waits takes effect at its own time or when Hypha passes it, whichever is later, and never if Hypha ends it without passing it. It is read when a vote here closes. A change that only moves where decisions live never waits, so the village can always come back.",
+    type: "choice",
+    default: "structural",
+    choices: [
+      { value: "none", label: "None", hint: "Every change takes effect here. Hypha keeps the record." },
+      { value: "structural", label: "The big ones", hint: "Structural and constitutional changes wait." },
+      { value: "all", label: "All of them", hint: "Every recorded change waits." },
+    ],
+  },
+  {
+    key: "hypha.delivery",
+    category: "Hypha",
+    label: "Who makes members' moves on Hypha",
+    description:
+      "People: a steward publishes each list on Hypha and the stewards vote. Automatic: a contract of the village's own makes each move by itself, up to a cap the stewards set on the chain. It cannot be turned to automatic until a token has passed every check under Automatic delivery in the Hypha module. That contract has had no outside review.",
+    type: "choice",
+    default: "people",
+    ring: "founder",
+    choices: [
+      { value: "people", label: "People", hint: "Each list is voted on." },
+      { value: "automatic", label: "Automatic", hint: "The village's own contract makes them, under a cap." },
+    ],
+  },
+  {
     key: "hypha.proposals_address",
     category: "Hypha",
     label: "Hypha's proposals contract",
@@ -2484,6 +2586,85 @@ export const VARIABLES: VariableDef[] = [
       "The contract the village asks for a space's own treasury address, where tokens come home to. The default is Hypha's own on Base. Change it only to test on another chain.",
     type: "text",
     default: "0xc8B8454D2F9192FeCAbc2C6F5d88F6434A2a9cd9",
+    ring: "founder",
+  },
+  {
+    key: "hypha.agreements_address",
+    category: "Hypha",
+    label: "Hypha's agreements contract",
+    description:
+      "The contract a plain agreement on Hypha calls. The village checks it, so that only an agreement can stand as the record of a decision. The default is Hypha's own on Base. Change it only to test on another chain.",
+    type: "text",
+    default: "0x83B5d4F555A68126bB302685e67767Bb7a2985F0",
+    ring: "founder",
+  },
+  // The sealed books and the signals (0483): server/lib/hypha/seal.ts and server/lib/hypha/signals.ts.
+  {
+    key: "hypha.seal",
+    category: "Hypha",
+    label: "Seal the books at each moon close",
+    description:
+      "Whether each moon a person has closed is written down once more and closed with one short code, which a steward puts in an agreement on Hypha. Anybody with the file can then check that no row was changed, added or taken out since. Members are written as codes. It moves nothing and closes no moon. Moons closed before it was on are sealed too, oldest first.",
+    type: "choice",
+    default: "off",
+    choices: [
+      { value: "off", label: "Off", hint: "Nothing is sealed." },
+      { value: "on", label: "On", hint: "Each closed moon is sealed within the hour." },
+    ],
+    ring: "founder",
+  },
+  {
+    key: "hypha.signals",
+    category: "Hypha",
+    label: "Tell Hypha what happens here",
+    description:
+      "Whether the village posts short notes on its space's Signals board on Hypha, which anybody may be able to read. It needs the space's own key from Hypha, kept under Integrations. A note never holds a member's name or an amount. Nothing that happened before it was switched on is sent.",
+    type: "choice",
+    default: "off",
+    choices: [
+      { value: "off", label: "Off", hint: "Nothing is posted." },
+      { value: "on", label: "On", hint: "What you pick below is posted." },
+    ],
+    ring: "founder",
+  },
+  {
+    key: "hypha.signal_decisions",
+    category: "Hypha",
+    label: "Signal: a decision passed",
+    description:
+      "Posts when the village passes a decision about how it works, once nobody can veto it any more. Decisions about a person or a payment are never posted.",
+    type: "boolean",
+    default: "true",
+    ring: "founder",
+  },
+  {
+    key: "hypha.signal_seasons",
+    category: "Hypha",
+    label: "Signal: a season opened",
+    description:
+      "Posts when a new season begins.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
+  {
+    key: "hypha.signal_moons",
+    category: "Hypha",
+    label: "Signal: a moon closed",
+    description:
+      "Posts when somebody closes a moon. It says that and no figure.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
+  {
+    key: "hypha.signal_quests",
+    category: "Hypha",
+    label: "Signal: a quest opened",
+    description:
+      "Posts when a quest opens. Its title is left out if it holds a name or a figure.",
+    type: "boolean",
+    default: "false",
     ring: "founder",
   },
 

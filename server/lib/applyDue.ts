@@ -122,6 +122,7 @@ import {
   dueBallotIds,
   expiryCandidates,
   failByStewardNo,
+  failRefusedOnHypha,
   landingRowOf,
   markApplied,
   markExpired,
@@ -298,6 +299,22 @@ export interface LandingDeps extends VetoDeps {
    * with no feed (a test, a fixture) still runs the landing loop.
    */
   composeDigest?: (input: { pool: Pool; endedAt: Date; at: Date }) => Promise<{ composed: boolean; why: string }>;
+  /** The village's decisions on Hypha (server/lib/hypha/decisions.ts). Absent, or answering null, means nothing waits. */
+  onHypha?: HyphaWait;
+}
+
+/**
+ * A CARRIED CHANGE MAY WAIT FOR HYPHA (0481), when the village chose that.
+ *
+ * It is one more condition on landing and it replaces none: the instant, the
+ * steward's window, the brake and the closer are all as they were. Both answers
+ * are the sentence a person reads, or null when nothing waits.
+ */
+export interface HyphaWait {
+  /** The vote carried. Writes the record for Hypha, and says whether the change waits for it. */
+  carried(b: BallotRow): Promise<string | null>;
+  /** Does this one wait now? `named`: a proposal there carries it and can still be voted on, so its answer is to come. */
+  waiting(ballotId: string): Promise<{ why: string; named: boolean } | null>;
 }
 
 const nowOf = (deps: VetoDeps): Date => (deps.now ? deps.now() : new Date());
@@ -786,6 +803,14 @@ export async function applyDueGovernance(deps: LandingDeps, at: Date = new Date(
     const b = await ballotById(deps.pool, id);
     if (!b || !before) continue;
 
+    // Hypha has not passed it yet, so its instant having come is not enough.
+    const onHypha = await deps.onHypha?.waiting(id);
+    if (onHypha) {
+      deferred += 1;
+      notes.push(`${b.title}: ${onHypha.why}`);
+      continue;
+    }
+
     /*
      * A ROW THAT STALLED GETS ITS WINDOW BACK BEFORE IT LANDS.
      *
@@ -896,6 +921,8 @@ async function writeOffExpired(deps: LandingDeps, at: Date, notes: string[]): Pr
     let deadline = r.landsAt;
     for (let i = 0; i < cycles; i += 1) deadline = deps.nextBoundaryAfter(deadline);
     if (at.getTime() < deadline.getTime()) continue;
+    // It is being voted on Hypha. One that nobody put there, or that Hypha never settled, is written off like any other.
+    if ((await deps.onHypha?.waiting(r.id))?.named) continue;
     if ((await markExpired(deps.pool, r.id)) !== 1) continue;
     expired += 1;
     notes.push(
@@ -908,6 +935,35 @@ async function writeOffExpired(deps: LandingDeps, at: Date, notes: string[]): Pr
     }
   }
   return expired;
+}
+
+/**
+ * HYPHA PASSED A CHANGE THAT WAITED, so its own instant decides again.
+ *
+ * That instant is usually behind it. A change that may only land on a boundary
+ * is given the next one, for the reason `snappedWindowEnd` states: it would
+ * otherwise land in the middle of a cycle people are already playing.
+ */
+export async function releaseFromHypha(deps: LandingDeps, ballotId: string, at: Date = new Date()): Promise<void> {
+  const [b, row] = [await ballotById(deps.pool, ballotId), await landingRow(deps.pool, ballotId)];
+  if (!b || !row?.landsAt || row.landingStatus !== "pending" || row.landsAt.getTime() > at.getTime()) return;
+  const restamped = await snappedWindowEnd(deps, b, at, 0);
+  if (restamped.getTime() <= at.getTime()) return;
+  await restampLateSettled(deps.pool, { ballotId, restamped, at, reason: "Hypha passed it after the instant it was due, so it lands at the next turn of the cycle." });
+  if (hasProposal(b.subjectType)) await stampProposalLanding(deps.pool, b.subjectRef, restamped);
+}
+
+/**
+ * HYPHA ENDED IT WITHOUT PASSING IT, so the change never lands. The proposal
+ * goes back to its proposer with its backers, the way a veto returns it. False
+ * when it was no longer waiting, and then nothing was touched.
+ */
+export async function stopRefusedOnHypha(deps: LandingDeps, ballotId: string): Promise<boolean> {
+  if ((await failRefusedOnHypha(deps.pool, ballotId)) !== 1) return false;
+  const b = await ballotById(deps.pool, ballotId);
+  if (b && hasProposal(b.subjectType)) await returnProposalToProposer(deps.pool, b.subjectRef);
+  await closeUnlanded(deps, ballotId, "written_off");
+  return true;
 }
 
 /** Enough to find a subject's closer and record a hook that threw. */
@@ -1346,6 +1402,8 @@ export async function routeOutcome(
     snapToBoundary: await snapsToBoundary(deps, b),
     stewardConsent: await stewardConsentAtClose(deps, b),
   });
+  // Before the stamp: if the record cannot be written, the change is never given an instant to land at.
+  const waitsForHypha = (await deps.onHypha?.carried(b)) ?? null;
   await stampLanding(deps, b, landing);
 
   /*
@@ -1377,7 +1435,14 @@ export async function routeOutcome(
       await stampProposalLanding(deps.pool, b.subjectRef, restamped);
     }
     await tellStewards(deps, b, restamped, "late_settled");
-    routing.held = `${why} It lands at ${restamped.toISOString()}.`;
+    routing.held = `${why} It lands at ${restamped.toISOString()}.${waitsForHypha ? ` ${waitsForHypha}` : ""}`;
+    return routing;
+  }
+
+  if (landing.executesAtClose && waitsForHypha) {
+    // It would have happened now. Given this instant as its own, the landing job runs it once Hypha has passed it.
+    await queueFailedAtCloseLanding(deps.pool, b.id, nowOf(deps));
+    routing.held = waitsForHypha;
     return routing;
   }
 
@@ -1399,6 +1464,7 @@ export async function routeOutcome(
   routing.held = landing.landsAt
     ? `${landing.because} It lands at ${landing.landsAt.toISOString()}.`
     : landing.because;
+  if (waitsForHypha) routing.held = `${routing.held} ${waitsForHypha}`;
   if (landing.landsAt) await tellStewards(deps, b, landing.landsAt, "carry");
   return routing;
 }

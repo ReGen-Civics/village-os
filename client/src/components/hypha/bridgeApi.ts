@@ -76,3 +76,13 @@ export function checkIn(body: any): ProposalCheck | null {
   const found = body?.check?.result ? body.check : body?.result ? body : null;
   return found as ProposalCheck | null;
 }
+
+/** Hand the browser a file to keep. */
+export function keepFile(name: string, body: unknown): void {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 1)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}

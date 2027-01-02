@@ -16,6 +16,17 @@ export interface ChainTransfer {
   txHash: string;
   logIndex: number;
   block: number;
+  /** Which move this was made for, when the village's own contract made it (0484). */
+  moveNo?: bigint;
+}
+
+/** One move, as the village's own bridge contract says it made it. */
+export interface MoveMint {
+  moveNo: bigint;
+  to: string;
+  wei: bigint;
+  txHash: string;
+  logIndex: number;
 }
 
 export interface TokenFacts {
@@ -49,6 +60,8 @@ export interface BridgeChain {
   balance(contract: string, holder: string, atBlock: number): Promise<bigint | null>;
   /** Every Transfer of the token in the closed range, in chain order. */
   transfers(contract: string, fromBlock: number, toBlock: number): Promise<ChainTransfer[] | null>;
+  /** Every move one of the village's own bridge contracts made in the closed range. Asked only when a token has one. */
+  moveMints?(contract: string, fromBlock: number, toBlock: number): Promise<MoveMint[] | null>;
   /** Proposals the space opened from a block on, newest last. */
   proposalsSince(spaceId: string, fromBlock: number): Promise<ProposalFacts[] | null>;
   proposal(id: string): Promise<ProposalFacts | null>;

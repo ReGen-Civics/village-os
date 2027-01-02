@@ -1,0 +1,180 @@
+/**
+ * `hypha_links.home`, `hypha_holds` and `hypha_watch` (0480), and the sums the
+ * choice of a home is shown with. Nothing here posts or touches a balance.
+ */
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { isTokenHome, type HeldBy, type HoldWhy, type TokenHome, type WatchFinding } from "../../shared/hyphaHomes";
+
+type Db = Pool | PoolConnection;
+
+const parsed = (v: unknown): any => {
+  if (v == null || typeof v !== "string") return v ?? null;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+};
+
+// ── Homes ───────────────────────────────────────────────────────────────────
+
+export interface HomeRow {
+  slug: string;
+  home: TokenHome;
+  state: string;
+  canMove: boolean;
+}
+
+/** A value this build does not know reads as `both`, which is what the column says for every row it did not choose. */
+export const homeOf = (v: unknown): TokenHome => (isTokenHome(v) ? v : "both");
+
+export async function homeRows(db: Db): Promise<HomeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug, home, state, can_move FROM hypha_links");
+  return rows.map((r) => ({ slug: String(r.token_slug), home: homeOf(r.home), state: String(r.state), canMove: !!r.can_move }));
+}
+
+/** Read under the lock `linkLocked` already holds, or on its own. */
+export async function homeRow(db: Db, slug: string): Promise<HomeRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug, home, state, can_move FROM hypha_links WHERE token_slug = ?", [slug]);
+  const r = rows[0];
+  return r ? { slug: String(r.token_slug), home: homeOf(r.home), state: String(r.state), canMove: !!r.can_move } : null;
+}
+
+export async function setHomeRow(db: Db, slug: string, home: TokenHome, canMove: boolean): Promise<void> {
+  await db.query("UPDATE hypha_links SET home = ?, can_move = ? WHERE token_slug = ?", [home, canMove ? 1 : 0, slug]);
+}
+
+// ── Kept here ───────────────────────────────────────────────────────────────
+
+export async function keepHere(conn: PoolConnection, userId: string, slug: string, why: HoldWhy): Promise<void> {
+  await conn.query("INSERT INTO hypha_holds (user_id, token_slug, why) VALUES (?,?,?) ON DUPLICATE KEY UPDATE why = VALUES(why)", [userId, slug, why]);
+}
+
+/** True when something was being kept. */
+export async function dropHold(conn: PoolConnection, userId: string, slug: string): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>("DELETE FROM hypha_holds WHERE user_id = ? AND token_slug = ?", [userId, slug]);
+  return r.affectedRows > 0;
+}
+
+export async function isKept(db: Db, userId: string, slug: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM hypha_holds WHERE user_id = ? AND token_slug = ?", [userId, slug]);
+  return rows.length > 0;
+}
+
+export async function keptSlugsOf(db: Db, userId: string): Promise<Set<string>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug FROM hypha_holds WHERE user_id = ?", [userId]);
+  return new Set(rows.map((r) => String(r.token_slug)));
+}
+
+export async function keptPeople(db: Db, slug: string): Promise<Array<{ userId: string; why: HoldWhy }>> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT user_id, why FROM hypha_holds WHERE token_slug = ? ORDER BY created_at, user_id", [slug]);
+  return rows.map((r) => ({ userId: String(r.user_id), why: String(r.why) as HoldWhy }));
+}
+
+export async function forgetHoldsOf(db: Db, userId: string): Promise<void> {
+  await db.query("DELETE FROM hypha_holds WHERE user_id = ?", [userId]);
+}
+
+/** For the member's own download. */
+export async function exportHoldsOf(db: Db, userId: string): Promise<unknown[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT token_slug, why, created_at FROM hypha_holds WHERE user_id = ? ORDER BY created_at", [userId]);
+  return rows;
+}
+
+// ── Sending on ──────────────────────────────────────────────────────────────
+
+/**
+ * Members holding free units of a token that lives on Hypha, with a wallet to
+ * send them to and nothing in the way: no move of it open, nothing kept here,
+ * and nobody who is leaving, whose balance the leaving rules settle.
+ */
+export async function readyToSendOn(db: Db, slug: string, limit: number): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT w.user_id FROM hypha_wallets w JOIN token_balances b ON b.account_id = CONCAT('mem:', w.user_id) AND b.token_type = ? " +
+      "WHERE w.active = 1 AND b.balance > (SELECT COALESCE(SUM(l.units), 0) FROM unit_locks l WHERE l.account_id = b.account_id AND l.token_type = b.token_type AND l.released_at IS NULL) " +
+      "AND NOT EXISTS (SELECT 1 FROM hypha_holds h WHERE h.user_id = w.user_id AND h.token_slug = ?) " +
+      "AND NOT EXISTS (SELECT 1 FROM hypha_moves m WHERE m.user_id = w.user_id AND m.token_slug = ? AND m.state IN ('held','listed')) " +
+      "AND NOT EXISTS (SELECT 1 FROM exits e WHERE e.user_id = w.user_id AND e.status IN ('open','settling')) " +
+      "ORDER BY w.added_at, w.id LIMIT ?",
+    [slug, slug, slug, limit],
+  );
+  return rows.map((r) => String(r.user_id));
+}
+
+/** How many lines of the ledger this account has in this token. It only ever grows. */
+export async function ledgerLines(db: Db, accountId: string, slug: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS n FROM token_ledger WHERE token_type = ? AND (from_account = ? OR to_account = ?)",
+    [slug, accountId, accountId],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+const by = (r: RowDataPacket | undefined, key: string): HeldBy => ({ people: Number(r?.[`${key}_n`] ?? 0), units: Number(r?.[`${key}_u`] ?? 0) });
+
+/** Who holds a token here, split by what would happen to it if it lived on Hypha. */
+export async function whoHolds(db: Db, slug: string): Promise<{ members: HeldBy; goes: HeldBy; waits: HeldBy; kept: HeldBy; elsewhere: HeldBy }> {
+  const sum = (key: string, when: string) => `COALESCE(SUM(${when}), 0) AS ${key}_n, COALESCE(SUM(IF(${when}, x.balance, 0)), 0) AS ${key}_u`;
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${sum("members", "x.member")}, ${sum("goes", "x.member AND NOT x.kept AND x.wallet")}, ` +
+      `${sum("waits", "x.member AND NOT x.kept AND NOT x.wallet")}, ${sum("kept", "x.member AND x.kept")}, ${sum("elsewhere", "NOT x.member")} FROM (` +
+      "SELECT b.balance, b.account_id LIKE 'mem:%' AS member, " +
+      "EXISTS (SELECT 1 FROM hypha_wallets w WHERE w.active = 1 AND w.user_id = SUBSTRING(b.account_id, 5)) AS wallet, " +
+      "EXISTS (SELECT 1 FROM hypha_holds h WHERE h.token_slug = b.token_type AND h.user_id = SUBSTRING(b.account_id, 5)) AS kept " +
+      "FROM token_balances b WHERE b.token_type = ? AND b.balance > 0 AND b.account_id <> 'sys:hypha-bridge') x",
+    [slug],
+  );
+  const r = rows[0];
+  return { members: by(r, "members"), goes: by(r, "goes"), waits: by(r, "waits"), kept: by(r, "kept"), elsewhere: by(r, "elsewhere") };
+}
+
+/** Stays whose nights are being charged in this token right now. */
+export async function staysChargedIn(db: Db, slug: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM stays WHERE status = 'active' AND rate_snapshot_token = ?", [slug]);
+  return Number(rows[0]?.n ?? 0);
+}
+
+// ── The daily look ──────────────────────────────────────────────────────────
+
+export interface WatchRecord<Seen> {
+  subject: string;
+  /** What the chain said last. Null before the first look. */
+  seen: Seen | null;
+  /** What the village goes by: the first reading, and then whatever a person accepted. */
+  accepted: Seen | null;
+  findings: WatchFinding[];
+  scanBlock: number;
+  checkedAt: string | null;
+}
+
+const toWatch = (r: RowDataPacket): WatchRecord<any> => ({
+  subject: String(r.subject),
+  seen: parsed(r.seen),
+  accepted: parsed(r.accepted),
+  findings: Array.isArray(parsed(r.findings)) ? parsed(r.findings) : [],
+  scanBlock: Number(r.scan_block),
+  checkedAt: r.checked_at == null ? null : new Date(r.checked_at).toISOString(),
+});
+
+export async function watchRows(db: Db): Promise<WatchRecord<any>[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_watch ORDER BY subject DESC");
+  return rows.map(toWatch);
+}
+
+export async function watchRow<Seen>(db: Db, subject: string): Promise<WatchRecord<Seen> | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT * FROM hypha_watch WHERE subject = ?", [subject]);
+  return rows[0] ? toWatch(rows[0]) : null;
+}
+
+export async function saveWatch(db: Db, w: { subject: string; seen: unknown; accepted: unknown; findings: WatchFinding[]; scanBlock: number }): Promise<void> {
+  await db.query(
+    "INSERT INTO hypha_watch (subject, seen, accepted, findings, scan_block, checked_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP) " +
+      "ON DUPLICATE KEY UPDATE seen = VALUES(seen), accepted = VALUES(accepted), findings = VALUES(findings), scan_block = VALUES(scan_block), checked_at = CURRENT_TIMESTAMP",
+    [w.subject, JSON.stringify(w.seen), JSON.stringify(w.accepted), JSON.stringify(w.findings), w.scanBlock],
+  );
+}
+
+/** A person looked at a stopped token and started it again: what was read last is what the village goes by now. */
+export async function acceptWatch(db: Db, subject: string): Promise<void> {
+  await db.query("UPDATE hypha_watch SET accepted = seen WHERE subject = ? AND seen IS NOT NULL", [subject]);
+}

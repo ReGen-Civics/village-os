@@ -164,4 +164,37 @@ describe("HyphaBridgeCard", () => {
     expect(await screen.findByText(/testing the bridge/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Move Beans to Hypha" })).toBeNull();
   });
+
+  // ── A token that lives on Hypha only (0480) ──────────────────────────────
+
+  const livesThere = (over: object = {}, rest: Partial<MyBridge> = {}) => {
+    const state = mine(rest);
+    Object.assign(state.tokens[0], { onlyThere: true, keptHere: false, onHypha: 300 }, over);
+    return state;
+  };
+
+  it("offers neither a move nor a way home for a token that lives on Hypha, and says it goes by itself", async () => {
+    serve(livesThere());
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/Beans lives on Hypha/)).toBeInTheDocument();
+    expect(screen.getByText(/goes to your wallet by itself/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Move Beans|Bring Beans/ })).toBeNull();
+  });
+
+  it("says what waits for a wallet", async () => {
+    serve(livesThere({ onHypha: null }, { wallet: null }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.getByText(/waiting for your Hypha account/)).toBeInTheDocument();
+  });
+
+  it("sends a kept balance on when the member says so", async () => {
+    serve(livesThere({ keptHere: true }));
+    render(<HyphaBridgeCard />);
+    await drawn();
+    expect(screen.queryByText(/by itself/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Send Beans on to Hypha" }));
+    await waitFor(() => expect(posts.map((p) => p.url)).toEqual(["/api/hypha/bridge/tokens/beans/send-on"]));
+  });
 });

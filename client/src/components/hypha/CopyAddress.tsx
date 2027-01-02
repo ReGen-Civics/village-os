@@ -4,7 +4,8 @@ import { Check, Copy } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { BTN_SECONDARY } from "@/components/journey/look";
 
-export default function CopyAddress({ address, label }: { address: string; label: string }) {
+/** `plain` is for words that are not an address: the button then only says Copy. */
+export default function CopyAddress({ address, label, plain = false }: { address: string; label: string; plain?: boolean }) {
   const { t } = useLingui();
   const [said, setSaid] = useState<"" | "copied" | "blocked">("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -30,7 +31,9 @@ export default function CopyAddress({ address, label }: { address: string; label
           {said === "copied" ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
           {said === "copied"
             ? t({ message: "Copied", context: "Hypha bridge, copy button after the address was copied" })
-            : t({ message: "Copy the address", context: "Hypha bridge, copy button" })}
+            : plain
+              ? t({ message: "Copy", context: "Hypha, copy button beside words to paste there" })
+              : t({ message: "Copy the address", context: "Hypha bridge, copy button" })}
         </button>
       </div>
       <p role="status" className="text-sm text-destructive empty:hidden">

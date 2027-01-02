@@ -48,6 +48,8 @@ import {
   type Outcome,
 } from "../lib/hypha/bridge";
 import { createBridgeChain } from "../lib/hypha/bridgeChain";
+import { sendOnWhatLivesThere } from "../lib/hypha/homeMoves";
+import { acceptWhatWasSeen } from "../lib/hypha/watch";
 import type { BridgeChain } from "../lib/hypha/bridgePort";
 import { assignUnclaimed, releaseToken, runBridge, type RunReport } from "../lib/hypha/bridgeVerify";
 import { adminBridge, myBridge } from "../lib/hypha/bridgeViews";
@@ -163,6 +165,8 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     const slug = slugOf(req.params.slug);
     const out = await releaseToken(who.ctx, { slug, reason: req.body?.reason });
+    // What the daily look last read there is what the village goes by from now on.
+    if (out.ok) await acceptWhatWasSeen(getPool(), slug);
     await answer(res, out, () => note(who.id, `started-again:${String(req.body?.reason).trim().slice(0, 300)}`, slug));
   });
 
@@ -211,6 +215,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await steward(req, res);
     if (!who) return;
     const report = await runBridge(who.ctx);
+    await sendOnWhatLivesThere(who.ctx);
     await tellStopped(report);
     res.json({ success: true, tokens: report.tokens });
   });
@@ -243,10 +248,12 @@ export function register(app: Express, deps: Deps): void {
    */
   registerJob("hypha-bridge", 5 * 60 * 1000, async () => {
     const report = await runBridge({ pool: getPool(), chain, moduleOn: false });
+    // After the reading, so what just came home is kept here and not sent out again.
+    const sentOn = await sendOnWhatLivesThere({ pool: getPool() });
     await tellStopped(report);
     const moved = report.tokens.reduce((n, t) => (t.outcome.result === "read" ? n + t.outcome.arrived + t.outcome.home : n), 0);
     const silent = report.tokens.filter((t) => t.outcome.result === "unknown").length;
-    if (!moved && !silent && !report.stopped.length) return undefined;
-    return `${moved} crossing(s) finished, ${report.stopped.length} token(s) stopped, ${silent} not read`;
+    if (!moved && !silent && !sentOn && !report.stopped.length) return undefined;
+    return `${moved} crossing(s) finished, ${sentOn} balance(s) sent on, ${report.stopped.length} token(s) stopped, ${silent} not read`;
   });
 }

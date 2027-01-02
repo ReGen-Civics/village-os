@@ -228,6 +228,15 @@ describe("parseHyphaProposalId", () => {
     expect(parseHyphaProposalId("  777  ")).toBe("777");
   });
 
+  it("reads no number out of the address Hypha really gives a proposal, because it carries none", () => {
+    expect(parseHyphaProposalId("https://app.hypha.earth/en/dho/my-village/agreements/proposal/new-season-1a2b3c4d")).toBeNull();
+    // A space whose own name is digits used to answer with the space.
+    expect(parseHyphaProposalId("https://app.hypha.earth/en/dho/2027/agreements/proposal/new-season-1a2b3c4d")).toBeNull();
+    expect(parseHyphaProposalId("https://app.hypha.earth/en/dho/2027/agreements")).toBeNull();
+    expect(parseHyphaProposalId("#0777")).toBe("777");
+    expect(parseHyphaProposalId("0")).toBeNull();
+  });
+
   it("refuses to guess when nothing numeric is there", () => {
     expect(parseHyphaProposalId("https://app.hypha.earth/en/dho/my-village")).toBeNull();
     expect(parseHyphaProposalId("not a url at all")).toBeNull();

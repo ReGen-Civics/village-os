@@ -21,6 +21,9 @@ import type {
   WalletProof,
 } from "../../shared/hyphaBridge";
 
+import type { TokenHome } from "../../shared/hyphaHomes";
+import { homeOf } from "./hyphaHomes";
+
 type Db = Pool | PoolConnection;
 
 export interface LinkRow {
@@ -33,6 +36,8 @@ export interface LinkRow {
   state: BridgeLinkState;
   reason: string | null;
   prepared: PreparedToken | null;
+  /** Where the token lives (0480). */
+  home: TokenHome;
   scanBlock: number;
 }
 
@@ -96,6 +101,7 @@ const toLink = (r: RowDataPacket): LinkRow => ({
   state: String(r.state) as BridgeLinkState,
   reason: text(r.state_reason),
   prepared: json<PreparedToken>(r.prepared),
+  home: homeOf(r.home),
   scanBlock: Number(r.scan_block),
 });
 
@@ -155,11 +161,11 @@ export async function linkLocked(conn: PoolConnection, slug: string): Promise<Li
 }
 
 /** A token that is waiting to be made on Hypha. One that already has a contract keeps it. */
-export async function savePendingLink(db: Db, slug: string, prepared: PreparedToken): Promise<void> {
+export async function savePendingLink(db: Db, slug: string, prepared: PreparedToken, home: TokenHome = "both"): Promise<void> {
   await db.query(
-    "INSERT INTO hypha_links (token_slug, state, prepared) VALUES (?, 'pending', ?) " +
-      "ON DUPLICATE KEY UPDATE prepared = IF(state = 'pending', VALUES(prepared), prepared)",
-    [slug, JSON.stringify(prepared)],
+    "INSERT INTO hypha_links (token_slug, state, prepared, home) VALUES (?, 'pending', ?, ?) " +
+      "ON DUPLICATE KEY UPDATE prepared = IF(state = 'pending', VALUES(prepared), prepared), home = IF(state = 'pending', VALUES(home), home)",
+    [slug, JSON.stringify(prepared), home],
   );
 }
 

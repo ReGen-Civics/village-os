@@ -1,0 +1,412 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a balance with no wallet to go to"
+msgid "What you hold here is waiting for your Hypha account. It is yours, and it goes there once your wallet is linked. Balances there are public, for good."
+msgstr "Lo que tiene aquí espera su cuenta de Hypha. Es suyo, y va para allá cuando su billetera esté vinculada. Los saldos allá son públicos, para siempre."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "{name} lives on Hypha in this village. Send or spend it there, from your own wallet"
+msgstr "En esta aldea, {name} vive en Hypha. Envíelo o gástelo allá, desde su propia billetera"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, while it loads"
+msgid "Loading your tokens…"
+msgstr "Cargando sus tokens…"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, button"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space changed how it votes (quorum / unity)."
+msgstr "El espacio cambió su forma de votar (quórum / unidad)."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, balances that cannot go yet"
+msgid "{waits} waits here for a Hypha wallet. People: {waiting}."
+msgstr "{waits} espera aquí una billetera de Hypha. Personas: {waiting}."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space's Hypha subscription ends soon."
+msgstr "La suscripción del espacio en Hypha termina pronto."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, toast after choosing where new tokens live"
+msgid "Saved. The tokens you already have stay where they are"
+msgstr "Guardado. Los tokens que ya tiene se quedan donde están"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Somebody this village did not choose may make this token."
+msgstr "Alguien que esta aldea no eligió puede crear este token."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a balance kept in the village"
+msgid "What you hold here stays here until you send it on."
+msgstr "Lo que tiene aquí se queda aquí hasta que lo envíe."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space's treasury is not the address tokens come home to."
+msgstr "La tesorería del espacio no es la dirección a la que los tokens vuelven a casa."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, button"
+msgid "Look now"
+msgstr "Mirar ahora"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "A token lives in the village, in both places, or on Hypha"
+msgstr "Un token vive en la aldea, en los dos lugares o en Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "{name} lives in the village only. Choose both places for it first"
+msgstr "{name} vive solo en la aldea. Primero elija los dos lugares para él"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Nothing of that token is being kept here"
+msgstr "Aquí no se guarda nada de ese token"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a space by its number"
+msgid "Space {ref}"
+msgstr "Espacio {ref}"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, a token that should live on Hypha and does not yet"
+msgid "Chosen, and not running: it works here until the bridge is live and you start it."
+msgstr "Elegido, y todavía sin empezar: funciona aquí hasta que el puente esté activo y usted lo inicie."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, what a home means"
+msgid "It stays here. Nothing goes to Hypha."
+msgstr "Se queda aquí. Nada va a Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, preview row"
+msgid "Held by the village and its ventures, and stays"
+msgstr "En manos de la aldea y sus emprendimientos, y se queda"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, question"
+msgid "Where should a new token live?"
+msgstr "¿Dónde debe vivir un token nuevo?"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The code of this token's contract was replaced."
+msgstr "Se reemplazó el código del contrato de este token."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, preview row"
+msgid "Waits here for a wallet"
+msgstr "Espera aquí una billetera"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "This token answers to another address now."
+msgstr "Este token responde ahora a otra dirección."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, nothing found"
+msgid "As it should be."
+msgstr "Como debe estar."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, button that starts a token living on Hypha"
+msgid "Start it"
+msgstr "Iniciarlo"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, choice in the new token form"
+msgid "Here and on Hypha"
+msgstr "Aquí y en Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, a token that should live on Hypha and does not yet"
+msgid "It works here until it is made on Hypha and linked below. Then you start it."
+msgstr "Funciona aquí hasta que se cree en Hypha y se vincule abajo. Después usted lo inicia."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Somebody left the space."
+msgstr "Alguien salió del espacio."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, an amount and how many people hold it"
+msgid "{amount}, held by {people}"
+msgstr "{amount}, en manos de {people}"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, where a token lives"
+msgid "Both places"
+msgstr "Los dos lugares"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, after a member sends a kept balance on"
+msgid "It is waiting for a steward's list, and goes to Hypha from there."
+msgstr "Espera la lista de un steward, y de ahí va a Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a balance that is about to be sent on"
+msgid "What you hold here goes to your wallet by itself. Balances there are public, for good. You can take a move back until a steward puts it on a list."
+msgstr "Lo que tiene aquí va solo a su billetera. Los saldos allá son públicos, para siempre. Puede retirar un envío hasta que un steward lo ponga en una lista."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Somebody joined the space."
+msgstr "Alguien se unió al espacio."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "This token was archived on Hypha."
+msgstr "Este token fue archivado en Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, what a home means"
+msgid "It works here, and a member may move some to Hypha and bring it back."
+msgstr "Funciona aquí, y un miembro puede pasar una parte a Hypha y traerla de vuelta."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, a token that lives on Hypha only"
+msgid "{name} lives on Hypha. Send it and spend it there, from your own wallet."
+msgstr "{name} vive en Hypha. Envíelo y gástelo allá, desde su propia billetera."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "{n} stay(s) are being charged in {name} night by night. End them, or move them to another token first"
+msgstr "{n} estadía(s) se cobran en {name} noche a noche. Primero termínelas, o páselas a otro token"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, when there are none"
+msgid "No credit token here yet. Make one under Tokens."
+msgstr "Todavía no hay ningún token de crédito aquí. Cree uno en Tokens."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, toast after sending a kept balance on"
+msgid "It waits for a list now"
+msgstr "Ahora espera una lista"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space can pass a proposal with less than half its people (quorum / unity)."
+msgstr "El espacio puede aprobar una propuesta con menos de la mitad de su gente (quórum / unidad)."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, h4"
+msgid "What we watch on Hypha"
+msgstr "Lo que vigilamos en Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, label of the box that confirms"
+msgid "Type {name} to start"
+msgstr "Escriba {name} para empezar"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Only a list of addresses may send this token on Hypha now."
+msgstr "Ahora solo una lista de direcciones puede enviar este token en Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, where a token lives"
+msgid "Hypha only"
+msgstr "Solo Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, where a token lives"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, what a home means"
+msgid "It is given here and used on Hypha. What a member receives goes on to their own wallet there, and nobody sends or spends it here."
+msgstr "Se entrega aquí y se usa en Hypha. Lo que recibe un miembro sigue a su propia billetera allá, y nadie lo envía ni lo gasta aquí."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, button that saves where a token lives"
+msgid "Choose this"
+msgstr "Elegir esto"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, toast after choosing a home"
+msgid "Saved where {name} lives"
+msgstr "Se guardó dónde vive {name}"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, preview row"
+msgid "Goes to Hypha wallets"
+msgstr "Va a billeteras de Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, what it is for"
+msgid "Read once a day. A token whose contract changes stops by itself, both ways."
+msgstr "Se lee una vez al día. Un token cuyo contrato cambia se detiene solo, en ambos sentidos."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, rooms and gatherings still priced in the token"
+msgid "Nobody could pay for these any more, so price them in another token: {prices}."
+msgstr "Ya nadie podría pagar esto, así que póngale precio en otro token: {prices}."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, preview row"
+msgid "Kept here by choice"
+msgstr "Se queda aquí por decisión propia"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space's Hypha subscription ran out, so nobody can propose or vote there."
+msgstr "La suscripción del espacio en Hypha se acabó, así que allá nadie puede proponer ni votar."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, button: a steward sends one member's kept balance on"
+msgid "Send {person}'s on to Hypha"
+msgstr "Enviar a Hypha lo de {person}"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, toast"
+msgid "Looked at Hypha"
+msgstr "Se revisó Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Proposal Auto-Minting is on for this token on Hypha."
+msgstr "Proposal Auto-Minting está activado para este token en Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "The space has fewer than two members, so one person decides."
+msgstr "El espacio tiene menos de dos miembros, así que decide una sola persona."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha watch, a finding"
+msgid "Holders can no longer send this token on Hypha."
+msgstr "Quienes tienen este token ya no pueden enviarlo en Hypha."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "Type {name} to say its balances may start going to Hypha"
+msgstr "Escriba {name} para decir que sus saldos pueden empezar a ir a Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Something about your space on Hypha needs a look. The Hypha module's page says what"
+msgstr "Algo de su espacio en Hypha necesita una revisión. La página del módulo Hypha dice qué"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, when the page would not load"
+msgid "Where your tokens live didn't load."
+msgstr "No se pudo cargar dónde viven sus tokens."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, when a token comes back to the village"
+msgid "Members can send and spend it here again. What is on Hypha stays there until its owner brings it home."
+msgstr "Los miembros pueden volver a enviarlo y gastarlo aquí. Lo que está en Hypha se queda allá hasta que su dueño lo traiga a casa."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/CreateOnHypha.tsx
+msgctxt "Hypha bridge, choice in the new token form"
+msgid "Hypha only: given here, used there"
+msgstr "Solo Hypha: se entrega aquí, se usa allá"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/HyphaBridgeCard.tsx
+msgctxt "Hypha bridge, button that sends a kept balance on"
+msgid "Send {name} on to Hypha"
+msgstr "Enviar {name} a Hypha"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/lib/serverWords/families/hypha.ts
+msgctxt "server message: hypha"
+msgid "{name} lives on Hypha, so its moves follow that choice. Change where it lives, or pause the bridge"
+msgstr "{name} vive en Hypha, así que sus envíos siguen esa decisión. Cambie dónde vive, o pause el puente"
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, balances that stay here"
+msgid "{kept} stays here, because it came home or a move was taken back. People: {keeping}."
+msgstr "{kept} se queda aquí, porque volvió a casa o se retiró un envío. Personas: {keeping}."
+
+# needs-native-review: where a token lives, 2 Jan 2027
+#: client/src/components/hypha/parts/TokensPart.tsx
+msgctxt "Hypha tokens, h4"
+msgid "Where each token lives"
+msgstr "Dónde vive cada token"

@@ -1,0 +1,354 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "The village has a key"
+msgstr "La aldea tiene una clave"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "Its code is the code we publish"
+msgstr "Su código es el que publicamos"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "It was made for this token"
+msgstr "Se hizo para este token"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "It takes its moves from this village's key"
+msgstr "Recibe sus movimientos de la clave de esta aldea"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "Your space voted to let it make this token"
+msgstr "Su espacio votó que pueda crear este token"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "Its cap is above zero"
+msgstr "Su tope es mayor que cero"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check"
+msgid "No steward has paused it"
+msgstr "Ningún steward lo ha pausado"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, where a move stands"
+msgid "Sent, and waiting for a block"
+msgstr "Enviado, esperando un bloque"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, where a move stands"
+msgid "In a block, and not settled yet"
+msgstr "En un bloque, todavía sin asentarse"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, where a move stands"
+msgid "Made on Hypha"
+msgstr "Creado en Hypha"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, where a move stands"
+msgid "Not made. It waits for a list again"
+msgstr "No se creó. Espera otra vez una lista"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, when it would not load"
+msgid "This didn't load."
+msgstr "Esto no cargó."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, while it loads"
+msgid "Loading…"
+msgstr "Cargando…"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, toast"
+msgid "The village has a key"
+msgstr "La aldea tiene una clave"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the warning"
+msgid "Nobody outside has reviewed this contract. If the village's key is stolen, whoever has it can make tokens up to the cap your stewards set, until one of them pauses it. Keep the cap small."
+msgstr "Nadie externo ha revisado este contrato. Si roban la clave de la aldea, quien la tenga puede crear tokens hasta el tope que fijaron sus stewards, hasta que uno de ellos lo pause. Mantenga el tope bajo."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, h4"
+msgid "1. The village's key"
+msgstr "1. La clave de la aldea"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, label of the key's address"
+msgid "Its address. It pays Base's fee for each move"
+msgstr "Su dirección. Paga la comisión de Base por cada movimiento"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the key's money is low"
+msgid "It holds {gas} ether on Base. Send it a little more, or moves will wait."
+msgstr "Tiene {gas} ether en Base. Envíele un poco más, o los movimientos esperarán."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the key's money"
+msgid "It holds {gas} ether on Base."
+msgstr "Tiene {gas} ether en Base."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, before there is a key"
+msgid "The village makes its own key and seals it. Nobody sees it, and only its address is shown."
+msgstr "La aldea crea su propia clave y la sella. Nadie la ve, y solo se muestra su dirección."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Make a key"
+msgstr "Crear una clave"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Make another key"
+msgstr "Crear otra clave"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, before the key is replaced"
+msgid "Every contract that knows the old key stops until its stewards name the new one."
+msgstr "Todo contrato que conoce la clave anterior se detiene hasta que sus stewards nombren la nueva."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the second press"
+msgid "Yes, make another key"
+msgstr "Sí, crear otra clave"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, keep the key after all"
+msgid "Keep this one"
+msgstr "Conservar esta"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, h4"
+msgid "2. A contract for each token"
+msgstr "2. Un contrato para cada token"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, no token is linked"
+msgid "Link a token under Tokens first."
+msgstr "Primero vincule un token en Tokens."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, h4"
+msgid "What was sent"
+msgstr "Lo que se envió"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, toast after a run"
+msgid "Looked, and sent what could go"
+msgstr "Se revisó y se envió lo que podía ir"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, run button while it works"
+msgid "Working…"
+msgstr "Trabajando…"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, run button"
+msgid "Look now"
+msgstr "Revisar ahora"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, nothing was sent"
+msgid "Nothing yet."
+msgstr "Todavía nada."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, one move and its token"
+msgid "Move {moveNo}, {name}"
+msgstr "Movimiento {moveNo}, {name}"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, toast"
+msgid "The contract is here"
+msgstr "El contrato ya está aquí"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a token that is switched on"
+msgid "Allowed"
+msgstr "Permitido"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, how many moves wait"
+msgid "Waiting: {count}"
+msgstr "En espera: {count}"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check that holds"
+msgid "yes"
+msgstr "sí"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check that does not hold"
+msgid "not yet"
+msgstr "todavía no"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, a check with no answer"
+msgid "Base did not say"
+msgstr "Base no respondió"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, how the space lets the contract mint"
+msgid "On Hypha, change this token's settings, add the contract's address under Authorized Minters, and vote."
+msgstr "En Hypha, cambie los ajustes de este token, agregue la dirección del contrato en Authorized Minters y vote."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the contract's cap"
+msgid "At most {cap} {name} in any {hours} hours. {left} left now."
+msgstr "Como máximo {cap} {name} en cualquier lapso de {hours} horas. Quedan {left} ahora."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the contract's stewards, a list of addresses follows"
+msgid "Any steward can pause it. {threshold} of {all} can change it:"
+msgstr "Cualquier steward puede pausarlo. {threshold} de {all} pueden cambiarlo:"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, toast"
+msgid "{name} is delivered by people again"
+msgstr "{name} vuelve a entregarse por personas"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Stop for this token"
+msgstr "Detener para este token"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, toast"
+msgid "{name} can be delivered automatically"
+msgstr "{name} puede entregarse automáticamente"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, label of the box. The words stay in English"
+msgid "Type: {words}"
+msgstr "Escriba: {words}"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Allow for this token"
+msgstr "Permitir para este token"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Use another contract"
+msgstr "Usar otro contrato"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, who deploys the contract"
+msgid "An engineer you trust deploys it with their own key, by ops/hypha/README.md, and gives you these two."
+msgstr "Un ingeniero de su confianza lo despliega con su propia clave, según ops/hypha/README.md, y le da estos dos datos."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, the key comes first"
+msgid "Make the village's key first. The contract has to know its address."
+msgstr "Primero cree la clave de la aldea. El contrato tiene que conocer su dirección."
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, label"
+msgid "The contract's address"
+msgstr "La dirección del contrato"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, label"
+msgid "The transaction that deployed it"
+msgstr "La transacción que lo desplegó"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Check it and keep it"
+msgstr "Revisarlo y guardarlo"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha automatic delivery, button"
+msgid "Never mind"
+msgstr "Dejarlo así"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Nothing is ready for automatic delivery. Set it up under Automatic delivery in the Hypha module first"
+msgstr "Nada está listo para la entrega automática. Prepárela primero en Entrega automática, en el módulo Hypha"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "A move is on its way with the key you have now. Wait until it has arrived"
+msgstr "Hay un movimiento en camino con la clave que tiene ahora. Espere a que llegue"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "This village already has a key. Making another one stops every contract that knows the old one"
+msgstr "Esta aldea ya tiene una clave. Crear otra detiene todos los contratos que conocen la anterior"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Give the transaction that deployed it. It is 0x and 64 letters and numbers"
+msgstr "Indique la transacción que lo desplegó. Es 0x y 64 letras y números"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Make this village's key first"
+msgstr "Primero cree la clave de esta aldea"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That is not the bridge contract this village publishes, or not the transaction that deployed it. Nothing was saved"
+msgstr "Ese no es el contrato puente que publica esta aldea, o no es la transacción que lo desplegó. No se guardó nada"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That contract was made for another token than {name}"
+msgstr "Ese contrato se hizo para otro token, no para {name}"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "That contract takes its moves from another key than this village's"
+msgstr "Ese contrato recibe sus movimientos de otra clave, no de la de esta aldea"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "A move of {name} is on its way through the contract you have now. Wait until it has arrived"
+msgstr "Hay un movimiento de {name} en camino por el contrato que tiene ahora. Espere a que llegue"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Type {words} to say you know this contract has not been checked by anybody outside"
+msgstr "Escriba {words} para decir que sabe que nadie externo ha revisado este contrato"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Put the contract here first"
+msgstr "Primero ponga aquí el contrato"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Something on the list above is not ready, so nothing was switched on"
+msgstr "Algo de la lista de arriba no está listo, así que no se activó nada"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "notice alert, title"
+msgid "{name} is waiting to be made on Hypha, and automatic delivery could not do it. Someone needs to look"
+msgstr "{name} espera a crearse en Hypha y la entrega automática no pudo hacerlo. Alguien tiene que revisarlo"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "Hypha bridge, where a move stands"
+msgid "Being made on Hypha by the village's own contract"
+msgstr "El contrato de la propia aldea lo está creando en Hypha"
+
+# needs-native-review: automatic delivery to Hypha, 2 Jan 2027
+msgctxt "server message: hypha"
+msgid "Press Make a key to make one"
+msgstr "Presione Crear una clave para crear una"

@@ -643,11 +643,47 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
   },
   "hypha.org_url": {
     label: msg({ message: "Your Hypha DHO address", context: "game variable hypha.org_url, label" }),
-    description: msg({ message: "The one place this platform sends people for governance, proposals, treasury and membership on Hypha. Every module derives its deep links from this single value; leaving it blank hides every Hypha button, so nobody meets a dead link.", context: "game variable hypha.org_url, description" }),
+    description: msg({ message: "The one place this platform sends people for governance, proposals, treasury and membership on Hypha. Every module derives its deep links from this single value; leaving it blank hides every Hypha button, so nobody meets a dead link. Open your space on Hypha and copy the address up to its name: https://app.hypha.earth/en/dho/your-space.", context: "game variable hypha.org_url, description" }),
   },
   "hypha.space_id": {
     label: msg({ message: "Hypha space id (on-chain)", context: "game variable hypha.space_id, label" }),
-    description: msg({ message: "The numeric id of your DAO's space on Hypha's Base contracts. Every on-chain proposal your DAO creates is stamped with it. Found in your Hypha space's URL or from any of its proposals on Basescan. Fill this in and the governance webhook checks it: a delivery that names a different space is refused, even when its signature is good, because one hub watches Base for many villages off one listener and a routing mistake there arrives correctly signed. A delivery that names no space at all is recorded and an operator is told, and a passed one waits for a person to apply it, so an idle check is never read as a passing one. Left blank, nothing can be checked, so every passed vote waits for a person to apply it (after launch, any member can ask the village to decide it).", context: "game variable hypha.space_id, description" }),
+    description: msg({ message: "The numeric id of your DAO's space on Hypha's Base contracts. Every on-chain proposal your DAO creates is stamped with it. The space's web address carries its name and no number, so look it up on the Hypha Bridge module's page. Fill this in and the governance webhook checks it: a delivery that names a different space is refused, even when its signature is good, because one hub watches Base for many villages off one listener and a routing mistake there arrives correctly signed. A delivery that names no space at all is recorded and an operator is told, and a passed one waits for a person to apply it, so an idle check is never read as a passing one. Left blank, nothing can be checked, so every passed vote waits for a person to apply it (after launch, any member can ask the village to decide it).", context: "game variable hypha.space_id, description" }),
+  },
+  "hypha.decisions_home": {
+    label: msg({ message: "Record decisions on Hypha", context: "game variable hypha.decisions_home, label" }),
+    description: msg({ message: "Where a change to the Game's rules is written down once it carries. Village: here, as always. Both: it is decided here, and the stewards also record it as an agreement in your space on Hypha. To hold the vote itself on Hypha, set How village-wide ballots decide to Hypha: that choice covers this one. Starting the Game, handing a power over or back, how votes are counted, agreements, and everything about a person are decided here whatever this says.", context: "game variable hypha.decisions_home, description" }),
+    choices: {
+      "village": {
+        label: msg({ message: "The village", context: "game variable hypha.decisions_home, choice village, label" }),
+        hint: msg({ message: "Decided here, kept here.", context: "game variable hypha.decisions_home, choice village, hint" }),
+      },
+      "both": {
+        label: msg({ message: "Both", context: "game variable hypha.decisions_home, choice both, label" }),
+        hint: msg({ message: "Decided here, recorded on Hypha too.", context: "game variable hypha.decisions_home, choice both, hint" }),
+      },
+    },
+  },
+  "hypha.decisions_confirm": {
+    label: msg({ message: "Changes that wait for Hypha", context: "game variable hypha.decisions_confirm, label" }),
+    description: msg({ message: "While decisions are recorded in both places, which carried changes wait to take effect until the agreement on Hypha has passed too. Structural means every change above the routine size. A change that waits takes effect at its own time or when Hypha passes it, whichever is later, and never if Hypha ends it without passing it. It is read when a vote here closes. A change that only moves where decisions live never waits, so the village can always come back.", context: "game variable hypha.decisions_confirm, description" }),
+    choices: {
+      "none": {
+        label: msg({ message: "None", context: "game variable hypha.decisions_confirm, choice none, label" }),
+        hint: msg({ message: "Every change takes effect here. Hypha keeps the record.", context: "game variable hypha.decisions_confirm, choice none, hint" }),
+      },
+      "structural": {
+        label: msg({ message: "The big ones", context: "game variable hypha.decisions_confirm, choice structural, label" }),
+        hint: msg({ message: "Structural and constitutional changes wait.", context: "game variable hypha.decisions_confirm, choice structural, hint" }),
+      },
+      "all": {
+        label: msg({ message: "All of them", context: "game variable hypha.decisions_confirm, choice all, label" }),
+        hint: msg({ message: "Every recorded change waits.", context: "game variable hypha.decisions_confirm, choice all, hint" }),
+      },
+    },
+  },
+  "hypha.agreements_address": {
+    label: msg({ message: "Hypha's agreements contract", context: "game variable hypha.agreements_address, label" }),
+    description: msg({ message: "The contract a plain agreement on Hypha calls. The village checks it, so that only an agreement can stand as the record of a decision. The default is Hypha's own on Base. Change it only to test on another chain.", context: "game variable hypha.agreements_address, description" }),
   },
   "hypha.treasury_address": {
     label: msg({ message: "DAO treasury address on Base", context: "game variable hypha.treasury_address, label" }),
