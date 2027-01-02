@@ -458,6 +458,7 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
         acts = rows.map((r) => String(r.text)).sort();
         expect(acts.map((a) => a.split(":")[1])).toEqual(["asked", "confirmed"]);
       });
+      await vi.waitFor(() => expect(told.some((t: any) => t.userId === "runner2")).toBe(true));
       return { view: asked.json.redemption, askedTitle, reminded, paid: told.find((t: any) => t.userId === "runner2"), acts };
     };
 
