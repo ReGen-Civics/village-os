@@ -298,7 +298,10 @@ not in the ledger. Everybody who said yes is written to from their journey
 (`enrollmentsOfRemoved`, `server/repos/eventComms.ts`), also when its last reminder
 has gone or reminders are off, and when the journeys' own run looks at it while the
 gathering is being removed or right after. Somebody who takes a yes back leaves the
-journey, a finished one included, and is not written to.
+journey, a finished one included, and is not written to. The letter names the
+time, the title and the place its journey was last told. When a time vote moves the gathering, the
+journeys take the new time, finished ones included, and no letter goes out for that
+(`refreshToldTime`, `server/lib/comms/eventEmails.ts`).
 
 **A removal that stops part way leaves a draft, and doing it again finishes it.**
 The server logs the gathering's id. Admin, Calendar reads its list again after a

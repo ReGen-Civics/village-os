@@ -418,6 +418,33 @@ describe.skipIf(!configured)("event emails", () => {
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
   });
 
+  it.each([
+    ["earlier, and its evening is over", "Oat supper", 3, -1, 0],
+    ["later, and its evening is ahead", "Rye supper", -1, 3, 2],
+  ])("a time vote moved it %s: the vote writes nobody from here, and the letter of a removal goes by the new time", async (_how, title, from, to, notices) => {
+    const voted = await gathering({ title, startsAt: inDays(from), endsAt: inDays(from, 2) });
+    const [ada, bo] = [await member("Ada Active"), await member("Bo Finished")];
+    for (const m of [ada, bo]) expect((await rsvp(pool, voted, m.id, "going")).ok).toBe(true);
+    await deliver();
+    const journeys = () => rows("SELECT id, facts FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ? ORDER BY id", [`event:${voted}:`]);
+    await pool.query("UPDATE comms_enrollments SET state = 'finished', next_check_at = NULL WHERE id = ?", [(await journeys())[0].id]); // module-review-ok: every step has gone for one of the two, in the scratch schema this suite provisioned
+    await drain(office());
+    const before = sent.length;
+    await updateGathering(pool, voted, { startsAt: inDays(to), endsAt: inDays(to, 2) }, { cause: "time_vote" });
+    expect((await deliver()).at(-1)).toMatchObject({ changed: 0, cancelledEvenings: 0 });
+    await drain(office());
+    expect(sent.slice(before)).toEqual([]);
+    const [now] = await rows("SELECT starts_at, ends_at FROM events WHERE id = ?", [voted]);
+    for (const j of await journeys()) {
+      const { told } = typeof j.facts === "string" ? JSON.parse(j.facts) : j.facts;
+      expect(told).toMatchObject({ title, startsAt: new Date(now.starts_at).toISOString(), endsAt: new Date(now.ends_at).toISOString(), where: "The common house" });
+    }
+    await deleteGathering(pool, voted);
+    expect((await deliver()).at(-1)).toMatchObject({ notices });
+    await drain(office());
+    expect([ada, bo].map((m) => sentTo(m.email, new RegExp(`Cancelled: ${title}`)).length)).toEqual(notices ? [1, 1] : [0, 0]);
+  });
+
   it("writes to somebody whose journey is finished, and leaves out somebody who took the yes back after it was", async () => {
     const doomed = await gathering({ title: "Cider press" });
     const [fay, gus] = [await member("Fay Finished"), await member("Gus Gone")];
