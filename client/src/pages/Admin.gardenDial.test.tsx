@@ -10,8 +10,8 @@
  *
  *   DIAL OFF   today's shell: the menu rail and the page, and no garden on
  *              screen. An answer without the dial is off.
- *   NOT KNOWN  neither: a device that was never told the switch says Admin is
- *              opening, and says so with a retry when the read fails.
+ *   NOT KNOWN  the garden: nobody waits for the switch, and a read that fails
+ *              never brings the old frame.
  *   DIAL ON    the garden. An address that names no tab opens on the grounds.
  *              An address that names a tab opens that tab's page inside its
  *              place, so every old link still lands. The way back clears the
@@ -35,13 +35,6 @@ vi.mock("@/components/admin/AdminGate", () => ({
     return null;
   },
 }));
-
-// Whether the garden draws the Module Library in place is a switch the Greenhouse's build flips; held here per test.
-let drawsModules = false;
-vi.mock("@/components/admin/gardenMount/useGardenDial", async (load) => {
-  const real = await load<typeof import("@/components/admin/gardenMount/useGardenDial")>();
-  return { ...real, modulesTabWaitsForGarden: () => drawsModules && localStorage.getItem(real.GARDEN_DIAL_KEPT) === "1" };
-});
 
 import Admin from "./Admin";
 import { GARDEN_DIAL, GARDEN_DIAL_KEPT } from "@/components/admin/gardenMount/useGardenDial";
@@ -126,38 +119,20 @@ describe("Admin(): the dial is off, so the page is today's", () => {
   });
 });
 
-describe("Admin(): the switch is not known, so the page says so and never shows the old frame", () => {
-  const wait = () => document.querySelector("[data-garden-wait]")?.getAttribute("data-garden-wait") ?? null;
-
-  it("says Admin is opening, then says it did not open, and one press reads the switch again", async () => {
-    serve("fails");
-    window.history.replaceState({}, "", "/admin");
-    render(<Admin />);
-    await waitFor(() => expect(wait()).toBe("failed"));
-    expect(screen.getByRole("alert").textContent).toContain("Nothing was changed.");
-    expect(rail()).toBeNull();
-    expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBeNull();
-    serve("on");
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(garden()).toBeTruthy());
-    expect(rail()).toBeNull();
-  });
-
-  it("a sign-in the server no longer accepts is offered the sign-in", async () => {
-    serve("refused");
-    window.history.replaceState({}, "", "/admin");
-    render(<Admin />);
-    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeTruthy();
-    expect(rail()).toBeNull();
-  });
-
-  it("while the first answer is on its way it says what is opening, and draws no rail", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    window.history.replaceState({}, "", "/admin");
-    render(<Admin />);
-    await waitFor(() => expect(wait()).toBe("opening"));
-    expect(screen.getByRole("status").textContent).toContain("Opening your village's admin");
-    expect(rail()).toBeNull();
+describe("Admin(): the switch is not known, so the page is the garden, the main admin (the founder, 1 Jan 2027)", () => {
+  it("opens on the garden whether the read fails, is refused or is still on its way, and keeps nothing from it", async () => {
+    for (const dial of ["fails", "refused", "never"] as const) {
+      if (dial === "never") vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+      else serve(dial);
+      window.history.replaceState({}, "", "/admin");
+      render(<Admin />);
+      await waitFor(() => expect(document.querySelector("[data-garden-home]"), dial).toBeTruthy());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(garden(), dial).toBeTruthy();
+      expect(rail(), dial).toBeNull();
+      expect(localStorage.getItem(GARDEN_DIAL_KEPT), dial).toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -361,7 +336,10 @@ describe("Admin(): the way to the old admin dashboard, and back (the founder, 28
     window.history.replaceState({}, "", "/admin?tab=faqs");
     render(<Admin />);
     await waitFor(() => expect(garden()).toBeTruthy());
-    fireEvent.click(await screen.findByRole("button", { name: /old admin/i }));
+    // This window is a phone's too (matchMedia answers yes to all), whose header is one row: the way stands in the You menu.
+    expect(screen.queryByRole("button", { name: /old admin/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
     // Today's shell, with the same page open and a way back above it.
     await waitFor(() => expect(rail()).toBeTruthy());
     expect(garden()).toBeNull();
@@ -391,24 +369,8 @@ describe("Admin(): the way to the old admin dashboard, and back (the founder, 28
   });
 });
 
-describe("Admin(): the Module Library's old address and the garden", () => {
-  afterEach(() => { drawsModules = false; });
-
-  it("today, and on a device that never saw the garden, it leaves for the public library at once", async () => {
-    serve("on");
-    window.history.replaceState({}, "", "/admin?tab=modules");
-    render(<Admin />);
-    await waitFor(() => expect(here()).toBe("/modules"));
-    cleanup();
-    drawsModules = true;
-    window.history.replaceState({}, "", "/admin?tab=modules");
-    render(<Admin />);
-    await waitFor(() => expect(here()).toBe("/modules"));
-  });
-
-  it("once the garden draws it, a device that saw the garden on opens it inside, and leaves only if the dial says off", async () => {
-    drawsModules = true;
-    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+describe("Admin(): the Module Library's old address", () => {
+  it("opens inside the garden, and leaves for the public library from the old dashboard and where the dial is off", async () => {
     serve("on");
     window.history.replaceState({}, "", "/admin?tab=modules");
     render(<Admin />);
@@ -416,11 +378,15 @@ describe("Admin(): the Module Library's old address and the garden", () => {
     // The Greenhouse's Shelf serves the Module Library's old tab, so the address names the Shelf.
     await waitFor(() => expect(here()).toBe("/admin?place=greenhouse&view=shelf"));
     cleanup();
-    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
-    serve("off");
-    window.history.replaceState({}, "", "/admin?tab=modules");
-    render(<Admin />);
-    await waitFor(() => expect(here()).toBe("/modules"));
+    for (const old of ["chosen", "off"] as const) {
+      localStorage.clear();
+      if (old === "chosen") localStorage.setItem("admin.gardenOldAdmin:7", "1");
+      serve(old === "off" ? "off" : "on");
+      window.history.replaceState({}, "", "/admin?tab=modules");
+      render(<Admin />);
+      await waitFor(() => expect(here(), old).toBe("/modules"));
+      cleanup();
+    }
   });
 });
 
@@ -435,6 +401,162 @@ describe("Admin(): a place's view address with the garden off", () => {
     expect(ADMIN_TABS.find((t) => t.key === tab)?.place).toBe("store");
     expect(garden()).toBeNull();
   });
+
+  it("a page beside Admin opens as itself on a device that was never told the garden is off", async () => {
+    const page = (p: string) => `page=${encodeURIComponent(p)}`;
+    for (const [asked, lands] of [
+      [`?tab=outside&${page("/governance/decisions/42?from=mail")}`, "/governance/decisions/42?from=mail"],
+      [`?place=fire&view=page&${page("/governance/decisions/42")}`, "/governance/decisions/42"],
+      [`?tab=outside&${page("/powers")}`, "/powers"],
+      // Pages a place draws in a view of its own, whose address there does not name them.
+      [`?tab=outside&${page("/governance/decisions")}`, "/governance/decisions"],
+      [`?tab=outside&${page("/governance/work")}`, "/governance/work"],
+      [`?tab=outside&${page("/project-history")}`, "/project-history"],
+      [`?tab=outside&${page("/admin/role-progress?circle=c1")}`, "/admin/role-progress?circle=c1"],
+    ]) {
+      // Never told, and a device that remembers the garden from before the village turned it off.
+      for (const kept of [null, "1"]) {
+        localStorage.clear();
+        if (kept) localStorage.setItem(GARDEN_DIAL_KEPT, kept);
+        serve("off");
+        window.history.replaceState({}, "", `/admin${asked}#why`);
+        render(<Admin />);
+        await waitFor(() => expect(here(), `${asked} ${kept}`).toBe(lands));
+        expect(window.location.hash, `${asked} ${kept}`).toBe("#why");
+        cleanup();
+      }
+    }
+  });
+});
+
+describe("Admin(): a page beside Admin on a device never told about the garden, where it is on", () => {
+  it("says it is opening while the answer is on its way, never an empty page", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    const asked = `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`;
+    window.history.replaceState({}, "", asked);
+    render(<Admin />);
+    await waitFor(() => expect(document.querySelector("[data-garden-wait]")).toBeTruthy());
+    expect(here()).toBe(asked);
+  });
+
+  it("goes into its place as soon as the village answers, or does not", async () => {
+    for (const dial of ["on", "fails"] as const) {
+      localStorage.clear();
+      serve(dial);
+      window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions/42")}`);
+      render(<Admin />);
+      await waitFor(() => expect(here(), dial).toMatch(/place=fire&view=page/));
+      expect(garden(), dial).toBeTruthy();
+      cleanup();
+    }
+  });
+});
+
+describe("Admin(): a person who moves on before the village says its garden is off", () => {
+  it("stays where they went, and is not sent back to the page they came by", async () => {
+    let say: () => void = () => {};
+    const held = new Promise<void>((done) => { say = done; });
+    serve("off");
+    const answers = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo) => { if (String(url).endsWith("/admin/variables")) await held; return answers(url); }));
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`);
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/admin?place=fire&view=decisions"));
+    window.history.pushState({}, "", "/admin?place=store&view=now");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r, 30));
+    say();
+    await waitFor(() => expect(here()).toMatch(/^\/admin\?tab=[a-z-]+$/));
+    const { ADMIN_TABS } = await import("@shared/adminTabs");
+    expect(ADMIN_TABS.find((t) => t.key === new URLSearchParams(window.location.search).get("tab"))?.place).toBe("store");
+  });
+});
+
+describe("Admin(): a person who came by such a page and then asks for the old dashboard", () => {
+  it("gets the old dashboard, and is not sent back to the page", async () => {
+    serve("on");
+    localStorage.setItem(GARDEN_DIAL_KEPT, "1");
+    window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("/governance/decisions")}`);
+    render(<Admin />);
+    await waitFor(() => expect(here()).toBe("/admin?place=fire&view=decisions"));
+    await waitFor(() => expect(dialAsked()).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    fireEvent.click(await screen.findByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
+    await waitFor(() => expect(garden()).toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(here()).not.toMatch(/^\/governance/);
+  });
+});
+
+describe("Admin(): the old dashboard is the backup it was", () => {
+  it("has its way back on a device that could not read the village's switch", async () => {
+    serve("fails");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
+    await waitFor(() => expect(rail()).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: /return to the garden/i }));
+    await waitFor(() => expect(garden()).toBeTruthy());
+  });
+
+  const OLD = "admin.gardenOldAdmin:7";
+  const root = document.documentElement;
+
+  it("a device that chose it keeps it, with no notice, in the site's own colours, whatever the garden keeps here", async () => {
+    localStorage.setItem(OLD, "1");
+    localStorage.setItem("admin.look", "day");
+    localStorage.setItem("admin.opensOnTheFire", "1");
+    root.dataset.mode = "dark";
+    serve("on");
+    window.history.replaceState({}, "", "/admin");
+    render(<Admin />);
+    await waitFor(() => expect(rail()).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(garden()).toBeNull();
+    expect(screen.queryByRole("status", { name: /gone/i })).toBeNull();
+    expect(screen.queryByText(/has gone/i)).toBeNull();
+    // The Fire's Today is a garden address: it would have taken the person out of the dashboard they chose.
+    expect(here()).toBe("/admin");
+    expect([root.dataset.mode, root.dataset.adminLook]).toEqual(["dark", undefined]);
+    expect(localStorage.getItem(OLD)).toBe("1");
+    // Its own look switch, and never the garden's.
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    expect(screen.getByRole("switch", { name: "Night look" })).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: "Light look" })).toBeNull();
+    delete root.dataset.mode;
+  });
+
+  it("the garden's daylight comes off the page as a person leaves for the old dashboard", async () => {
+    localStorage.setItem("admin.look", "day");
+    serve("on");
+    window.history.replaceState({}, "", "/admin?tab=faqs");
+    render(<Admin />);
+    await waitFor(() => expect(garden()).toBeTruthy());
+    expect(root.dataset.adminLook).toBe("day");
+    fireEvent.click(screen.getByRole("button", { name: /^Your settings/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "See the old admin dashboard" }));
+    await waitFor(() => expect(rail()).toBeTruthy());
+    expect(root.dataset.adminLook).toBeUndefined();
+  });
+
+  it("every old address opens its own page there", async () => {
+    const { ADMIN_TABS } = await import("@shared/adminTabs");
+    localStorage.setItem(OLD, "1");
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    for (const { key } of ADMIN_TABS.filter((t) => t.key !== "modules" && !t.sameAs)) {
+      window.history.replaceState({}, "", `/admin?tab=${key}`);
+      render(<Admin />);
+      await waitFor(() => expect(rail(), key).toBeTruthy());
+      expect(garden(), key).toBeNull();
+      expect(document.querySelector("main"), key).toBeTruthy();
+      expect(here(), key).toBe(`/admin?tab=${key}`);
+      cleanup();
+    }
+  }, 120_000);
 });
 
 describe("Admin(): a place's view never reads as the grounds", () => {

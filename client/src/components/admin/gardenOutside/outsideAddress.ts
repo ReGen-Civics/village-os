@@ -38,6 +38,19 @@ export function outsideOf(adminSearch: string): { href: string; path: string; se
 }
 
 /**
+ * The page an address copied from Admin's bar names, in either shape it has there: the old one (`?tab=outside&page=`), and a
+ * place's own (`?place=<place>&view=page&page=`, `landingOf` below). Null when it names none the garden draws, so an address
+ * nobody listed is never followed. Admin sends anybody without Admin to the page itself, where its own gate answers.
+ */
+export function sharedPage(adminSearch: string): { href: string; place: string | null } | null {
+  const q = new URLSearchParams(adminSearch);
+  const place = q.get("place");
+  if (q.get("tab") !== OUTSIDE_TAB && !(place && q.get("view") === "page")) return null;
+  const href = q.get("page") ?? "";
+  return href.startsWith("/") && outsidePageAt(href.replace(/[?#].*$/, "")) ? { href, place } : null;
+}
+
+/**
  * Where an old outside address lands in the garden, or null to draw it as an outside page of its place (as today):
  *   1. the place's own view that draws the page whole, when the table names it and the place declares it
  *   2. else the place's hidden `page` view, when the place declares one

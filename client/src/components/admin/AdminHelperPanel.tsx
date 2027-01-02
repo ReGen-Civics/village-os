@@ -33,7 +33,8 @@ import { guideLabelIn } from "@/lib/guideNameWords";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
 import type { NavGroup } from "./adminNavGroups";
-import { askHelper, fetchHelperStatus, tabsFromGroups, type HelperLine } from "./adminHelperApi";
+import { askHelper, fetchHelperStatus, type HelperLine } from "./adminHelperApi";
+import { tabsFromGroups } from "./adminHelperTabs";
 // The pieces the dock shares (dock/GuideDock.tsx grew from this panel): moved out whole, words and classes unchanged.
 import { ConnectSteps, OpenLabel, ProposalCard, proposalMarkOf as mark, readPicked, rememberPicked, SwitchedOff, WhatTheGuideReads } from "./helperPieces";
 

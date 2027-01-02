@@ -14,6 +14,7 @@
  * bar's own five slots already carry their glyphs and never wait for it.
  */
 import { useEffect, useSyncExternalStore, type ComponentType } from "react";
+import { afterFirstView } from "@/lib/afterFirstView";
 
 export type RouteIcon = ComponentType<{ className?: string }>;
 
@@ -53,18 +54,13 @@ const subscribe = (l: () => void) => {
   };
 };
 
-/** Whether the set has landed; asks for it when the browser is next idle, and draws again when it does. */
+/** Whether the set has landed; asks for it once the first view is drawn, and draws again when it does. */
 export function useRouteIcons(): boolean {
   const ready = useSyncExternalStore(subscribe, () => loaded, () => false);
   useEffect(() => {
-    if (loaded) return;
-    const w: Window = window;
-    if (typeof w.requestIdleCallback === "function") {
-      const id = w.requestIdleCallback(() => void loadRouteIcons(), { timeout: 2000 });
-      return () => w.cancelIdleCallback(id);
-    }
-    const id = setTimeout(() => void loadRouteIcons(), 200);
-    return () => clearTimeout(id);
+    // After the first view (lib/afterFirstView.ts): idle alone came before the page's main picture on a phone, and the
+    // set's file brings its whole chunk with it. Loading is once for the page, so an unmounted asker costs nothing.
+    if (!loaded) afterFirstView(() => void loadRouteIcons());
   }, []);
   return ready;
 }

@@ -114,9 +114,10 @@ export function useHearth(circle: { id: string; name: string } | null, sessionsO
       const g = data.meet?.gathering;
       if (!g) return { ok: false, error: null };
       try {
+        // The card answers a free gathering only, and its yes says so.
         const res = await gameFetch(`/api/events/${encodeURIComponent(g.eventId)}/rsvp`, {
           method: "POST",
-          body: JSON.stringify({ status, occurrenceKey: g.occurrenceKey }),
+          body: JSON.stringify({ status, occurrenceKey: g.occurrenceKey, seatPrice: 0 }),
         });
         const out = (await res.json().catch(() => null)) as { error?: unknown } | null;
         if (!res.ok) return { ok: false, error: typeof out?.error === "string" && /\s/.test(out.error) ? out.error : null };

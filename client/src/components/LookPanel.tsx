@@ -289,8 +289,8 @@ export default function LookPanel({ password }: { password: string }) {
       </div>
 
       {/* THE SCHEME (gap G1). Dark promotes the night layer to every member
-          page; Admin stays light by ruling. Both need a seed, like every
-          other derived colour. */}
+          page; Admin has a look of its own, each person's (admin/adminLook.ts).
+          Both need a seed, like every other derived colour. */}
       <fieldset className="mb-5">
         <legend className="block text-sm font-medium text-foreground mb-1.5"><Trans context="admin look: light or dark page heading">Page look</Trans></legend>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t({ message: "Page look", context: "admin look: light or dark page heading" })}>
@@ -311,7 +311,7 @@ export default function LookPanel({ password }: { password: string }) {
           })}
         </div>
         <p className="text-xs text-muted-foreground mt-1 max-w-prose">
-          <Trans>Dark draws every member page on a dark ground, from your seed. Admin stays light. Needs a seed colour.</Trans>
+          <Trans>Dark draws every member page on a dark ground, from your seed. Admin has its own look, night or light, in each person's settings there. Needs a seed colour.</Trans>
         </p>
       </fieldset>
 

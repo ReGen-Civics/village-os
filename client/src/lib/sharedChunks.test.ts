@@ -77,6 +77,9 @@ describe("sharedChunkPlan", () => {
   it("but not where a key page would gain it, nor where mayShare refuses", () => {
     const key = plan(small, { sizes: { tiny: 200 }, keyPages: ["Key"] });
     expect(key.get("tiny")).not.toBe(key.get("big"));
+    // The same for a key page a group rule named, which loads under its group's name.
+    const named = plan(small, { sizes: { tiny: 200 }, keyPages: ["Key"], groups: { Key: "strip" } });
+    expect(named.get("tiny")).not.toBe(named.get("big"));
     const refused = plan(small, { sizes: { tiny: 200 }, mayShare: () => false });
     expect(refused.get("tiny")).not.toBe(refused.get("big"));
   });

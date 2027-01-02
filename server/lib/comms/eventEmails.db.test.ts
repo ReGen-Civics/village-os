@@ -8,6 +8,7 @@ import { insertMessage } from "../../repos/commsMessages";
 import { usersRepo } from "../../repos/users";
 import { resolveActionLink, registerAction } from "./actions";
 import { cantMakeItAction } from "./cantMakeIt";
+import { runEnrollment } from "./journeys";
 import { commsSink } from "../commsSink";
 import { createGathering, deleteGathering, rsvp, updateGathering, withdrawRsvp } from "../gatherings";
 import { joinWaitlist } from "../calendarCommunity";
@@ -385,5 +386,37 @@ describe.skipIf(!configured)("event emails", () => {
     expect(icsOf(mail[0])).toMatchObject({ method: "CANCEL", uid: `${doomed}-@village.example.test` });
     const states = await rows("SELECT state, stop_reason FROM comms_enrollments WHERE subject_ref = ?", [`event:${doomed}:`]);
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
+  });
+
+  it("writes it also to somebody whose journey is looked at while the gathering is being removed", async () => {
+    const doomed = await gathering({ title: "Bread morning" });
+    const una = await member("Una Told");
+    await rsvp(pool, doomed, una.id, "going");
+    await deliver();
+    const [enr] = await rows("SELECT id FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ?", [`event:${doomed}:`]);
+    // The journeys' own run, right after the removal has read the fees to return.
+    let looked: unknown = null;
+    const removing = new Proxy(pool, {
+      get(t: any, key) {
+        if (key !== "query") return typeof t[key] === "function" ? t[key].bind(t) : t[key];
+        return async (...a: any[]) => {
+          const answered = await t.query(...a);
+          if (!looked && String(a[0]).startsWith("SELECT * FROM event_seat_charges WHERE event_id = ?")) {
+            looked = {};
+            looked = await runEnrollment(
+              { getPool: () => pool, postOffice: office(), lifecycle: () => "members", villageZone: () => TZ, quietHours: () => ({ start: 8, end: 20 }), reminderDials: () => ({ reminderMinutes: null, hostNudgeMinutes: null }) },
+              String(enr.id),
+            );
+          }
+          return answered;
+        };
+      },
+    }) as Pool;
+    expect(await deleteGathering(removing, doomed)).toBe(true);
+    expect(looked).toMatchObject({ checked: 1, stopped: 0 });
+    const [result] = (await deliver()) as any[];
+    expect(result).toMatchObject({ notices: 1 });
+    await drain(office());
+    expect(sentTo(una.email, /Cancelled: Bread morning/)).toHaveLength(1);
   });
 });

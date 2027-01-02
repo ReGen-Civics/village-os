@@ -139,7 +139,7 @@
           "400": { "description": "bad status" },
           "403": { "description": "RSVPs closed, the member cannot RSVP yet, or scope missing" },
           "404": { "description": "not found, or the events module is off" },
-          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action, spent; price_changed when the gathering got a price, or another price, after the echo (start again from the first call and tell the member the new price); or full / not_open. Nothing was written. Or unpaid: the member's balance does not cover the price; nothing was taken, and the member now holds no answer to this gathering, an earlier maybe or declined included.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
+          "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action, spent; price_changed when the gathering got a price, or another price, after the echo (start again from the first call and tell the member the new price); full / not_open; or unpaid, when the member's balance does not cover the price. Nothing was taken, and the member's answer to this gathering is what it was before the call, an earlier maybe or declined included.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
           "429": { "description": "20 writes an hour" }
         }
       }
@@ -166,6 +166,7 @@
         "responses": {
           "200": { "description": "{method, rules, masterplan, ground, schema, live, draft, submit, reviewUrl}" },
           "403": { "description": "scope missing, or map_edit_required: the holder may not draft the map" },
+          "404": { "description": "module_disabled: the map module is off, or in preview and the holder is not an admin" },
           "429": { "description": "120 reads an hour" }
         }
       }
@@ -185,6 +186,7 @@
           "200": { "description": "{success: true, echo, reviewUrl}: kept as the holder's draft" },
           "400": { "description": "draft_refused with every problem listed, scene_required or scene_not_json. Nothing was written." },
           "403": { "description": "scope missing, or map_edit_required" },
+          "404": { "description": "module_disabled: the map module is off, or in preview and the holder is not an admin. Nothing was written." },
           "409": { "description": "Refused: missing, expired, echo_mismatch, wrong_holder, wrong_action. Nothing was written.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refused" } } } },
           "413": { "description": "scene_too_big: over the 3 MB ceiling" },
           "429": { "description": "20 writes an hour" }
@@ -193,7 +195,7 @@
     },
     "/api/agent/v1/mcp": {
       "post": {
-        "summary": "The village connector: a remote MCP server (Streamable HTTP, stateless, JSON answers). Send one JSON-RPC 2.0 message per request: initialize, tools/list, tools/call, ping. tools/list shows only the tools your token's scopes open: moon.read gives get_my_moon, get_my_seats and get_season; tasks.write gives mark_my_task and hand_task_to_role, and sessions.write gives add_agenda_item; each answers an echo and a confirmToken first and writes only when called again with the same arguments and the token. admin, for an admin's token only, gives admin_request: one allow-listed admin path as the holder, writes confirmed the same way. No tool sends money or recaps, approves, issues or pays anything, and every result passes a filter on field names, which leaves out a field named for pay, an amount, a currency, a pay route, a legal name or an address, and all of an invoice but where it stands, its two days and what stands in the way of sending it. Skill: village-moon.",
+        "summary": "The village connector: a remote MCP server (Streamable HTTP, stateless, JSON answers). Send one JSON-RPC 2.0 message per request: initialize, tools/list, tools/call, ping. tools/list shows only the tools your token's scopes open: moon.read gives get_my_moon, get_my_seats and get_season; tasks.write gives mark_my_task and hand_task_to_role, and sessions.write gives add_agenda_item; each answers an echo and a confirmToken first and writes only when called again with the same arguments and the token. admin, for an admin's token only, gives admin_request: one allow-listed admin path as the holder, writes confirmed the same way, and admin_read: the same path read with GET or HEAD, announced as a read, for the reads the village has named. No tool sends money or recaps, approves, issues or pays anything, and every result passes a filter on field names, which leaves out a field named for pay, an amount, a currency, a pay route, a legal name or an address, and all of an invoice but where it stands, its two days and what stands in the way of sending it. Skill: village-moon.",
         "security": [{ "agentToken": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["jsonrpc", "method"], "properties": { "jsonrpc": { "const": "2.0" }, "id": { "type": ["string", "integer"] }, "method": { "type": "string" }, "params": { "type": "object" } } } } } },
         "responses": {

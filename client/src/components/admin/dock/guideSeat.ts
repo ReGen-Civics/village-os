@@ -1,5 +1,5 @@
 /**
- * THE GUIDE'S SEAT IN THE GARDEN: three facts two components share without importing each other.
+ * THE GUIDE'S SEAT IN THE GARDEN: five facts two components share without importing each other.
  *
  * Admin's helper host (../AdminHelperHost.tsx) owns the guide: her conversation's wiring, the changes she prepared
  * and the one save bar. The garden's frame owns where she sits: a slot beside what you see, closed, docked or
@@ -12,6 +12,7 @@
  *   present       whether the village's dock is on, as the host last heard it. Off, the frame keeps her slot shut.
  *   asked         a person asked for her (the header's "Ask your guide", Ctrl+/, "Open the guide"). Only then does she
  *                 take the keyboard: a page that opens with her already in its panel keeps it.
+ *   first meeting whether this is a new village's first evening, as the garden found. Her first words are then the welcome.
  *
  * One page, one garden, one host: these are single values, never lists. Nothing here is kept between visits.
  */
@@ -26,6 +27,7 @@ let slot: HTMLElement | null = null;
 let present = false;
 let asked = 0;
 let askWaits = false;
+let firstMeeting = false;
 
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((l) => l());
@@ -103,6 +105,18 @@ export function useGuidePresent(): boolean {
   return useSyncExternalStore(subscribe, () => present, () => false);
 }
 
+/** The garden's side says this is a new village's first evening (../gardenMount/useFirstEvening.ts): her first words are the welcome. */
+export function setFirstMeeting(on: boolean): void {
+  if (firstMeeting === on) return;
+  firstMeeting = on;
+  tell();
+}
+
+/** Whether this is a new village's first evening, as the garden said. */
+export function useFirstMeeting(): boolean {
+  return useSyncExternalStore(subscribe, () => firstMeeting, () => false);
+}
+
 /** For tests: back to a page with no garden and no host. */
 export function resetGuideSeatForTests(): void {
   seatState = null;
@@ -111,5 +125,6 @@ export function resetGuideSeatForTests(): void {
   present = false;
   asked = 0;
   askWaits = false;
+  firstMeeting = false;
   tell();
 }

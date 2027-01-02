@@ -223,8 +223,8 @@ export default function HomeBase({
         </ul>
       </div>
         <GentleQuests />
-        <FeelSettings role={role} onChanged={() => onOpenTab("home")} />
-        {!garden && <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-gray-900">
+        <FeelSettings garden={garden} role={role} onChanged={() => onOpenTab("home")} />
+        {!garden && <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-foreground">
         <input
           type="checkbox"
           className="h-6 w-6 shrink-0"

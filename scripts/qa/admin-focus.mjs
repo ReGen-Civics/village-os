@@ -21,7 +21,7 @@ const { browser, ctx } = await contextFor(pw, { width: 1280, height: 800, dpr: 1
 const page = await ctx.newPage();
 const origin = baseUrl();
 await page.goto(`${origin}/admin?tab=home`);
-await page.getByRole("button", { name: /Night look/ }).waitFor({ timeout: 20000 });
+await page.getByRole("list", { name: "Connections" }).waitFor({ timeout: 20000 });
 
 async function land(name, id, tab) {
   await page.goto(`${origin}/admin?tab=home`);

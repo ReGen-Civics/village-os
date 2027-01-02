@@ -111,7 +111,7 @@ export const ROAD_TO_LAUNCH_PATHS = [];
  */
 export const ADMIN_PATH_RULINGS = [
   { path: "/admin", opens: "admins", file: "client/src/pages/Admin.tsx", proof: "return <AdminGate onAuth={setPassword} />;" },
-  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your admin account to open the Mint." },
+  { path: "/admin/mint", opens: "admins", file: "client/src/pages/Mint.tsx", proof: "Sign in with your own account to open the Mint." },
   { path: "/admin/proposals", opens: "members", file: "client/src/pages/ProposedChanges.tsx", proof: "This page is for admins and for the people who hold the powers these changes need." },
   { path: "/admin/review", opens: "members", file: "client/src/pages/AdminReview.tsx", proof: "nothing: a steward who is not an admin opens it." },
   { path: "/admin/role-progress", opens: "members", file: "client/src/App.tsx", proof: "The /admin/ path gates nothing: a circle's lead opens it too." },
@@ -437,7 +437,7 @@ const MOUNT_ADDRESS = /^client\/src\/components\/admin\/gardenMount\/(placeKit|t
 const PLACE_DECLARATION = /^client\/src\/components\/admin\/[a-z]+\/(place|door)\.ts$/;
 /** The admin pages drawn inside their place (OutsideRow, OutsideInGarden): garden code, behind the garden's doors. */
 const GARDEN_OUTSIDE_DIR = "client/src/components/admin/gardenOutside/";
-/** What Admin itself reads from that folder with the dial off: the address of an outside page (a plain .ts, no garden import). */
+/** What Admin itself reads from that folder before the garden is drawn: the address of an outside page (a plain .ts, no garden import). */
 const OUTSIDE_ADDRESS = /^client\/src\/components\/admin\/gardenOutside\/outsideAddress\.ts$/;
 /** A module that is the garden's own code: the art table, the garden's folder, the mount's garden half, a place's folder. */
 export const isGardenModule = (id) =>
@@ -565,25 +565,37 @@ export function routePatternOf(routePath) {
   return `^${body}/?$`;
 }
 
-/** The table inside a built route-preload script, `{ files, rows }` with rows of [pattern, indexes into files], or null when the text is not one. */
+/**
+ * The table inside a built route-preload script, `{ files, rows }` with rows of [pattern, indexes into files], or
+ * null when the text is not one. The writer also lists the portal entrance's own files (`e`, indexes into files):
+ * a table that names any carries them as `entrance`. The form without `e` is still read, so a bundle built before
+ * the entrance was listed measures the same.
+ */
 export function readRoutePreloadTable(text) {
-  const m = /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]);\s*$/m.exec(text);
+  const m =
+    /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]), e = (\[[\d,]*\]);\s*$/m.exec(text) ??
+    /^\s*var b = "(?:[^"\\]|\\.)*", f = (\[.*\]), r = (\[.*\]);\s*$/m.exec(text);
   if (!m) return null;
   try {
     const files = JSON.parse(m[1]);
     const rows = JSON.parse(m[2]);
+    const entrance = m[3] === undefined ? [] : JSON.parse(m[3]);
+    const inFiles = (i) => Number.isInteger(i) && i >= 0 && i < files.length;
     const sound =
       Array.isArray(files) &&
       files.every((f) => typeof f === "string") &&
       Array.isArray(rows) &&
-      rows.every((r) => Array.isArray(r) && typeof r[0] === "string" && Array.isArray(r[1]) && r[1].every((i) => Number.isInteger(i) && i >= 0 && i < files.length));
-    return sound ? { files, rows } : null;
+      rows.every((r) => Array.isArray(r) && typeof r[0] === "string" && Array.isArray(r[1]) && r[1].every(inFiles)) &&
+      Array.isArray(entrance) &&
+      entrance.every(inFiles);
+    if (!sound) return null;
+    return entrance.length ? { files, rows, entrance } : { files, rows };
   } catch {
     return null;
   }
 }
 
-/** The files a route-preload table names for members: every row but the rows that serve admin routes only. */
+/** The files a route-preload table names for members: every row but the rows that serve admin routes only, and the entrance's own. */
 export function preloadFilesForMembers(table, routes, roadPaths = ROAD_TO_LAUNCH_PATHS) {
   const admin = new Set(routes.filter((r) => isAdminPath(r.path, roadPaths)).map((r) => routePatternOf(r.path)));
   const member = new Set(routes.filter((r) => !isAdminPath(r.path, roadPaths)).map((r) => routePatternOf(r.path)));
@@ -592,5 +604,7 @@ export function preloadFilesForMembers(table, routes, roadPaths = ROAD_TO_LAUNCH
     if (admin.has(pattern) && !member.has(pattern)) continue;
     for (const i of ids) out.add(table.files[i]);
   }
+  // The entrance stands in front of a visitor's page, so its files are a member's files.
+  for (const i of table.entrance ?? []) out.add(table.files[i]);
   return Array.from(out);
 }

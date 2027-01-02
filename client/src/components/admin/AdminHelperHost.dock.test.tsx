@@ -105,7 +105,7 @@ describe("the dial on", () => {
     expect(localStorage.getItem("guide-dock:on")).toBe("1");
   });
 
-  it("in Admin she claims nothing about what waits: the host hands her no deadline, no all-clear and no first meeting", async () => {
+  it("in Admin she claims nothing about what waits: the host hands her no deadline, no all-clear and no first meeting of its own", async () => {
     render(<Host />);
     const dock = await screen.findByTestId("guide-dock");
     const first = within(dock).getByTestId("guide-first-line").textContent ?? "";
@@ -116,10 +116,12 @@ describe("the dial on", () => {
     expect(within(dock).getByTestId("guide-sight").hasAttribute("open")).toBe(false);
     // Under her name: who answers, as the status says it (no lent key here).
     expect(within(dock).getByTestId("guide-who-answers").textContent).toBe("Sol is answering, on Claude with your village's own Anthropic key.");
-    // And the host's own source makes no read of its own for them: the first meeting is never wired, and what waits
-    // comes only from the garden's one result (gardenMount/needsBrief.ts), which is null here, outside the garden.
+    // And the host's own source makes no read of its own for them: a first meeting comes only from what the garden found
+    // (gardenMount/useFirstEvening.ts, by way of her seat), and what waits only from the garden's one result
+    // (gardenMount/needsBrief.ts). Outside the garden, here, there is neither.
     const host = fs.readFileSync(path.join(process.cwd(), "client", "src", "components", "admin", "AdminHelperHost.tsx"), "utf8");
-    expect(host).not.toMatch(/\bfirstMeeting\b/);
+    expect(host).toMatch(/const firstMeeting = useFirstMeeting\(\);/);
+    expect(host.match(/\bfirstMeeting=\{[^}]*\}/g)).toEqual(["firstMeeting={firstMeeting}"]);
     for (const prop of ["oneThing", "nothingWaits"]) {
       for (const line of host.split("\n").filter((l) => new RegExp(`\\b${prop}=`).test(l))) expect(line, prop).toMatch(/=\{brief\?\./);
     }

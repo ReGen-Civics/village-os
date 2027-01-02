@@ -1169,7 +1169,7 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
 // ── Voice for cash (crowdpool ruling R36) ───────────────────────────────────
 
 /** Why money_in takes no cash while the village names no currency (K25), in its own words. */
-const CASH_CURRENCY_UNSET = "the village has not said what currency it counts in (Make This Yours, or a saved valuation model), so no cash is recorded until it does";
+const CASH_CURRENCY_UNSET = "the village has not said what currency it counts in (the road to launch, Set the money, or a saved valuation model), so no cash is recorded until it does";
 /** Why money_in takes cash in another currency only with its value named in the village's (X6), in its own words. */
 const cashNamesItsValue = (currency: string, village: string): string =>
   `cash in ${currency} names its value in ${village}, the currency the village's Voice is counted in (the amount the bank credited, or the day's rate)`;

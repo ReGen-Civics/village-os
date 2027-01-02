@@ -15,6 +15,7 @@ import { SCOPE_WORDS } from "@/components/YourAgentPanel";
 export const TOOL_WORDS: Record<string, MessageDescriptor> = {
   accept_proposals: msg({ message: "accept proposals", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
   add_agenda_item: msg({ message: "add agenda item", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
+  admin_read: msg({ message: "read an admin path", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
   admin_request: msg({ message: "admin request", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
   answer_consent_ask: msg({ message: "answer consent ask", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
   discard_my_proposals: msg({ message: "discard my proposals", context: "the Macaw Nest: a connector tool by what it does, in an agent's act" }),
@@ -57,6 +58,7 @@ const OUTCOME_WORDS: Record<string, MessageDescriptor> = {
   written: msg({ message: "done", context: "the Macaw Nest: how an agent's act ended" }),
   asked: msg({ message: "it asked for your yes first", context: "the Macaw Nest: how an agent's act ended" }),
   refused: msg({ message: "it was not done", context: "the Macaw Nest: how an agent's act ended" }),
+  read: msg({ message: "it was read", context: "the Macaw Nest: how an agent's act ended" }),
   "read (open)": msg({ message: "read (open)", context: "the Macaw Nest: how an agent's act ended" }),
 };
 

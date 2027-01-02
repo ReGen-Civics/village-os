@@ -7,6 +7,7 @@
  * Reads only routes that exist (agentReads.ts). Where the record does not hold what the founder asked for, the page
  * says so in one line.
  */
+import { isAdminPathTool } from "@shared/agentAdmin";
 import { KitList, KitRow } from "@/components/kit/KitPieces";
 import { NestFrame } from "./frame";
 import { ACTIONS_READ_LIMIT, isRefused, useActions, useAgentAccounts, useAgentPaths, useApprovals, usePlayers } from "./agentReads";
@@ -22,7 +23,7 @@ export interface DidViewProps {
 /** The row's one line: when, which agent, what it called in plain words. */
 function rowSentence(r: RecordRow, w: AgentWords): string {
   const who = r.kind === "approved" ? w.anAgent : r.actorIsAgent ? w.asAgent(r.actorName || w.notOnRoster) : w.asConnector(r.actorName || w.notOnRoster);
-  const what = r.kind === "approved" ? (r.what ?? w.didUnlabelled) : r.tool === "admin_request" ? (r.pathLabel ? w.didPath(r.pathLabel) : w.didUnlabelled) : w.didTool(r.tool ?? "");
+  const what = r.kind === "approved" ? (r.what ?? w.didUnlabelled) : isAdminPathTool(r.tool) ? (r.pathLabel ? w.didPath(r.pathLabel) : w.didUnlabelled) : w.didTool(r.tool ?? "");
   return `${w.when(r.at)}. ${who}: ${what}.`;
 }
 
@@ -166,10 +167,10 @@ export default function DidView({ token, params }: DidViewProps) {
                       </>
                     }
                     line={
-                      rowFacts(r, w) || (r.tool === "admin_request" && r.method && r.path) ? (
+                      rowFacts(r, w) || (isAdminPathTool(r.tool) && r.method && r.path) ? (
                         <>
                           {rowFacts(r, w)}
-                          {r.tool === "admin_request" && r.method && r.path ? (
+                          {isAdminPathTool(r.tool) && r.method && r.path ? (
                             <details className="agents-more">
                               <summary>{w.routeMore}</summary>
                               <span className="kit-sr">{w.routeCalled}: </span>

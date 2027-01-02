@@ -374,6 +374,32 @@ describe.skipIf(!DB_CONFIGURED)("the Operations agent (B6)", () => {
     expect(on.status, on.text).toBe(200);
   });
 
+  it("reads the same path through admin_read, announced as a read, with the record and the audit line kept", async () => {
+    // What a client reads to decide whether to ask its person first: admin_read says it only reads.
+    const list = await mcp(agentVat, "tools/list");
+    const hints = Object.fromEntries(list.json.result.tools.map((t: any) => [t.name, t.annotations]));
+    expect(hints.admin_read).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(hints.admin_request).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+
+    const viaRequest = await tool(agentVat, "admin_request", { method: "GET", path: "/api/admin/member-tasks/access" });
+    const read = await tool(agentVat, "admin_read", { path: "/api/admin/member-tasks/access" });
+    expect(read.json.result.isError, read.text).toBe(false);
+    expect(read.json.result.structuredContent).toEqual(viaRequest.json.result.structuredContent);
+
+    // A write sent to it is refused in words naming admin_request, and Ben's board stays as it was.
+    const write = await tool(agentVat, "admin_read", { method: "PUT", path: `/api/admin/member-tasks/access/${ben.id}`, body: { on: false } });
+    expect(write.json.result.isError, write.text).toBe(true);
+    expect(write.json.result.structuredContent.detail.code).toBe("read_only");
+    expect(write.json.result.structuredContent.error).toContain("admin_request");
+    expect((await call("GET", "/api/member-tasks/me", undefined, ben.token)).status).toBe(200);
+
+    const [rows] = await pool.query<any[]>("SELECT method, state FROM agent_actions WHERE actor_user_id = ? AND tool = 'admin_read'", [agent.id]); // module-review-ok: the test reads the record it asserts, on the scratch schema
+    expect(rows.map((r: any) => `${r.method} ${r.state}`).sort()).toEqual(["GET done", "PUT refused"]);
+    // The connector's audit line, which a read of an admin path has always left, worded as a read.
+    const [lines] = await pool.query<any[]>("SELECT text FROM health_events WHERE kind = 'agent_mcp' AND actor_user_id = ? AND text LIKE 'admin_read through the connector%'", [agent.id]); // module-review-ok: the test reads the audit line it asserts, on the scratch schema
+    expect(lines.map((l: any) => String(l.text).split("): ")[1]?.split(",")[0]).sort()).toEqual(["read", "refused"]);
+  });
+
   it("refuses what is always a person's, for the agent and through the agent's own session (check 53)", async () => {
     const erase = await tool(agentVat, "admin_request", { method: "DELETE", path: `/api/admin/players/${ana.id}` });
     expect(erase.json.result.structuredContent.detail.code).toBe("always_a_person");

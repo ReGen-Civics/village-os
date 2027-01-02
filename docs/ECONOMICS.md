@@ -980,7 +980,7 @@ each.
 it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
 model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
 freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
-the one Make This Yours sets, and with neither, cash is refused; the site's default never
+the one set on Admin's road to launch, and with neither, cash is refused; the site's default never
 stands in. Its value is its own amount, or, for cash in another currency, the value the record
 names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
 within 10% of the reference rate dated on or before the day the cash arrived and no more
@@ -3372,6 +3372,26 @@ nothing. `server/lib/eventSeats.recurring.test.ts` holds the per-evening rule.
 evening settles, somebody still waiting with no `going` answer gets the fee back
 through `event_seat_refund`, the same claim and key as every other refund. A fee
 settled earlier is not read again.
+
+**The fee taken is the price the person was shown, or there is no fee.** A page, an
+agent's echo or an assistant's draft sends the price it named, and `chargeForPlace`
+compares it with the gathering's own row, locked, in the transaction that writes the
+charge. Another amount or another token answers `price_changed` and posts nothing. A
+refused fee gives the seat or the position back and leaves an earlier answer as it was.
+
+**A fee and its charge row follow each other by the row's own number.** The row in
+`event_seat_charges` is written first, the pay leg second, and `keepFee`
+(`server/lib/calendarCommunity.ts`) then asks whether that row, at that `<seq>`, still
+stands and the place with it. If not, that fee goes back by its own key and amount.
+Giving a place up marks its charge `released` in the same transaction, so the next yes
+has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
+posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
+between the row and the leg is finished by the next press of the same thing.
+
+**Removing a gathering closes it first, then returns its fees, then drops its rows.** A
+charge still held keeps its row, and `settleFinishedSeats` ends any charge held at a
+gathering that is gone: a fee in the ledger goes back to its member.
+`server/lib/rsvpAgreedPrice.db.test.ts` holds these rules against the real ledger.
 
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice

@@ -58,9 +58,10 @@ export const TOKEN_PREFIX = "vat_";
  * calls. Both are opt-in, unlike the three reads below (addendum v6, B4).
  */
 /*
- * `admin` opens one connector tool, `admin_request`, which calls an
- * allow-listed admin path as the holder (shared/agentAdmin.ts; addendum v6,
- * B6). Only an admin may mint it, and the holder's own admin gates still run.
+ * `admin` opens the connector's admin tools. The first was `admin_request`,
+ * which calls an allow-listed admin path as the holder (shared/agentAdmin.ts;
+ * addendum v6, B6), and `admin_read` is the same call for a read alone. Only an
+ * admin may mint it, and the holder's own admin gates still run.
  */
 /*
  * `sera.undoable` opens Sera's closed list of undoable tools

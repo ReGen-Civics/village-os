@@ -17,4 +17,5 @@ export const PLACE: PlaceMeta = {
   ],
   first: "did",
   subtitle: msg({ message: "What agents did, and who directed them", context: "the Macaw Nest, the line under its name" }),
+  rail: msg({ message: "Filters", context: "admin garden, a phone: the button that opens the Nest's filters" }),
 };

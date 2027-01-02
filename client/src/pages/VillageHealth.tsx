@@ -10,7 +10,7 @@ import Layout from "@/components/Layout";
 import { useSeasonInLanguage } from "@/hooks/useSeasonWords";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { authToken } from "@/lib/gameApi";
 /**
@@ -30,6 +30,14 @@ import { BrowserCrashesCard } from "@/components/health/BrowserCrashesCard";
 import { localizeHealth, metricLabel } from "@/components/health/healthWords";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
+
+/** A card's heading: its mark and its name. */
+const Head = ({ icon: Icon, wide, children }: { icon: ComponentType<{ className?: string }>; wide?: boolean; children: ReactNode }) => (
+  <div className={`flex items-center gap-2 ${wide ? "mb-3" : "mb-1"}`}>
+    <Icon className="w-4 h-4 text-teal-deep" />
+    <p className="font-semibold text-foreground text-sm">{children}</p>
+  </div>
+);
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -152,10 +160,7 @@ export default function VillageHealth() {
 
           {/* Regen impact tiles — the land's ledger */}
           <div className="bg-card border border-border rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Leaf className="w-4 h-4 text-teal-deep" />
-              <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">Regeneration ledger</Trans></p>
-            </div>
+            <Head icon={Leaf} wide><Trans context="VillageHealth, p">Regeneration ledger</Trans></Head>
             {/* The banner belongs to THIS card, not to the page hero. Health's
                 only seeded content is regen entries, and they are correctly
                 outside the totals, so over the hero the banner claimed the
@@ -205,10 +210,7 @@ export default function VillageHealth() {
 
           {/* Snapshot vitals */}
           <div className="bg-card border border-border rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-1">
-              <Moon className="w-4 h-4 text-teal-deep" />
-              <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">Lunation snapshots</Trans></p>
-            </div>
+            <Head icon={Moon}><Trans context="VillageHealth, p">Lunation snapshots</Trans></Head>
             <p className="text-xs text-muted-foreground mb-3">
               <Trans context="village health, note over the lunation snapshots">Frozen at each cycle close, never recomputed.</Trans>{" "}
               {data && !data.trendsUnlocked && (
@@ -243,10 +245,7 @@ export default function VillageHealth() {
 
           {/* Governance reads, framed honestly */}
           <div className="bg-card border border-border rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-1">
-              <MushroomNetwork className="w-4 h-4 text-teal-deep" />
-              <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">Governance health</Trans></p>
-            </div>
+            <Head icon={MushroomNetwork}><Trans context="VillageHealth, p">Governance health</Trans></Head>
             <p className="text-sm text-foreground">
               {data?.governance?.authorshipConcentration != null
                 ? t({ message: `${plural(decisionsAllTime, { one: "# decision", other: "# decisions" })} opened by ${plural(distinctAuthors, { one: "# member", other: "# members" })}, and the most frequent author opened ${concentrationPct}%.`, context: "village health, governance health sentence" })
@@ -265,10 +264,7 @@ export default function VillageHealth() {
           */}
           {data?.structure?.seatingsLive > 0 && (
             <div className="bg-card border border-border rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <MushroomNetwork className="w-4 h-4 text-teal-deep" />
-                <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">What the village depends on</Trans></p>
-              </div>
+              <Head icon={MushroomNetwork}><Trans context="VillageHealth, p">What the village depends on</Trans></Head>
               <p className="text-sm text-foreground">
                 {t({ message: `${soleHeldSeats} of ${plural(seatingsLive, { one: "# filled role", other: "# filled roles" })} ${plural(soleHeldSeats, { one: "has", other: "have" })} no second holder`, context: "village health, what the village depends on: the main clause" })}
                 {soleHeldCritical > 0 && t({ message: `, ${soleHeldCritical} of them marked critical`, context: "village health, what the village depends on: a clause that follows" })}
@@ -360,10 +356,7 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
 
   return (
     <div className="bg-card border border-border rounded-xl p-5">
-      <div className="flex items-center gap-2 mb-1">
-        <Circle className="w-4 h-4 text-teal-deep" />
-        <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">The doughnut</Trans></p>
-      </div>
+      <Head icon={Circle}><Trans context="VillageHealth, p">The doughnut</Trans></Head>
       <p className="text-xs text-muted-foreground mb-3">
         <Trans context="VillageHealth, p">The social foundation inside, the land's ledger outside, the safe and
         just space between. Red marks point at what the village agreed

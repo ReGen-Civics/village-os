@@ -23,11 +23,13 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, keysFor, refundPlace } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, lockGathering, openChargesOf } from "../repos/eventPlaces";
+import { retryLostRace } from "../db/concurrency";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
+import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
@@ -192,30 +194,80 @@ export async function promoteForCapacityChange(pool: Pool, eventId: string): Pro
   }
 }
 
+// ── A fee and its own charge ─────────────────────────────────────────────────
+
+/**
+ * Asked once a fee is posted, by both calls that take one (`rsvp`, `joinWaitlist`): does the charge it was posted for still stand, at its
+ * own sequence number, and the place with it? Then the fee is kept. Otherwise that very fee goes back, by the charge's own key and amount.
+ *
+ * Whoever ends a charge marks its row first and looks for the fee second, and the fee is posted before this looks at the row. So one of the
+ * two always sees the other, and when both do, the ledger key lets one refund through.
+ *
+ *   kept       the place is this charge's
+ *   elsewhere  the fee went back, and this person has a place all the same: a seat, or a place in the line
+ *   gone       the fee went back, and there is no place
+ */
+export async function keepFee(pool: Pool, charge: SeatChargeRow): Promise<"kept" | "elsewhere" | "gone"> {
+  const { eventId, userId, occurrenceKey } = charge;
+  const now = await seatChargeFor(pool, eventId, userId, occurrenceKey);
+  const own = now?.chargeSeq === charge.chargeSeq && now.status !== "released";
+  if (own && (await placeStands(pool, eventId, userId, occurrenceKey))) return "kept";
+  await refundPlace(pool, eventId, userId, occurrenceKey, "The place was given up", charge);
+  return (await placeStands(pool, eventId, userId, occurrenceKey)) ? "elsewhere" : "gone";
+}
+
 // ── Joining and leaving the queue ────────────────────────────────────────────
 
 export type JoinWaitlistOutcome =
   | { ok: true; position: number; waiting: number; duplicate: boolean; charged?: number; tokenType?: string | null }
   /**
    * 0092: `unpaid` carries a sentence, because a queue that costs credits has
-   * to say what it costs and what the balance was.
+   * to say what it costs and what the balance was. `price_changed` is heard
+   * only by a caller that passed the price the person agreed to.
    */
-  | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid"; message?: string };
+  | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid" | "price_changed"; message?: string };
+
+/**
+ * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place whose charge is
+ * held has been paid for by another call since, and stands.
+ */
+async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, place: QueuePlace): Promise<void> {
+  await retryLostRace(async () => {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockGathering(conn, eventId);
+      if ((await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status !== "held") await leaveQueuePlace(conn, place);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  });
+}
 
 /**
  * Queue for a seat. Refused unless the gathering is genuinely full right now,
  * measured under the same events-row lock `rsvp()` uses, so "join the
  * waitlist" and "take the last seat" cannot both win. Rejoining after leaving
  * or after a spent promotion moves the person to the back of the queue.
+ *
+ * A fee that is refused (`unpaid`, `price_changed`) takes nothing, and so does a
+ * charge that throws. Somebody who was waiting before this call goes on waiting
+ * in the same position.
  */
 export async function joinWaitlist(
   pool: Pool,
   eventId: string,
   userId: string,
   occurrenceKey?: string,
+  /** The price this person was shown, as `rsvp()` takes it: null for none, left out by a caller that does not know. */
+  agreed?: SeatPrice | null,
 ): Promise<JoinWaitlistOutcome> {
   /** Filled by the queue transaction, acted on once it has closed. */
-  let queued: { occ: string; position: number; waiting: number; duplicate: boolean } | null = null;
+  let queued: { occ: string; position: number; waiting: number; duplicate: boolean; place: QueuePlace } | null = null;
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -282,7 +334,7 @@ export async function joinWaitlist(
       [eventId, occ, eventId, occ, me.created_at, me.created_at, me.id],
     );
     await conn.commit();
-    queued = { occ, position: Number(pos.ahead ?? 1), waiting: Number(pos.waiting ?? 1), duplicate };
+    queued = { occ, position: Number(pos.ahead ?? 1), waiting: Number(pos.waiting ?? 1), duplicate, place: { id: String(me.id), since: me.created_at } };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -303,19 +355,31 @@ export async function joinWaitlist(
    * gives it all back.
    *
    * Same order as the seat: claim the place, then take the money, then
-   * compensate. A refused charge steps the person back out of the queue, so
-   * nobody holds a position they did not pay for.
+   * compensate. A charge that is refused, or that throws, takes back the
+   * position this call put there, and a position that was there before it
+   * stands.
    */
-  const charge = await chargeForPlace(
-    pool, eventId, userId, queued.occ,
-    `Queue place: ${eventId}${queued.occ ? ` (${queued.occ})` : ""}`,
-  );
+  const { occ, duplicate, place } = queued;
+  const stepOut = async () => { if (!duplicate) await giveQueuePlaceBack(pool, eventId, userId, occ, place); };
+  let charge: ChargeResult;
+  try {
+    charge = await chargeForPlace(pool, eventId, userId, occ, `Queue place: ${eventId}${occ ? ` (${occ})` : ""}`, agreed);
+  } catch (e) {
+    await stepOut().catch((err) => console.error("[seats] the queue place was not handed back", err));
+    throw e;
+  }
   if (!charge.ok) {
-    await pool.query( // module-review-ok: event_waitlist's own compensation, in the file that owns the table (the ballots.ts pattern)
-      "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-      [eventId, userId, queued.occ],
-    );
-    return { ok: false, reason: "unpaid", message: charge.error };
+    await stepOut();
+    return { ok: false, reason: charge.reason ?? "unpaid", message: charge.error };
+  }
+  // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
+  const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
+  if (fee === "gone") return { ok: false, reason: "not_open" };
+  if (fee === "elsewhere") {
+    // Joined again meanwhile, at the back, or seated: the answer is where they stand now.
+    const position = await waitlistPlaceOf(pool, eventId, userId, occ);
+    if (position === null) return { ok: false, reason: "already_going" };
+    return { ok: true, position, waiting: Math.max(queued.waiting, position), duplicate: true, charged: 0, tokenType: null };
   }
   // Fired here and not in the route: only this function knows the evening the
   // place is for, once a one-off's stray occurrence key has been read as "".
@@ -330,17 +394,29 @@ export async function joinWaitlist(
  * Step out of the queue. Frees no seat, so it promotes nobody.
  *
  * 0092: it does return the fee. Standing down from a queue you paid to stand
- * in is the "money for a seat nobody got" case in its purest form, and
- * `refundPlace` is idempotent at the claim and at the ledger key, so pressing
- * it twice refunds once.
+ * in is the "money for a seat nobody got" case in its purest form. The place
+ * and its charge end in one transaction, and `finishRefund` posts under the
+ * charge's own ledger key, so pressing it twice refunds once and the second
+ * press finishes a refund that stopped part way.
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
-  const [res] = await pool.query<any>(
-    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
-    [eventId, userId, occurrenceKey],
-  );
-  const left = Number(res?.affectedRows ?? 0) > 0;
-  if (left) await refundPlace(pool, eventId, userId, occurrenceKey, "You left the queue");
+  let left = false;
+  let charge: SeatChargeRow | null = null;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await lockGathering(conn, eventId);
+    charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
+    left = await leaveQueue(conn, eventId, userId, occurrenceKey);
+    if (left) charge = await releaseCharge(conn, charge);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  await finishRefund(pool, charge, "You left the queue");
   return left;
 }
 

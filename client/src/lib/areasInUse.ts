@@ -29,6 +29,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGameConfig } from "@/lib/gameApi";
 import { useModules } from "@/modules/ModuleProvider";
+import { firstViewDone } from "@/lib/afterFirstView";
 
 /** What the reads answered (areasInUseReads.ts). `exampleModules` is null while unknown or when the read failed. */
 export interface AreaAnswers {
@@ -69,7 +70,10 @@ export function useAreaInUse(active: boolean): (entry: { href: string; module?: 
   useEffect(() => {
     if (!active || publicKey === null) return;
     let live = true;
-    import("./areasInUseReads")
+    // After the first view (lib/afterFirstView.ts): the reads are four requests and a file that brings its chunk
+    // along, for menu entries that stay out until the answers land either way.
+    firstViewDone()
+      .then(() => import("./areasInUseReads"))
       .then((m) => m.readAreas(publicModules))
       .then((answers) => live && setKnown(answers))
       .catch(() => {});

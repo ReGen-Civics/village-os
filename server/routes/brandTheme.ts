@@ -31,6 +31,7 @@
 import type { Express, Request, Response } from "express";
 import { stringVar } from "../lib/variables";
 import { THEME_HREF, buildThemeCss, darkScheme, themeCssVersion, villageFontOrigins, withScheme, withThemeVersion, type BrandThemeFields } from "../lib/themeCss";
+import { withThemeFaces } from "../../shared/themeFaces";
 
 /** The brand document, read as it stands on each request. Only its `theme` is used here. */
 export type GetBrand = () => unknown;
@@ -74,11 +75,12 @@ function currentTheme(getBrand: GetBrand): { css: string; version: string; schem
 /**
  * The shell with its stylesheet link carrying the current version and, for a
  * village in the dark scheme, the dark mark and its own first paint. A shell
- * without the link comes back unchanged.
+ * without the link comes back unchanged. Its font preloads are matched to the
+ * theme's own heading and body faces (shared/themeFaces.ts).
  */
 export function shellWithTheme(shell: string, getBrand: GetBrand): string {
   const t = currentTheme(getBrand);
-  return withVillageLook(withScheme(withThemeVersion(shell, t.version), t.scheme), villageLook());
+  return withVillageLook(withScheme(withThemeVersion(withThemeFaces(shell, t.css), t.version), t.scheme), villageLook());
 }
 
 /**

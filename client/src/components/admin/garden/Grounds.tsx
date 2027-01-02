@@ -51,6 +51,7 @@
  * land and one fire.
  */
 import type { CSSProperties, ReactNode } from "react";
+import { useAdminLook } from "../adminLook";
 import { useLingui } from "@lingui/react/macro";
 import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenGroundUrl } from "@shared/gardenArt";
 import { SceneryMenu, useGardenGround } from "./groundPick";
@@ -195,12 +196,13 @@ export function widePaths(places: readonly GardenPlaceKey[]): string[] {
 export function Grounds({ places, landImageUrl, heading, label, compact = false, fill = false, className = "" }: GroundsProps) {
   const { t } = useLingui();
   const { ground, setGround } = useGardenGround();
+  const day = useAdminLook() === "day";
   const shown = once(places);
   const own = landImageUrl?.trim() ? landImageUrl : undefined;
   // ONE picture, named once: the village's own, or the ground this person picked. The stylesheet lays it over the
   // land's painted colours, so a picture that is slow or missing leaves the land as it always was.
   const rows = fill ? wideRows(shown.map((p) => p.place)) : null;
-  const land = { "--gd-land-image": cssUrl(own ?? gardenGroundUrl(ground)), ...(rows ? { "--gd-units": rows.units } : {}) } as CSSProperties;
+  const land = { "--gd-land-image": cssUrl(own ?? gardenGroundUrl(ground, day)), ...(rows ? { "--gd-units": rows.units } : {}) } as CSSProperties;
   const picker = own ? null : <SceneryMenu ground={ground} onChange={setGround} />;
   return (
     <nav aria-label={label ?? t({ message: "The grounds", context: "garden lens" })} className={`gd-grounds ${className}`.trim()} data-compact={compact ? "true" : undefined} data-fill={fill ? "true" : undefined} data-picker={own ? undefined : "true"}>

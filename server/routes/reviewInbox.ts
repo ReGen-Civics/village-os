@@ -53,6 +53,7 @@ import { AGENT_ADMIN_PATHS_DOC, alwaysAPerson, effectiveAgentAdminPaths } from "
 import { fullAccessDecision } from "../../shared/agentFullAccess";
 import { fullAccessFor, readsOpenFor } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { carriedReadOnlyHeaders, carryWriteRefused } from "../lib/readOnlyMark";
 import { APPLICANT_DOOR_PREFIXES } from "../lib/applicantDoorGuard";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
@@ -191,6 +192,7 @@ function readAs(req: express.Request, deps: Deps): Read {
           authorization: String(req.headers.authorization ?? ""),
           accept: "application/json",
           ...(viaConnector ? { "x-village-connector": "1" } : {}),
+          ...carriedReadOnlyHeaders(),
           // A read the connector would make as a plain member, outside /api/admin/ with reads open, is made the same way.
           ...(asMember ? asPlainMemberHeaders() : {}),
           ...(deps.clientIp(req) ? { "x-forwarded-for": deps.clientIp(req)! } : {}),
@@ -198,6 +200,7 @@ function readAs(req: express.Request, deps: Deps): Read {
         redirect: "manual",
         signal: AbortSignal.timeout(15_000),
       });
+      carryWriteRefused(r.headers);
       const text = await r.text();
       let body: unknown = null;
       try {

@@ -363,8 +363,8 @@ check("with the dial off, nothing /admin can fetch holds a garden module, static
   admin.modules["client/src/components/admin/fire/place.ts"] = 200;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   // The pages drawn inside their place (gardenOutside/): OutsideRow rode in the shared lazy group every /admin viewer opens,
-  // so it was fetched with the dial off. In that group it is named; behind its own door it is not; the address helper
-  // Admin reads with the dial off stays allowed.
+  // so it was fetched before the garden was drawn. In that group it is named; behind its own door it is not; the address helper
+  // Admin reads first stays allowed.
   admin.modules["client/src/components/admin/gardenOutside/outsideAddress.ts"] = 600;
   assert.deepStrictEqual(gardenOnDialOffLoad(g), []);
   g.chunks.push({ file: "assets/lazy-admin-Admin.js", isEntry: false, facade: null, imports: [], dynamicImports: [], modules: { "client/src/components/admin/AdminHelperPanel.tsx": 4000, "client/src/components/admin/gardenOutside/OutsideRow.tsx": 1800 } });
@@ -415,6 +415,14 @@ check("text that is not the table is not read as one", () => {
   assert.strictEqual(readRoutePreloadTable(`self.addEventListener("fetch", () => {});`), null);
   assert.strictEqual(readRoutePreloadTable(`  var b = "/", f = ["a.js"], r = [["^/x/?$",[7]]];\n`), null, "an index past the end of the file list");
   assert.deepStrictEqual(readRoutePreloadTable(`(function () {\n  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]];\n  var p = location.pathname;\n})();\n`), { files: ["a.js"], rows: [["^/x/?$", [0]]] });
+});
+
+check("the entrance's own files are read with the table, and they are a member's files", () => {
+  const read = readRoutePreloadTable(`(function () {\n  var b = "/", f = ["a.js","door.js","adm.js"], r = [["^/x/?$",[0]],["^/admin/?$",[2]]], e = [1];\n  var d = document;\n})();\n`);
+  assert.deepStrictEqual(read, { files: ["a.js", "door.js", "adm.js"], rows: [["^/x/?$", [0]], ["^/admin/?$", [2]]], entrance: [1] });
+  assert.deepStrictEqual(preloadFilesForMembers(read, [{ path: "/x" }, { path: "/admin" }], []), ["a.js", "door.js"]);
+  assert.deepStrictEqual(readRoutePreloadTable(`  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]], e = [];\n`), { files: ["a.js"], rows: [["^/x/?$", [0]]] }, "a build with no entrance page");
+  assert.strictEqual(readRoutePreloadTable(`  var b = "/", f = ["a.js"], r = [["^/x/?$",[0]]], e = [4];\n`), null, "an entrance index past the end of the file list");
 });
 
 /*

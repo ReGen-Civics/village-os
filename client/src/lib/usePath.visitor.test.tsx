@@ -6,11 +6,14 @@
  * both. It is now asked only when the entrance says this device is a verified visitor.
  */
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ user: null as null | { id: string } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: session.user, loading: false }) }));
 vi.mock("@/lib/gameApi", () => ({ fetchGameMe: vi.fn(async () => ({ path: null })) }));
+// The read waits for the first view (lib/afterFirstView.ts). Here that moment is the test's to give.
+const firstView = vi.hoisted(() => ({ done: Promise.resolve() as Promise<void> }));
+vi.mock("@/lib/afterFirstView", () => ({ firstViewDone: () => firstView.done }));
 
 let entrance: unknown;
 let asked: string[];
@@ -34,7 +37,14 @@ async function freshHook() {
   return hook;
 }
 
+// The hook loads its reader lazily, and the first load of a run takes longer than `settle` waits: without this the
+// first test's read was still on its way when the second began, and asked the second test's server.
+beforeAll(async () => {
+  await import("./visitorPathRead");
+});
+
 beforeEach(() => {
+  firstView.done = Promise.resolve();
   session.user = null;
   asked = [];
   entrance = { required: true, entered: false, verifiedVisitor: false };
@@ -62,6 +72,20 @@ describe("the path line, signed out", () => {
     expect(asked).not.toContain("/api/visitor/me");
     expect(result.current.known).toBe(true);
     expect(result.current.path?.visitor).toBe(true);
+  });
+
+  it("asks nothing until the first view is done, and shows the visitor's path meanwhile (page speed, 18 Dec 2026)", async () => {
+    entrance = { required: true, entered: true, verifiedVisitor: true };
+    let drawn!: () => void;
+    firstView.done = new Promise<void>((r) => (drawn = r));
+    const { result } = await freshHook();
+    await settle();
+    expect(asked).toEqual([]);
+    expect(result.current.known).toBe(true);
+    expect(result.current.path?.visitor).toBe(true);
+    drawn();
+    await settle();
+    expect(asked).toEqual(["/api/entrance", "/api/visitor/me"]);
   });
 
   it("does not ask for an entered visitor whose address is not proved", async () => {

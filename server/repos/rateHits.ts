@@ -63,6 +63,7 @@
  */
 import { createHash } from "node:crypto";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { outsideReadOnly } from "../db/readOnlyRequest";
 
 /** What the window says about this caller, including not knowing. */
 export type LimitState = "under" | "over" | "unavailable";
@@ -81,9 +82,7 @@ function lockName(bucket: string): string {
 /** One in a hundred calls trims the table. Never awaited, never fatal. */
 function sweep(pool: Pool): void {
   if (Math.random() >= 0.01) return;
-  void pool
-    .query("DELETE FROM rate_hits WHERE at < (NOW() - INTERVAL 1 DAY) LIMIT 5000")
-    .catch(() => {});
+  void outsideReadOnly(() => pool.query("DELETE FROM rate_hits WHERE at < (NOW() - INTERVAL 1 DAY) LIMIT 5000")).catch(() => {});
 }
 
 /**
@@ -115,7 +114,9 @@ export async function limitState(
       [bucket, window],
     );
     if (Number(rows[0]?.n ?? 0) >= max) return "over";
-    await conn.query("INSERT INTO rate_hits (bucket, at) VALUES (?, CURRENT_TIMESTAMP(3))", [bucket]);
+    // Counted in a read-only request too (server/db/readOnlyRequest.ts): a marked read spends its limits like any other.
+    const counting = conn;
+    await outsideReadOnly(() => counting.query("INSERT INTO rate_hits (bucket, at) VALUES (?, CURRENT_TIMESTAMP(3))", [bucket]));
     sweep(pool);
     return "under";
   } catch (e) {
@@ -178,7 +179,7 @@ export async function countInWindow(pool: Pool, bucket: string, windowMs: number
 /** Record a hit for a guard that counts and records separately. */
 export async function recordHit(pool: Pool, bucket: string): Promise<void> {
   try {
-    await pool.query("INSERT INTO rate_hits (bucket, at) VALUES (?, CURRENT_TIMESTAMP(3))", [bucket]);
+    await outsideReadOnly(() => pool.query("INSERT INTO rate_hits (bucket, at) VALUES (?, CURRENT_TIMESTAMP(3))", [bucket]));
     sweep(pool);
   } catch (e) {
     console.error("[abuse-guard] record failed", e);

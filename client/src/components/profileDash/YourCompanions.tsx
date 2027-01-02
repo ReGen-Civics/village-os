@@ -413,10 +413,11 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
     setBusy(true);
     setError("");
     const edits = withEdits ? Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, NUMERIC.has(k) ? Number(v) : v])) : undefined;
-    const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/confirm`, "POST", edits ? { edits } : {});
+    const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/confirm`, "POST", { edits, price: it.price });
     setBusy(false);
-    if (!r.ok) return setError(r.json?.error ?? t({ message: "That door said no.", context: "companions, a draft: the door the yes opens refused it" }));
-    if (typeof r.json?.mailto === "string") window.location.href = r.json.mailto;
+    if (!r.ok) setError(r.json?.error ?? t({ message: "That door said no.", context: "companions, a draft: the door the yes opens refused it" }));
+    else if (typeof r.json?.mailto === "string") window.location.href = r.json.mailto;
+    // A refused yes reads the card again too: the price may be another one now.
     await onChanged();
   };
   const no = async () => {

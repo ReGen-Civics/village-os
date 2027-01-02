@@ -29,7 +29,9 @@
  * ── RECORDED ──────────────────────────────────────────────────────────────
  * Every `tools/call` of a write tool writes one admin-audience event naming
  * the token prefix, the tool and whether it wrote, and a read writes none, as
- * the read map writes none.
+ * the read map writes none. The one read that keeps its line is `admin_read`
+ * (`keepsLine`): a read of an admin path left one while it went through
+ * `admin_request`, and it still does, worded "read", "read (open)" or "refused".
  */
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
@@ -37,7 +39,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { ownAddress } from "../lib/requestOrigin";
 import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createConfirmSpendBook, echoHash, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
-import { callsWriteTool, handleMcpMessage, MCP_TOOLS, RPC, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
+import { callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, RPC, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { effectiveLifecycle } from "../lib/modules";
 import { recordEvent } from "../lib/events";
@@ -53,6 +55,7 @@ import { runSeraTool, undoSeraAction } from "../lib/seraAgent";
 import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { readOnlyHeaders, writeWasRefused } from "../lib/readOnlyMark";
 import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
@@ -116,7 +119,7 @@ async function asHolder(
   method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
-  opts: { asMember?: boolean } = {},
+  opts: { asMember?: boolean; readOnly?: boolean } = {},
 ): Promise<RouteAnswer> {
   if (loopbackPathRefused(path)) return { status: 400, body: { ...refusalWords("agent.notRouteToolMayCall", "not a route a tool may call") } };
   const r = await fetch(`${loopback(port)}${path}`, {
@@ -128,6 +131,8 @@ async function asHolder(
       "x-village-connector": "1",
       // An open read outside /api/admin/ is answered as a plain member would be (server/lib/readAsMember.ts).
       ...(opts.asMember ? asPlainMemberHeaders() : {}),
+      // A read made for admin_read writes nothing, whatever the handler does (server/lib/readOnlyMark.ts).
+      ...(opts.readOnly ? readOnlyHeaders() : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
     },
@@ -135,6 +140,10 @@ async function asHolder(
     redirect: "manual",
     signal: AbortSignal.timeout(20_000),
   });
+  if (opts.readOnly && writeWasRefused(r.headers)) {
+    await r.body?.cancel().catch(() => undefined);
+    return { status: 409, body: null, writeRefused: true };
+  }
   const text = method === "HEAD" ? "" : await r.text();
   let parsed: unknown = null;
   try {
@@ -271,13 +280,11 @@ export function register(app: Express, deps: Deps): void {
         info: { name: villageName(), version: PLATFORM_VERSION },
         ctx,
         onToolCall: async (tool, outcome, args) => {
-          if (tool.kind !== "write") return;
-          const confirming = args.confirmToken !== undefined || !!tool.writesAtOnce;
-          const wrote = outcome.ok && (outcome.result as any)?.written === true;
+          if (!leavesAuditLine(tool)) return;
           await recordEvent(getPool(), {
             kind: "agent_mcp",
             // An open read keeps this line, marked "read (open)" (the lead, 25 Nov 2026).
-            text: `${tool.name} through the connector (${row.prefix}...): ${outcome.ok && outcome.mark ? outcome.mark : wrote ? "written" : confirming ? "refused" : "asked"}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
+            text: `${tool.name} through the connector (${row.prefix}...): ${toolCallOutcome(tool, outcome, args)}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
             actorUserId: userId,
             actorKind: "agent",
             entityType: "agent_token",

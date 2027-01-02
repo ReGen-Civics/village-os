@@ -14,7 +14,7 @@ import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { tapMissed } from "./lib/applyWalker.mjs";
-import { DEFAULT_ROUTES, applyBoxProblems, cardScrollWords, checkGardenDoors, entranceDoorProblems, gardenCount, gardenPlaceKeys, longAnswer, parseArgs, waitForCardScroll } from "./browser-smoke.mjs";
+import { DEFAULT_ROUTES, GARDEN_PHONE_PLACES, GARDEN_ROOM_SHARE, applyBoxProblems, cardScrollWords, checkGardenDoors, checkGardenPhone, entranceDoorProblems, gardenCount, gardenPlaceKeys, gardenRoomsOf, longAnswer, roomShare, parseArgs, waitForCardScroll } from "./browser-smoke.mjs";
 
 const SMOKE = path.resolve(import.meta.dirname, "browser-smoke.mjs");
 let checks = 0;
@@ -57,6 +57,12 @@ expect("a full grounds has nothing missing and nothing unknown", JSON.stringify(
   expect("without shared/ and without a garden admin the garden step is skipped, not crashed", r.status === "skipped", JSON.stringify(r));
   fsm.rmSync(lone, { recursive: true, force: true });
 }
+// A room on a phone: the Hall and the Tower are measured in every room, by the table Admin itself reads.
+expect("measures every room of the Hall and the Tower", GARDEN_PHONE_PLACES.join() === "hall,tower" && gardenRoomsOf("hall").includes("org-chart") && gardenRoomsOf("hall").includes("drafts") && gardenRoomsOf("tower").includes("calls-admin") && gardenRoomsOf("tower").includes("comms-sent"), JSON.stringify([gardenRoomsOf("hall"), gardenRoomsOf("tower")]));
+expect("without shared/ the rooms are null, never a crash", gardenRoomsOf("hall", null) === null);
+// The Hall's page as it stood on 23 Dec 2026 (745 of 844 px gone above it, 61 below) fails; a room under one header row and one line passes.
+expect("the Hall's old first screen is under the least a room may have", roomShare({ top: 745, foot: 61, height: 844 }) < 0.05 && GARDEN_ROOM_SHARE === 0.65);
+expect("a room under a one-row header and one line of rooms has more", roomShare({ top: 117, foot: 61, height: 844 }) > 0.78);
 const a = longAnswer(7500);
 expect("the long answer is exactly as long as asked and reads like a person", a.length === 7500 && /María/.test(a) && a.split(". ").length > 40);
 
@@ -176,7 +182,7 @@ if (havePlaywright) {
   // when the redirect fires. The step must wait for the place to finish going there, and record where it went.
   const GROUNDS = `<!doctype html><html><body style="margin:0">
 <form id="f"><input autocomplete="username"><input type="password" autocomplete="current-password"><button type="submit">Sign in</button></form>
-<div id="g" hidden>
+<div id="g" data-garden-home hidden style="min-height:300px">
 <div class="gd-place" data-place="a" style="position:absolute;left:100px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#3a5"></div></div>
 <div class="gd-place" data-place="b" style="position:absolute;left:400px;top:100px"><div class="gd-sprite" style="width:120px;height:120px;background:#a53"></div></div>
 </div>
@@ -197,6 +203,11 @@ for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("cli
       return res.end();
     }
     const place = u.searchParams.get("place");
+    const room = u.searchParams.get("room");
+    if (room) {
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>A room</title><body style="margin:0"><div style="height:${room === "high" ? 117 : 600}px"></div><main data-place-page style="height:2000px">A room</main><div data-kit-foot style="position:fixed;left:0;right:0;bottom:0;height:60px"></div>`);
+    }
     if (place) {
       res.writeHead(200, { "content-type": "text/html" });
       // A fixed page: nothing from the request is written back into it.
@@ -211,6 +222,9 @@ for (const s of document.querySelectorAll(".gd-sprite")) s.addEventListener("cli
   const pwm = process.env.PLAYWRIGHT_MODULE ? createRequire(import.meta.url)(path.resolve(process.env.PLAYWRIGHT_MODULE)) : createRequire(path.join(process.cwd(), "x.js"))("playwright");
   const gb = await pwm.chromium.launch();
   const doors = await checkGardenDoors(gb, { baseUrl: gardenBase, gardenAdmin: { email: "founder@village.example", password: "pw" }, requireGarden: true, timeoutMs: 20000, entrancePass: "fixture" }, undefined, "chromium", ["a", "b"]);
+  // The same sign-in, then rooms measured on a phone: one with its page at the top passes, one under a tall head fails by name.
+  const phone = await checkGardenPhone(gb, { baseUrl: gardenBase, gardenAdmin: { email: "founder@village.example", password: "pw" }, requireGarden: true, timeoutMs: 20000, entrancePass: "fixture" }, undefined, ["/admin?room=high", "/admin?room=low"]);
+  expect("a room with too little of a phone's first screen fails by its address and its number", phone.status === "failed" && phone.rows[0].ok && !phone.rows[1].ok && /the room has \d+% of the first screen \(it starts at 600 px and 60 px stand at the foot\)/.test(phone.rows[1].why ?? ""), JSON.stringify(phone));
   await gb.close();
   gardenServer.close();
   expect("a door whose place sends itself on is waited for, and the next goto back is never cut off by its redirect", doors.status === "passed", JSON.stringify(doors));

@@ -981,7 +981,7 @@ obligations (durable-store-then-2xx, idempotent on
   commentary: provenance comments are counted and reported, never failed;
   genuine false positives carry an inline `brand-ok: <reason>`. Forks
   extend the `BANNED` list with their own terms.
-- **The overlay.** The Setup Wizard ("Make This Yours") writes the brand
+- **The overlay.** The steps on Admin's road to launch write the brand
   document; `mergedConfig()` overlays it on gameConfig; blank inherits.
   Wizard order and the not-overlayable list are in `FORK_RUNBOOK.md`.
 - **The handshake**, `GET /api/platform/info` in `server/index.ts`:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatPriceSentence } from "./seatPriceWords";
+import { seatPriceChangedSentence, seatPriceIfGoingSentence, seatPriceSentence } from "./seatPriceWords";
 
 describe("the seat price sentence", () => {
   it("names the amount and the token, in English", () => {
@@ -11,6 +11,14 @@ describe("the seat price sentence", () => {
   it("says the same thing in Spanish, with the village's own token name as written", () => {
     expect(seatPriceSentence("es", 12, "Gratitud")).toBe("El precio es 12 Gratitud.");
     expect(seatPriceSentence("es", 3, "créditos")).toBe("El precio es 3 créditos.");
+  });
+
+  it("speaks to the reader in usted, in every Spanish sentence", () => {
+    expect(seatPriceChangedSentence("es")).toBe("El precio cambió, así que no se tomó nada. Léalo como está ahora, o vuelva a abrir esta página para verlo, y responda.");
+    expect(seatPriceIfGoingSentence("es", 12, "Gratitud")).toBe("Si responde que va, el precio es 12 Gratitud.");
+    for (const sentence of [seatPriceSentence("es", 4, "T"), seatPriceChangedSentence("es"), seatPriceIfGoingSentence("es", 4, "T")]) {
+      expect(sentence).not.toMatch(/\b(tu|tus|ti|vas|vuelve|respondes)\b/i);
+    }
   });
 
   it("writes a whole, non-negative amount and trims the token", () => {

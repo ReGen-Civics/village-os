@@ -28,6 +28,7 @@
 
 import type { Persona } from "./companionPersona";
 import { isNatureSlug } from "./natureArt";
+import type { NamedSeatPrice } from "./seatPriceWords";
 
 export const COMPANION_SCOPES = ["personal", "role", "quest", "project"] as const;
 export type CompanionScope = (typeof COMPANION_SCOPES)[number];
@@ -523,6 +524,8 @@ export interface CompanionItemView {
   outcomeRef: string | null;
   /** For an email draft, the member's own mail opened with the words in it. */
   mailto?: string | null;
+  /** For an RSVP draft to a gathering with a price: what a going takes from this member. The yes sends it back as it is. */
+  price?: NamedSeatPrice;
 }
 
 export interface CompanionView {

@@ -30,6 +30,7 @@ export const PLACE: PlaceMeta = {
   ],
   first: "now",
   subtitle: msg({ message: "Money: what the village holds, owes and has promised", context: "the Store, the line under its name" }),
+  rail: msg({ message: "Find", context: "admin garden, a phone: the button that opens a place's own finder and side tools" }),
 };
 
 /** The Store's view keys, as the address names them. */

@@ -7,11 +7,14 @@
  * a read while the flag is set, so a handler that tries one throws and the route answers an error. That error is
  * itself a QA finding: a page that writes when somebody only looks at it.
  *
- * `outsideReadOnly` steps out on purpose, for the one write the live view makes about itself (its audit line).
+ * `outsideReadOnly` steps out on purpose, for the writes a look makes about itself: the live view's audit line, and
+ * the count a rate limit keeps (server/repos/rateHits.ts), so a marked read spends its limits like any other.
+ *
+ * The connector's `admin_read` runs its reads under the same mark (server/lib/readOnlyMark.ts).
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-const flag = new AsyncLocalStorage<{ why: string }>();
+const flag = new AsyncLocalStorage<{ why: string; onRefused?: () => void }>();
 
 export class ReadOnlyRequestError extends Error {
   constructor(why: string) {
@@ -20,14 +23,19 @@ export class ReadOnlyRequestError extends Error {
   }
 }
 
-/** Run `fn`, and everything it starts, with writes refused. */
-export function runReadOnly<T>(why: string, fn: () => T): T {
-  return flag.run({ why }, fn);
+/** Run `fn`, and everything it starts, with writes refused. `onRefused` hears each refusal, a swallowed one included. */
+export function runReadOnly<T>(why: string, fn: () => T, onRefused?: () => void): T {
+  return flag.run({ why, ...(onRefused ? { onRefused } : {}) }, fn);
 }
 
-/** Run `fn` outside any read-only flag: the live view's own audit line, and nothing else. */
+/** Run `fn` outside any read-only flag: the live view's own audit line and a rate limit's count, and nothing else. */
 export function outsideReadOnly<T>(fn: () => T): T {
   return flag.exit(fn);
+}
+
+/** Tell whoever marked this request that a write was refused in it. Used where a refusal happens in a nested call. */
+export function noteWriteRefused(): void {
+  flag.getStore()?.onRefused?.();
 }
 
 /** Why the current request may not write, or null when it may. */
@@ -65,7 +73,10 @@ function guardMethods<T extends Queryable>(target: T): T {
     if (typeof original !== "function" || (original as any).__readOnlyGuard) continue;
     const guarded = function (this: unknown, sql: unknown, ...rest: unknown[]) {
       const why = readOnlyReason();
-      if (why && isWriteSql(sql)) return Promise.reject(new ReadOnlyRequestError(why));
+      if (why && isWriteSql(sql)) {
+        noteWriteRefused();
+        return Promise.reject(new ReadOnlyRequestError(why));
+      }
       return original.call(this ?? target, sql, ...rest);
     };
     (guarded as any).__readOnlyGuard = true;

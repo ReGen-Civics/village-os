@@ -10,14 +10,15 @@ import { useLingui } from "@lingui/react/macro";
 import { LINK, TILE } from "@/components/journey/look";
 import { OTHER_WAYS_DEFAULTS, type OtherWays } from "@shared/otherWays";
 import { useModule } from "@/modules/ModuleProvider";
-import { CROWDPOOL_HOME, crowdpoolIsOn } from "@/components/crowdpool/doors";
 
 export default function OtherWaysTiles({ otherWays, newcomer, shown: storyShown }: { otherWays: OtherWays; newcomer: boolean; shown: (href: string) => boolean }) {
   const { t } = useLingui();
   // With crowdpooling on, the Founding Seeder tile leads to it: a lot-taking co-founder IS the village's Founding
-  // Seeder (MEMBER-9, Q25, R27). Off, the tile is exactly what it was.
-  const crowdpoolOn = crowdpoolIsOn(useModule("crowdpool"));
-  const seederHref = crowdpoolOn ? CROWDPOOL_HOME : otherWays.seeder.href;
+  // Seeder (MEMBER-9, Q25, R27). Off, the tile is exactly what it was. The rule is crowdpoolIsOn's (crowdpool/doors.ts),
+  // said here because that file rides with the entrance: shared with this page it was one more file for every first visitor.
+  const crowdpool = useModule("crowdpool");
+  const crowdpoolOn = !!crowdpool && crowdpool.lifecycle !== "off";
+  const seederHref = crowdpoolOn ? "/crowdpool" : otherWays.seeder.href;
   return (
         <ul className="grid gap-3 sm:grid-cols-2">
           {/* The member's door for a new role: a newcomer could not open it (the five-reviewer QA pass, 25 Nov 2026). */}
