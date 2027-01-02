@@ -73,6 +73,7 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
         <div className="flex flex-col gap-2 px-4 pb-4">
           <p className="font-mono text-xs text-muted-foreground">{d.key}</p>
           {d.description && <p className="text-sm leading-relaxed text-muted-foreground">{d.description}</p>}
+          {typeof d.min === "number" && typeof d.max === "number" && <p className="text-sm text-muted-foreground" data-dial-range="">{w.range(d.min, d.max, d.unit ?? "")}</p>}
           {owners && <p className="text-xs text-muted-foreground">{w.ownedBy(owners)}</p>}
           <p className="text-sm text-foreground">{d.isDefault ? w.atDefault(String(d.default)) : w.nowDefault(savedShown, String(d.default))}</p>
           <p className="text-sm text-muted-foreground">{d.applyTiming === "cycle-close" ? w.atClose : w.atOnce}</p>

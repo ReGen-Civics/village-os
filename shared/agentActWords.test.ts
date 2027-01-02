@@ -6,6 +6,9 @@ describe("plainAgentAct: what an agent did, in plain words", () => {
     expect(plainAgentAct("agent_mcp", "mark_my_task through the connector (vat_ab12...): asked, echo 3f9c2a1b7d0e")).toBe("Through the connector: mark my task, it asked for your yes first.");
     expect(plainAgentAct("agent_mcp", "add_agenda_item through the connector (vat_ab12...): written, echo 3f9c2a1b7d0e")).toBe("Through the connector: add agenda item, done.");
     expect(plainAgentAct("agent_mcp", "get_roles through the connector (vat_ab12...): read (open), echo 3f9c2a1b7d0e")).toBe("Through the connector: get roles, read (open).");
+    // A read of an admin path keeps its line (admin_read), and never reads as having asked for a yes.
+    expect(plainAgentAct("agent_mcp", "admin_read through the connector (vat_ab12...): read, echo 000000000000")).toBe("Through the connector: admin read, it was read.");
+    expect(plainAgentAct("agent_mcp", "admin_read through the connector (vat_ab12...): refused, echo 000000000000")).toBe("Through the connector: admin read, it was not done.");
   });
 
   it("says tokens made and ended, and a connector allowed", () => {

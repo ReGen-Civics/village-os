@@ -271,11 +271,13 @@ is not described here.
 | `POST /api/agent/v1/events/<id>/rsvp` | `rsvp.write` | Answers a gathering for the member, in two calls |
 | `GET /api/agent/v1/map` and `POST /api/agent/v1/map/draft` | `map.draft` | For a member who may edit the map: the brief for drafting it, then a drafted map kept as the member's own draft, in two calls. It never publishes |
 
-The calendar routes, the member's answered gatherings, the RSVP and the member
-search answer `404` while their module is off, as they do on the web. The
-OpenAPI document describes each route. It is kept by hand, so where it and the
-code disagree, the code is right. It also lists `POST /api/agent/v1/intents`,
-which is closed and writes nothing today.
+The calendar routes, the member's answered gatherings, the RSVP, the member
+search and the two map routes answer `404` while their module is off, as they
+do on the web. While a module is in preview, they answer an admin's token and
+give every other token the same `404`. The OpenAPI document describes each
+route. It is kept by hand, so where it and the code disagree, the code is
+right. It also lists `POST /api/agent/v1/intents`, which is closed and writes
+nothing today.
 
 **The connector.** A remote MCP server at `POST /api/agent/v1/mcp`, in the
 software since release 1.3.0. The transport is Streamable HTTP with no session

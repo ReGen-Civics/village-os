@@ -49,7 +49,7 @@ export function readWrites(v: unknown): { ok: true; writes: Planned["write"][] }
     const method = typeof w?.method === "string" ? w.method.toUpperCase() : "";
     const path = typeof w?.path === "string" ? w.path : "";
     if (!w || typeof w !== "object" || !path || !["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-      return { ok: false, error: `Write ${i + 1} needs method (POST, PUT, PATCH or DELETE), path, summary and body. Reads go through admin_request.` };
+      return { ok: false, error: `Write ${i + 1} needs method (POST, PUT, PATCH or DELETE), path, summary and body. Reads go through admin_read.` };
     }
     const body = w.body && typeof w.body === "object" && !Array.isArray(w.body) ? (w.body as Record<string, unknown>) : undefined;
     writes.push({ summary: typeof w.summary === "string" ? w.summary : "", method, path, body });

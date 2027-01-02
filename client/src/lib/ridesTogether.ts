@@ -39,8 +39,9 @@ export const RIDES_TOGETHER: Readonly<Record<string, readonly string[]>> = {
   "notice-kinds": ["shared/notificationKinds.ts", "shared/notificationKindWords.ts", "shared/noticeWords.ts"],
   // The import lists put this on two front doors, and only /propose-a-role uses it. It is the limits and words of a voice note; the recorder itself stays out of every group.
   "keyset-ProposeARole": ["shared/voiceNotes.ts"],
-  // The import lists put this on every front door, and only /roles and /steward use it. It is 18 KB, so it stays by itself.
-  "seat-settings": ["shared/seatSettings.ts"],
+  // The import lists put this on every front door, and only /roles and /steward use it. It is 18 KB, and whoever loads it also loads
+  // the signs of a role, the working days they count, and the role card's shared words, so the four are one file (31 Dec 2026).
+  "keyset-Roles-StewardJourney": ["shared/seatSettings.ts", "shared/roleSigns.ts", "shared/businessDays.ts"],
   // Small drawings of the land. The files of the vesica and the fern already load the one of the fireflies; a page with fireflies alone gains about 1 KB gzipped.
   "land-drawings": ["client/src/components/journey/nature/Fireflies.tsx", "client/src/components/journey/nature/Vesica.tsx", "client/src/components/journey/nature/FernUnfurl.tsx"],
   // The village's drawings and what a room draws beside a name: the same pages load both, every time (31 Dec 2026).

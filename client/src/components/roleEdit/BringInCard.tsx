@@ -157,7 +157,7 @@ export default function BringInCard({ roleId, onFill }: { roleId: string; onFill
       <button type="button" className={PRIMARY} disabled={busy} onClick={() => void readIt()}>
         <Trans context="role editor card">Read the card</Trans>
       </button>
-      {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
       {read && !read.isCard && <p role="status" className={LEDE}><Trans context="role editor card">That is not a role card. A role card starts with the line Role card v1.</Trans></p>}
       {read?.isCard && !read.matched && read.sentence && <p role="status" className="text-sm text-foreground">{read.sentence}</p>}
       {read?.matched && (
@@ -178,7 +178,7 @@ export default function BringInCard({ roleId, onFill }: { roleId: string; onFill
             ))}
           </ul>
           {(read.problems ?? []).map((p) => (
-            <p key={`${p.field}:${p.sentence}`} className={`text-sm ${p.blocks ? "font-semibold text-coral" : "text-muted-foreground"}`}>{p.sentence}</p>
+            <p key={`${p.field}:${p.sentence}`} className={`text-sm ${p.blocks ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{p.sentence}</p>
           ))}
           <button type="button" className={PRIMARY} disabled={ticked.size === 0 || blocking.length > 0} onClick={fill}>
             <Trans context="role editor card">Fill the editor</Trans>

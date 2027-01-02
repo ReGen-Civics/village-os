@@ -2,10 +2,10 @@
    so the page follows the admin's night and day. No new Tailwind class (admin-garden README section 5). */
 
 .pg-page { display: flex; flex-direction: column; gap: 1rem; min-width: 0; container-type: inline-size; container-name: pg; }
-.pg-head { display: flex; flex-direction: column; gap: 0.25rem; }
-.pg-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.pg-head, .pg-rail-block { display: flex; flex-direction: column; gap: 0.25rem; }
+.pg-layout, .pg-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pg-layout { gap: 1.5rem; }
 .pg-rail { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.pg-rail-block { display: flex; flex-direction: column; gap: 0.25rem; }
 .pg-rail-item {
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-height: 2.75rem; width: 100%;
   padding: 0.625rem 0.75rem; border-radius: 0.75rem; border: 1px solid transparent; text-align: left;
@@ -14,7 +14,6 @@
 .pg-rail-item:hover { border-color: var(--border); }
 .pg-rail-item.pg-on { border-color: var(--color-notice); background: var(--muted); }
 .pg-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-.pg-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .pg-columns > section, .pg-main > section { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .pg-section-title { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--foreground); }
 .pg-family { display: flex; flex-direction: column; gap: 0.375rem; }
@@ -26,8 +25,8 @@
 .pg-choice-closed { cursor: default; opacity: 0.85; border-style: dashed; }
 .pg-choice-words { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .pg-choice-name { font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
-.pg-held { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
-.pg-row-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pg-held, .pg-row-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pg-held { justify-content: space-between; }
 .pg-sticky { position: sticky; bottom: 0.5rem; padding: 0.5rem; border-radius: 0.75rem; background: var(--card); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.18); }
 .pg-radio { display: flex; gap: 0.625rem; align-items: center; min-height: 2.75rem; }
 .pg-onto { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }

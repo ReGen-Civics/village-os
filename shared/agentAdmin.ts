@@ -4,7 +4,12 @@
  *
  * The connector's `admin_request(method, path, body)` calls an admin path as
  * its holder. Two lists decide whether it may, and the holder's own route
- * gates still run after both:
+ * gates still run after both. `admin_read(method, path)` is the same call for
+ * a GET or a HEAD alone, under the same lists, announced to a client as a
+ * read so that it asks its person nothing before one (`ADMIN_PATH_TOOLS`).
+ * It is the stricter of the two: it answers only the reads a village has
+ * named, and never a read the read floor below keeps for a person
+ * (`adminReadKept`, server/lib/agentMcp.ts). The two lists:
  *
  *   THE ALLOW-LIST is data, in the `agent-admin-paths` document, and an admin
  *   who is a person edits it. A path not on it stays closed to the agent,
@@ -70,6 +75,22 @@ export const AGENT_ADMIN_PATHS_DOC = "agent-admin-paths";
 
 export const ADMIN_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 export type AdminMethod = (typeof ADMIN_METHODS)[number];
+
+/**
+ * The connector's tools that call an admin path by its name: `admin_request`, which reads and writes, and
+ * `admin_read`, which only reads. Both leave the method and the path on their record, so whoever words that record
+ * (the Macaw Nest) asks here which tools carry one.
+ */
+export const ADMIN_PATH_TOOLS = ["admin_request", "admin_read"] as const;
+export type AdminPathTool = (typeof ADMIN_PATH_TOOLS)[number];
+
+/** The methods `admin_read` takes. Any other is `admin_request`'s. */
+export const ADMIN_READ_METHODS = ["GET", "HEAD"] as const;
+
+/** Whether a record's tool is one that calls an admin path by its name. */
+export function isAdminPathTool(tool: string | null | undefined): tool is AdminPathTool {
+  return (ADMIN_PATH_TOOLS as readonly string[]).includes(String(tool ?? ""));
+}
 
 export type AdminConfirm = "agent" | "person";
 

@@ -185,28 +185,25 @@ function scanFile(file) {
 }
 
 /**
- * THE LIGHT-SURFACE ZONE, and why a numbered gray is the RIGHT answer inside it.
+ * ADMIN'S OLD ROOMS, and why a numbered gray is not counted inside them.
  *
- * Rye's ruling, 2026-09-04: the admin panel is a light-only workspace, on
- * purpose. That is a product decision and not an oversight, and it changes
- * what this guard should ask of the files below.
+ * Admin has a look of its own, night for everybody and light for a person who
+ * turns it on (Rye, 27 Nov and 23 Dec 2026, in place of the 4 Sep ruling that
+ * it stays light). Its old rooms were written with fixed light classes, and
+ * client/src/components/admin/adminNight.css moves each of them onto the
+ * look's own tokens: `text-gray-500` there is the look's quiet ink, in either
+ * look. adminNightCss.test.ts follows what the rooms really draw and fails by
+ * name on a class that is not moved. So a gray here already follows the look.
  *
  * Outside this zone a numbered gray is debt, because a member's page follows
- * the theme the village chose and `text-gray-500` cannot. INSIDE it, a
- * semantic token is the DEFECT: these surfaces paint a hardcoded `bg-white`
- * (93 of them at the time of writing), so `text-foreground` on one of them
- * renders near-white text on white the moment a founder switches to dark. The
- * repo has already paid for that shape once, on Profile.tsx, where a
- * responsive token on a frozen surface measured 2.76 to 1.
+ * the theme the village chose and `text-gray-500` cannot.
  *
- * So the zone is not an amnesty. It is this guard declining to push a file
- * toward a bug. A file here must pair its colours consistently: fixed text on
- * a fixed surface. Move any of this code onto a themed surface and it leaves
- * the zone by path and is counted again, which is exactly what should happen.
+ * So the zone is not an amnesty. A new room uses the tokens, and any of this
+ * code moved onto a member's page leaves the zone by path and is counted
+ * again, which is exactly what should happen.
  *
  * DELIBERATELY NARROW. Two entries, both unambiguously the founder's
- * workspace. Profile.tsx is NOT here: it has the same frozen-surface problem
- * and no ruling, so it stays counted and stays visible.
+ * workspace. Profile.tsx is NOT here: it stays counted and stays visible.
  */
 const LIGHT_SURFACES = [
   "client/src/pages/Admin.tsx",

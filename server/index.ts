@@ -3,7 +3,7 @@ import { exportContributionsOf } from "./repos/launchContributions";
 import { circlesForReader } from "./lib/circleWords";
 import { findPerson } from "./lib/foundPerson";
 import { seatsForReader } from "./lib/roleWords";
-import { readsAsPlainMember } from "./lib/readAsMember";
+import { readsAsPlainMember } from "./lib/readAsMember"; import { readOnlyMark } from "./lib/readOnlyMark"; // a read made for admin_read writes nothing
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
 import { AGENT_STOP_WORDS } from "../shared/agentStop";
 import { agentSendMark } from "./lib/comms/agentSent";
@@ -6857,7 +6857,7 @@ async function startServer() {
   app.use(express.json({ limit: "1mb" }));
   registerSeatGrantFreshness(app, seatGrants); // 0322: the seat grants the synchronous gate reads, fresh for every API request
   app.use(liveViewMiddleware({ verify: (t) => verifyToken(getPool(), t), userById: (id) => members.byId(id), stands: holderStands, mayView: mayLiveView, mayViewAdmin: mayLiveViewAdmin, auditAdminView: async (u, row) => { await recordEvent(getPool(), { kind: "audit", text: `live-view:admin-read:${row.prefix}`, actorUserId: String(u.id), entityType: "agent_token", entityRef: row.id, audience: "admin" }); }, sessionFor: (u) => encodeToken(AUTH_TOKEN_SECRET, u.id, u.email, u.tokenVersion ?? 0), overLimit })); // ahead of the people lock and the entrance: a live.view token reads as its holder, and only reads (server/lib/liveView.ts)
-  registerPeopleLock(app, { authedUser, getPool, boolVar });
+  app.use(readOnlyMark()); registerPeopleLock(app, { authedUser, getPool, boolVar }); // the mark first, so everything after it is inside it
   const entrance = registerEntrance(app, { getPool, uploadsDir: UPLOADS_DIR, authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
@@ -26211,10 +26211,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
     res.type("html").set("Cache-Control", "no-cache").send(withShellLocale(html, req, res));
   });
 
-  /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. */
+  /** `<html lang dir>` for this visitor (spec i18n R16): the cookie, their browser, the village default. And whether the entrance stands in front (shared/entrance.ts): every sender of the page comes through here, a quest's and a role's own link too. */
   function withShellLocale(html: string, req: express.Request, res: express.Response): string {
     res.vary("Cookie").vary("Accept-Language");
-    return setShellLang(html, shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }));
+    return setShellLang(entrance.shellHint(html, req), shellLocale({ cookie: req.headers.cookie, acceptLanguage: req.headers["accept-language"], villageDefault: String(stringVar("village.default_locale")), offered: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))) }));
   }
 
   // Terminal error handler. Express 5 forwards a rejected handler promise

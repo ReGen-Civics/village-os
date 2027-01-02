@@ -271,11 +271,11 @@ function SeatStep({
     <div>
       <h3 className="font-display text-lg font-bold text-foreground">
         {seat.name}
-        <span className="ml-2 text-xs font-normal text-amber-700">
+        <span className="ml-2 text-xs font-normal text-muted-foreground">
           {seat.state === "partial" ? t({ message: `${seat.holderCount} of ${seat.seats} held`, context: "setup walk, step heading: how many of the places are held" }) : t({ message: "nobody holds this yet", context: "setup walk, step heading: no holder yet" })}
         </span>
       </h3>
-      {circle && <p className="text-xs text-teal-deep mb-1">{circle.name}</p>}
+      {circle && <p className="text-xs text-foreground mb-1">{circle.name}</p>}
       {seat.description && <p className="text-sm text-muted-foreground mb-3">{seat.description}</p>}
 
       {picking ? (
@@ -296,7 +296,7 @@ function SeatStep({
                 {m.avatar ? (
                   <img src={m.avatar} alt="" className="w-5 h-5 rounded-full object-cover" />
                 ) : (
-                  <span className="w-5 h-5 rounded-full bg-teal-deep/15 text-teal-deep text-[10px] flex items-center justify-center font-semibold">
+                  <span className="w-5 h-5 rounded-full bg-teal-deep/15 text-foreground text-[10px] flex items-center justify-center font-semibold">
                     {m.name.slice(0, 1)}
                   </span>
                 )}

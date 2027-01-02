@@ -15,14 +15,19 @@
 }
 
 /*
- * A PLACE'S ROWS ON A PHONE (mobile audit, 7 Dec 2026). The row of pages, the rooms that moved to another place and the
- * pages beside Admin each wrapped to their own stack of buttons, and in the Hall the page itself began below sixteen of
- * them. Under 768 px each is one line that scrolls sideways, edge to edge, and the shell brings the open page into it.
- * Every row, "More rooms" included: it is a button in the line, and its rooms open under the line (AdminGardenShell.tsx).
+ * A PLACE'S ROOMS ON A PHONE ARE ONE LINE (mobile audit, 7 Dec 2026; one line for all of them, 23 Dec 2026). The row of
+ * rooms, the pages beside Admin and the rooms that moved each had a line of its own, under the header, the strip and the
+ * way back, and in the Hall the page itself had 5% of the first screen. Under 768 px they share one line that scrolls
+ * sideways, edge to edge, and the shell brings the open page into it. "More rooms" is a button in the line; its rooms
+ * open under it (AdminGardenShell.tsx). The place's own finder and side tools are one button at the line's end (kit.css,
+ * "A RAIL THAT FOLDS").
  */
 @media (max-width: 47.99rem) {
-  :is([data-garden-place], [data-garden-place-head]) > nav {
-    flex-wrap: nowrap;
+  [data-garden-line] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -33,29 +38,24 @@
     -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
     mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
   }
-  :is([data-garden-place], [data-garden-place-head]) > nav::-webkit-scrollbar { display: none; }
-  :is([data-garden-place], [data-garden-place-head]) > nav > * { flex: none; white-space: nowrap; }
-  /* The pages beside Admin and the rooms that moved to another place share one line under the rooms: two stacked
-     lines of doors pushed the Hall's page 120 px further down. Each keeps its own nav and its own name. */
-  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 0.5rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    margin-inline: -1rem;
-    padding-inline: 1rem;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
-  }
-  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside]::-webkit-scrollbar { display: none; }
-  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] > nav { flex: none; flex-wrap: nowrap; }
-  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] > nav > * { flex: none; white-space: nowrap; }
+  [data-garden-line]::-webkit-scrollbar { display: none; }
+  [data-garden-line] > *, [data-garden-line] nav > * { flex: none; white-space: nowrap; }
+  [data-garden-line] nav, [data-garden-line] > [data-garden-beside] { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.5rem; }
+  [data-garden-line] > [data-garden-beside]:empty { display: none; }
+  /* Beside the side tools' button the line ends at the button, with its own small gap. */
+  .kit-work[data-rail-folds] [data-garden-line] { margin-right: 0; }
+
+  /* The head is the line and a breath either side: what stands between the header and the room. */
+  [data-garden-place-head] { padding-top: 0.5rem; gap: 0.5rem; }
+  .kit-work[data-head]:has([data-garden-place-head]) { row-gap: 0.5rem; }
+  .kit-work[data-rail-folds]:has([data-garden-place-head]) > .kit-rail-toggle { margin: 0.5rem 1rem 0 0; }
+  .kit-work[data-rail-folds]:has([data-garden-place-head]) .kit-head [data-garden-place-head] { padding-right: 0; }
 }
 /* From 640 the place's gutter is 24 px (sm:px-6), so the line reaches the edge by that much. */
 @media (min-width: 40rem) and (max-width: 47.99rem) {
-  :is([data-garden-place], [data-garden-place-head]) > :is(nav, [data-garden-beside]) { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  [data-garden-line] { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  .kit-work[data-rail-folds] [data-garden-line] { margin-right: 0; }
+  .kit-work[data-rail-folds]:has([data-garden-place-head]) > .kit-rail-toggle { margin-right: 1.5rem; }
 }
 
 /*
@@ -70,4 +70,21 @@
     width: fit-content;
     margin: 0.25rem 0.25rem 0.5rem auto;
   }
+}
+
+/*
+ * THE BAND IN THE HEADER'S ROW, on a short window (AdminGardenShell.tsx, useOneRow): one row, every piece at its own
+ * width. A row too narrow for them then runs over, which the shell reads before anything is painted, and draws the band
+ * in a row of its own under the header.
+ */
+[data-header-inline] .gd-band {
+  flex-wrap: nowrap;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-header-inline] .gd-band > *,
+[data-header-inline] .gd-band [data-testid="garden-band-switches"] > * {
+  flex: none;
+  white-space: nowrap;
 }

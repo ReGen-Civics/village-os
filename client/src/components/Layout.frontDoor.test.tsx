@@ -30,6 +30,8 @@ vi.mock("@/lib/gameApi", () => ({
   gameFetch: () => Promise.resolve(new Response("{}")),
 }));
 vi.mock("@/hooks/useTokenNames", () => ({ useTokenName: (f: string) => f }));
+// The in-use reads wait for the first view (lib/afterFirstView.ts), which a test page never has. Here it is over.
+vi.mock("@/lib/afterFirstView", async (real) => ({ ...(await real<typeof import("@/lib/afterFirstView")>()), firstViewDone: () => Promise.resolve() }));
 vi.mock("@/components/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/components/NotificationToasts", () => ({ default: () => null }));
 vi.mock("@/components/RewardMoment", () => ({ default: () => null }));

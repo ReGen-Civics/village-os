@@ -289,7 +289,7 @@ export const CONTROL_ENTRIES: readonly AdminSearchEntry[] = [
 // ── Pages a steward uses that live outside /admin ──────────────────────────
 
 export const OUTSIDE_ENTRIES: readonly AdminSearchEntry[] = [
-  { id: "page.modules", kind: "outside", path: "/modules", title: "Module library", help: "The parts of the village, and which are on.", synonyms: ["modules", "features", "turn on"] },
+  { id: "page.modules", kind: "outside", path: "/modules", title: "Module library", help: "The parts of the village, and which are on. The starter sets and your plan are here.", synonyms: ["modules", "features", "starter sets", "your plan", "turn on"] },
   { id: "page.review", kind: "outside", path: "/review", title: "Review queue", help: "Changes waiting for a steward to look at them.", synonyms: ["review", "queue", "structure review"] },
   // Quest claims was an Admin tab holding one link (folded 27 Nov 2026). Its name still finds the work.
   { id: "page.quest-claims", kind: "outside", path: "/admin/review?kind=claim", title: "Quest claims", help: "Finished quests waiting for a witness, on the review list.", synonyms: ["witness", "claims", "finished quests", "finished work"] },
