@@ -209,9 +209,16 @@ export const OPEN_APIS: readonly string[] = [
  * under it is gated. `/api/share-card.jpg` is the picture every page's link preview names (og:image,
  * server/lib/shareCard.ts): a public, cache-shareable card made from the village's own share picture, read by
  * LinkedIn, WhatsApp and iMessage, which never carry an entry. Behind the entrance it answered them 401, and every
- * shared link drew a grey placeholder (1 Dec 2026).
+ * shared link drew a grey placeholder (1 Dec 2026). `/api/admin/backup/uploads-archive` is read by the village's
+ * backup job and checks that job's own token itself (`BACKUP_EXPORT_TOKEN`).
  */
-const OPEN_EXACT: readonly string[] = ["/api/modules", "/api/share-card.jpg"];
+const OPEN_EXACT: readonly string[] = ["/api/modules", "/api/share-card.jpg", "/api/admin/backup/uploads-archive"];
+
+/**
+ * A member's own calendar feeds, each with the query parameter that carries its key. A calendar app reads them with no
+ * cookie, and each route checks its key itself, so the feed is open with a key and behind the entrance without one.
+ */
+const KEYED_FEEDS: Readonly<Record<string, string>> = { "/api/events/calendar.ics": "token", "/api/calendar/circles.ics": "key" };
 
 /**
  * Paths that stay open by shape. The join link in a gathering's emails (`/api/events/<id>/join`)
@@ -269,10 +276,7 @@ export function pageBehindEntrance(path: string): boolean {
 
 /**
  * Whether an API request path is behind the entrance. The leading `/api` is read in any letter case (`entrancePath`),
- * and a bare `/api` is behind it too. `query` matters for one path: a member's
- * own calendar feed (`/api/events/calendar.ics?token=`) is read by a calendar app that carries no
- * cookie, and the route checks its token strictly itself, so it passes; the tokenless public feed
- * does not.
+ * and a bare `/api` is behind it too. `query` matters for a member's own calendar feeds alone (`KEYED_FEEDS`).
  */
 export function apiBehindEntrance(path: string, query: Record<string, unknown> = {}): boolean {
   if (!isApiPath(path)) return false;
@@ -281,8 +285,8 @@ export function apiBehindEntrance(path: string, query: Record<string, unknown> =
   if (OPEN_EXACT.includes(p)) return false;
   if (under(p, OPEN_APIS)) return false;
   if (EXEMPT_SHAPES.some((re) => re.test(p))) return false;
-  if (p === "/api/events/calendar.ics" && typeof query.token === "string" && query.token !== "") return false;
-  return true;
+  const key = Object.prototype.hasOwnProperty.call(KEYED_FEEDS, p) ? query[KEYED_FEEDS[p]] : "";
+  return !(typeof key === "string" && key !== "");
 }
 
 /** The keys a visitor who has not entered may read from this path, or null when the path is refused whole. */

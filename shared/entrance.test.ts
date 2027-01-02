@@ -34,6 +34,17 @@ describe("what stands behind the entrance (an allow-list)", () => {
     expect(apiBehindEntrance("/api/events/ev-1/join/more")).toBe(true);
   });
 
+  it("keeps open the routes that check a key of their own: a circles feed with its key, and the backup of uploads", () => {
+    expect(apiBehindEntrance("/api/calendar/circles.ics", { key: "abc" })).toBe(false);
+    expect(apiBehindEntrance("/API/calendar/circles.ics", { key: "abc" })).toBe(false);
+    for (const query of [{}, { key: "" }, { key: ["abc"] }, { token: "abc" }]) expect(apiBehindEntrance("/api/calendar/circles.ics", query), JSON.stringify(query)).toBe(true);
+    expect(apiBehindEntrance("/api/events/calendar.ics", { key: "abc" })).toBe(true);
+    expect(apiBehindEntrance("/api/admin/backup/uploads-archive")).toBe(false);
+    for (const p of ["/api/admin/backup", "/api/admin/backup/uploads-archive/x", "/api/admin/backup/uploads-archive.tar", "/api/admin/Backup/uploads-archive", "/api/admin/export/database", "/api/calendar/circles", "/api/calendar/circles.ics/x"]) {
+      expect(apiBehindEntrance(p, { key: "abc", token: "abc" }), p).toBe(true);
+    }
+  });
+
   it("answers a visitor the founding team's open roles and nothing else", () => {
     expect(apiBehindEntrance("/api/org/founding-team")).toBe(true);
     expect(brochureKeysFor("/api/org/founding-team")).toEqual(["on", "roleIds", "names"]);

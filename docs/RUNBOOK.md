@@ -437,6 +437,11 @@ unset ADMIN_PASSWORD
 gunzip -c village-export.sql.gz | tail -1
 ```
 
+When your village's entrance is on, add one header to that command, with the pass
+from Admin, Integrations, "Portal entrance pass, for the village's own automation":
+`-H "x-entrance-pass: $ENTRANCE_PASS"`. Read it in with `read -rs ENTRANCE_PASS`
+first, and `unset ENTRANCE_PASS` after.
+
 The last line must start `-- Export complete:` and give the counts. A file cut
 off partway still loads, partly, and looks plausible; without that line it is
 not the whole village, so take it again.
