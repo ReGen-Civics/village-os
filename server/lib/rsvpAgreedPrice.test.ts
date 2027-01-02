@@ -427,7 +427,7 @@ describe("a refused fee leaves the answer as it was", () => {
 
   it.each([
     ["the charge row", "INSERT INTO event_seat_charges", "ana", { ok: true, charged: 12 }],
-    ["handing the seat back", "SELECT id, starts_at, ends_at, recurrence FROM events", "cai", { ok: false, reason: "unpaid" }],
+    ["handing the seat back", "SELECT id, starts_at, ends_at, recurrence, status FROM events", "cai", { ok: false, reason: "unpaid" }],
   ])("a lost race over %s is run again", async (_what, statement, who, outcome) => {
     let lost = 0;
     v.after = (sql) => { if (sql.startsWith(statement) && !lost++) throw Object.assign(new Error("Deadlock found"), { code: "ER_LOCK_DEADLOCK" }); };
@@ -446,7 +446,7 @@ describe("a refused fee leaves the answer as it was", () => {
     v = new Village();
     v.answer("ana", "maybe");
     v.after = (sql) => {
-      if (!sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
+      if (!sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) return;
       v.charges.push({ id: "sc-2", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
     };
     expect(await going(shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
@@ -482,7 +482,11 @@ describe("a gathering that goes on the calendar serves its line", () => {
   const DISTINCT = "SELECT DISTINCT occurrence_key FROM event_waitlist";
   const save = (patch: Parameters<typeof updateGathering>[2]) => updateGathering(v.pool, "ev", patch);
   const live = () => v.queue.filter((r) => !r.promoted_at && !r.left_at).map((r) => r.user_id);
-  beforeEach(() => { Object.assign(v.event, { capacity: 1, seat_price: 0, seat_token: null }); });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T12:00:00Z") });
+    Object.assign(v.event, { capacity: 1, seat_price: 0, seat_token: null, starts_at: new Date("2027-01-08T19:00:00Z"), ends_at: new Date("2027-01-08T21:00:00Z") });
+  });
+  afterEach(() => { vi.useRealTimers(); });
 
   it.each([
     ["draft", "scheduled", ["waitlist_promoted ben", "gathering_published"]],
@@ -526,6 +530,44 @@ describe("a gathering that goes on the calendar serves its line", () => {
     await save({ status: "scheduled" });
     expect([v.of("ben", "2027-01-08"), v.of("cai", "2027-01-15")?.status]).toEqual([null, "going"]);
     expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted cai"]);
+  });
+
+  it.each([
+    ["put on the calendar", { status: "draft" }, { status: "scheduled" }],
+    ["given more seats", { capacity: 0 }, { capacity: 1 }],
+  ] as const)("a series that is %s serves the evenings still ahead, each by the time it has now", async (_how, from, patch) => {
+    const at = (day: string) => ({ startsAt: `2027-01-${day}T19:00:00.000Z`, endsAt: `2027-01-${day}T21:00:00.000Z` });
+    const overrides = { "2027-01-04": at("06"), "2027-01-07": at("03"), "2027-01-11": { ...at("11"), cancelled: true } };
+    Object.assign(v.event, { starts_at: new Date("2027-01-01T19:00:00Z"), ends_at: new Date("2027-01-01T21:00:00Z"), recurrence: JSON.stringify({ freq: "weekly", byWeekday: [1, 2, 4, 5], overrides }), ...from });
+    for (const [who, day] of [["over", "01"], ["moved-on", "04"], ["today", "05"], ["moved-back", "07"], ["friday", "08"], ["off", "11"]]) v.line(who, { occurrence_key: `2027-01-${day}` });
+    await save(patch);
+    expect(v.rsvps.map((r) => [r.user_id, r.status])).toEqual([["moved-on", "going"], ["today", "going"], ["friday", "going"]]);
+    expect(live()).toEqual(["over", "moved-back", "off"]);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted moved-on", "waitlist_promoted today", "waitlist_promoted friday"]);
+  });
+
+  it.each([
+    ["scheduled, and its evening is over", "scheduled", "2027-01-05T11:00:00Z", []],
+    ["scheduled, and its evening goes on", "scheduled", "2027-01-05T13:00:00Z", ["ben"]],
+    ["postponed, and its row still has the old date", "postponed", "2027-01-05T11:00:00Z", ["ben"]],
+  ] as const)("one evening, %s: who is seated", async (_how, status, ends, seated) => {
+    Object.assign(v.event, { status: "draft", starts_at: new Date("2027-01-05T09:00:00Z"), ends_at: new Date(ends) });
+    v.line("ben");
+    await save({ status });
+    expect(v.rsvps.map((r) => r.user_id)).toEqual(seated);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(seated.map((who) => `waitlist_promoted ${who}`));
+  });
+
+  it("with a price, a draft gives back the line's fee too, and the place served when it is published carries none", async () => {
+    Object.assign(v.event, { seat_price: 12, seat_token: "credits" });
+    await going();
+    expect(await joinWaitlist(v.pool, "ev", "ben")).toMatchObject({ ok: true, charged: 12 });
+    await save({ status: "draft" });
+    await withdrawRsvp(v.pool, "ev", "ana");
+    const moved = purse.posts.length;
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], live()]).toEqual([100, 100, ["ben"]]);
+    await save({ status: "scheduled" });
+    expect([v.of("ben")?.status, purse.left["mem:ben"], purse.left["sys:event-escrow"], purse.posts.length]).toEqual(["going", 100, 0, moved]);
   });
 
   it("the line is served once when the same save names the capacity", async () => {
@@ -794,7 +836,7 @@ describe("joining the line from two processes, the first one's fee refused", () 
   const heldByAnother = (landed: "before the look" | "right after it" | "not yet") => {
     const fee = () => { purse.keys.add("seat:ev:-:ana:1:pay"); purse.left["mem:ana"] -= 12; purse.left[ESCROW] = 12; };
     v.after = (sql) => {
-      if (sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) {
+      if (sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) {
         v.charges.push({ id: "sc-other", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
         if (landed === "before the look") fee();
       }
@@ -1548,7 +1590,7 @@ describe("a place in the queue", () => {
     v.event.seat_price = 20;
     let again = false;
     v.after = (sql) => {
-      if (again || !sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
+      if (again || !sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) return;
       again = true;
       Object.assign(v.queue[0], { created_at: "joined again" });
     };

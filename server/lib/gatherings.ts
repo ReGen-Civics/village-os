@@ -363,7 +363,8 @@ export async function updateGathering(
   //
   // A gathering that goes on the calendar from a draft or from cancelled serves
   // the queue the same way, once in one save: a draft and a cancelled gathering
-  // seat nobody, and a seat can be given back at a draft.
+  // seat nobody, and a seat can be given back at a draft. Either way it is the
+  // evenings still ahead that are served.
   const on = (s: EventStatus | null | undefined) => s === "scheduled" || s === "postponed";
   if (patch.capacity !== undefined || (on(next) && !on(before?.status))) {
     try {

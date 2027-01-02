@@ -147,7 +147,9 @@ The calendar grew its community features on top of the one-table core (0085):
 measured under the same `FOR UPDATE` lock on the events row that `rsvp()`
 takes, and promotion runs INSIDE whichever transaction frees a seat (an
 answer moving off `going`, a withdrawn answer in the now-transactional
-`withdrawRsvp`, a raised capacity in `updateGathering`). Oldest first, no
+`withdrawRsvp`, a raised capacity in `updateGathering`, or a gathering put on the
+calendar there from a draft or from cancelled). Those last two serve the evenings
+still ahead, and a postponed one-off whatever date it has. Oldest first, no
 priority for anyone, `promoted_at` stamped once, and the person is told
 through a notification sink that fires only after commit
 (`server/lib/calendarCommunity.ts`). Rejoining after leaving goes to the
@@ -215,7 +217,8 @@ cycle pool's guard enforces at close.
 charge, and it runs inside a transaction that cannot post to the ledger. So
 the fee is taken when somebody takes a place, promotion moves no money
 because the money is already held, and it comes back whole if the place
-never becomes a seat.
+never becomes a seat. After a draft or a calling-off the fees have gone back, and
+a place that stands through it carries none.
 
 **The order is the seat first, then the fee**, the same shape the library's
 borrow path uses. `postTransfer` owns its own transaction and cannot join the
@@ -312,7 +315,7 @@ nothing and everybody stays on them (`waitsForDraft`,
 `server/lib/comms/journeys.ts`), looked at every fifteen minutes, so the letter that
 it is off still reaches them. They can give their seat back from a letter meanwhile.
 Once it is back on the calendar, as scheduled or postponed, `updateGathering` serves
-the line on every evening with one, as it does after a raised capacity
+the line on every evening still ahead, as it does after a raised capacity
 (`promoteForCapacityChange`), with the same notice. Put back as scheduled, the next
 run plans everybody again (`onGatheringPublished`): a reminder goes while it is
 still in time, six hours after its moment for the day before and one hour for the

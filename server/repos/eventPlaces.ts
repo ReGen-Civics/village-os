@@ -71,17 +71,17 @@ export async function answersOf(pool: Pool, userId: string): Promise<HeldAnswer[
 
 /**
  * Take the gathering's row lock, the one every seat path takes first
- * (`rsvp`, `withdrawRsvp`, `joinWaitlist`), and say when it is. Null when the
- * gathering is gone.
+ * (`rsvp`, `withdrawRsvp`, `joinWaitlist`), and say when it is and how it
+ * stands. Null when the gathering is gone.
  */
-export async function lockGathering(conn: PoolConnection, eventId: string): Promise<PlaceGathering | null> {
+export async function lockGathering(conn: PoolConnection, eventId: string): Promise<(PlaceGathering & { status: string }) | null> {
   const [rows] = await conn.query<RowDataPacket[]>(
-    "SELECT id, starts_at, ends_at, recurrence FROM events WHERE id = ? FOR UPDATE",
+    "SELECT id, starts_at, ends_at, recurrence, status FROM events WHERE id = ? FOR UPDATE",
     [eventId],
   );
   const r = rows[0];
   if (!r) return null;
-  return { startsAt: dateOrNull(r.starts_at), endsAt: dateOrNull(r.ends_at), recurrence: r.recurrence ?? null };
+  return { startsAt: dateOrNull(r.starts_at), endsAt: dateOrNull(r.ends_at), recurrence: r.recurrence ?? null, status: String(r.status) };
 }
 
 /**
