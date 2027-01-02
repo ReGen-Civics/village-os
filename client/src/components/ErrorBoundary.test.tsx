@@ -5,11 +5,11 @@
  * ordinary error page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import ErrorBoundary from "./ErrorBoundary";
-import { RELOAD_MARKER, resetStaleChunkStateForTests } from "@/lib/staleChunk";
+import { LEAVING_MS, RELOAD_MARKER, resetStaleChunkStateForTests } from "@/lib/staleChunk";
 import { RELOAD_QUOTES } from "@shared/reloadQuotes";
 
 i18n.load("en", {});
@@ -39,19 +39,50 @@ beforeEach(() => {
   resetStaleChunkStateForTests();
 });
 
+/** The village serves another build than the page's own: what a release leaves behind for a page that stood open. */
+function newerBuildOut() {
+  document.head.innerHTML = '<script type="module" src="/assets/index-AAAA.js"></script>';
+  vi.stubGlobal("fetch", vi.fn(async () => new Response('<script type="module" src="/assets/index-BBBB.js"></script>')));
+}
+const reloaded = () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.head.innerHTML = "";
 });
 
 const stale = () => new TypeError("Importing a module script failed.");
 
 describe("ErrorBoundary and a page that outlived a deploy", () => {
-  it("reloads once for a missing chunk and shows no card while it does", () => {
+  it("reloads once for a missing chunk and shows no card while it does", async () => {
+    newerBuildOut();
     mount(stale());
-    expect(reload).toHaveBeenCalledTimes(1);
+    await reloaded();
     expect(window.sessionStorage.getItem(RELOAD_MARKER)).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the card when the connection is lost while it waits, and leaves the next page alone when the person goes back", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    vi.useFakeTimers();
+    try {
+      mount(stale());
+      expect(screen.queryByRole("alert")).toBeNull();
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      await act(() => vi.advanceTimersByTimeAsync(LEAVING_MS));
+      expect(screen.getByRole("alert").textContent).toBe("You're offline");
+      cleanup();
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+      window.sessionStorage.clear();
+      resetStaleChunkStateForTests();
+      mount(stale()).unmount();
+      await vi.advanceTimersByTimeAsync(LEAVING_MS);
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the reload card when the chunk fails again right after that reload", () => {
@@ -86,11 +117,12 @@ describe("a page that broke while a field holds words", () => {
     expect(screen.getByLabelText<HTMLInputElement>("elsewhere").value).toBe("a line to the guide");
   });
 
-  it("reloads when the only words went with the page that broke", () => {
+  it("reloads when the only words went with the page that broke", async () => {
+    newerBuildOut();
     const { rerender } = render(page(false));
     fireEvent.change(screen.getByLabelText("on the page"), { target: { value: "a search" } });
     rerender(page(true));
-    expect(reload).toHaveBeenCalledTimes(1);
+    await reloaded();
   });
 });
 

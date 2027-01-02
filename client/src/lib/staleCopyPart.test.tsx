@@ -67,9 +67,18 @@ beforeEach(() => {
   resetCrashReportsForTests();
 });
 
+/** The village serves another build than the page's own: what a release leaves behind for a page that stood open. */
+function newerBuildOut() {
+  document.head.innerHTML = '<script type="module" src="/assets/index-AAAA.js"></script>';
+  vi.stubGlobal("fetch", vi.fn(async () => new Response('<script type="module" src="/assets/index-BBBB.js"></script>')));
+}
+const reloaded = () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.head.innerHTML = "";
 });
 
 describe("a copy part the server no longer has", () => {
@@ -79,14 +88,25 @@ describe("a copy part the server no longer has", () => {
     expect(isChunkLoadError(err)).toBe(true);
   });
 
-  it("any other status is not a stale build, and stays a crash", () => {
+  it("a part lost to the connection, or to a server that is starting, is a missing piece too", async () => {
+    for (const lost of [async () => { throw new TypeError("Load failed"); }, async () => new Response("", { status: 503 }), async () => { throw new DOMException("cut off", "AbortError"); }]) {
+      vi.stubGlobal("fetch", vi.fn(lost));
+      const err = await copyReady(["kxi1ofHr6p0Q"]).then(() => null, (e: unknown) => e);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(isChunkLoadError(err)).toBe(true);
+    }
+  });
+
+  it("the words of another status alone are not a stale build: the name decides", () => {
     expect(isChunkLoadError(new Error("copy part kxi1ofHr6p0P: 500"))).toBe(false);
     expect(isChunkLoadError(new Error("copy part kxi1ofHr6p0P was not loaded before its chunk ran"))).toBe(false);
   });
 
   it("reloads the page once, quietly, and sends no crash report", async () => {
-    mount(await missingPartError());
-    expect(reload).toHaveBeenCalledTimes(1);
+    const err = await missingPartError();
+    newerBuildOut();
+    mount(err);
+    await reloaded();
     expect(window.sessionStorage.getItem(RELOAD_MARKER)).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(beacon).not.toHaveBeenCalled();

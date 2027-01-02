@@ -49,6 +49,9 @@ import SearchSlot from "@/components/search/SearchSlot";
 import VisitorLink, { useVerifiedVisitor } from "@/components/VisitorLink";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
+/** A link in the footer, a finger tall. */
+const FOOTER_LINK = "text-white hover:underline transition-colors text-sm flex min-h-11 items-center";
+
 interface LayoutProps {
   children: React.ReactNode;
   /**
@@ -689,34 +692,34 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
               <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Village</Trans></h2>
               <ul className="space-y-0">
                 <li>
-                  <Link href="/quests" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/quests" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Quests</Trans>
                   </Link>
                 </li>
                 {mapModule && showsHref("/places") && (
                   <li>
-                    <Link href="/places" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/places" className={FOOTER_LINK}>
                       <Trans context="Layout, footer link to the places page">Places</Trans>
                     </Link>
                   </li>
                 )}
                 {storyShown("/housing") && (
                   <li>
-                    <Link href="/housing" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/housing" className={FOOTER_LINK}>
                       {footerName("/housing", "Housing")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/good-neighbor") && (
                   <li>
-                    <Link href="/rights#good-neighbor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/rights#good-neighbor" className={FOOTER_LINK}>
                       {footerName("/good-neighbor", "Good Neighbor Criteria")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {staysModule && (
                   <li>
-                    <Link href="/stay" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/stay" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Stay</Trans>
                     </Link>
                   </li>
@@ -724,7 +727,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                 {/* The library's second way in, beside the tools (its other was Your First Walk, removed 27 Nov 2026). */}
                 {libraryModule && showsHref("/library") && (
                   <li>
-                    <Link href="/library" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/library" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Library</Trans>
                     </Link>
                   </li>
@@ -732,7 +735,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                 {/* The hidden map's second way in, a member's (it left the phone sheet's Also yours, QA 27 Nov 2026). */}
                 {hiddenMapModule && showsHref("/hidden-map") && (
                   <li>
-                    <Link href="/hidden-map" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/hidden-map" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Hidden map</Trans>
                     </Link>
                   </li>
@@ -741,7 +744,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                     Village menu, and a menu reshuffle would have taken it. */}
                 {healthModule && showsHref("/village-health") && (
                   <li>
-                    <Link href="/village-health" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/village-health" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Health</Trans>
                     </Link>
                   </li>
@@ -755,34 +758,34 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
               <ul className="space-y-0">
                 {storyShown("/team") && (
                   <li>
-                    <Link href="/team" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/team" className={FOOTER_LINK}>
                       {footerName("/team", "Our Team")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/master-plan") && (
                   <li>
-                    <Link href="/master-plan" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/master-plan" className={FOOTER_LINK}>
                       {footerName("/master-plan", "Master Plan")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/love-letter") && (
                   <li>
-                    <Link href="/love-letter" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/love-letter" className={FOOTER_LINK}>
                       {ownWord(storyName("/love-letter"), "Sign the Love Letter", i18n)}{/* i18n-ok: key, translated at draw time by ownWord (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {networkModule && showsHref("/network") && (
                   <li>
-                    <Link href="/network" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/network" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Network</Trans>
                     </Link>
                   </li>
                 )}
                 <li hidden={!showsHref("/gratitude")}>
-                  <Link href="/gratitude" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/gratitude" className={FOOTER_LINK}>
                     {tokenName}
                   </Link>
                 </li>
@@ -795,14 +798,14 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                 {/* What people's reports changed (spec 7d): the page of every live fix, for signed-in people. */}
                 {user ? (
                   <li>
-                    <Link href="/fixes" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/fixes" className={FOOTER_LINK}>
                       <Trans context="Layout, Link: the page of every fix that went live from people's reports">What reports changed</Trans>
                     </Link>
                   </li>
                 ) : null}
                 {toolsModule && showsHref("/tools") && (
                   <li>
-                    <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/tools" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Tools</Trans>
                     </Link>
                   </li>
@@ -813,7 +816,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                       href={eventsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="Layout, a">Events</Trans>
                     </a>
@@ -830,30 +833,30 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
               <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Govern</Trans></h2>
               <ul className="space-y-0">
                 <li>
-                  <Link href="/governance/how" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/governance/how" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">How we work together</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/circles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/circles" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Circles</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/roles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/roles" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Roles</Trans>
                   </Link>
                 </li>
                 {storyShown("/how-we-create") && (
                   <li>
-                    <Link href="/how-we-create" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/how-we-create" className={FOOTER_LINK}>
                       {footerName("/how-we-create", "How We Create")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/co-creators-guide") && (
                   <li>
-                    <Link href="/co-creators-guide" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/co-creators-guide" className={FOOTER_LINK}>
                       {footerName("/co-creators-guide", "Co-Creators Guide")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
@@ -864,12 +867,12 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                     optional module, so an ungated link would be a dead end on
                     a fresh fork. /exit-policy is core and always reachable. */}
                 <li hidden={newcomer /* the rules are for members (the lead, 24 Nov 2026); the page stays reachable */}>
-                  <Link href="/governance/how#game-mechanics" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/governance/how#game-mechanics" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Game Mechanics</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/rights#leaving-well" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/rights#leaving-well" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Leaving Well</Trans>
                   </Link>
                 </li>
@@ -887,7 +890,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                       href={siteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="Layout, a">Main Website</Trans>
                     </a>
@@ -902,7 +905,7 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                       href={UPSTREAM_SOURCE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="site footer">Village OS source</Trans>
                     </a>
@@ -914,14 +917,14 @@ export default function Layout({ children, headerScrollsOnPhone = false, atEntra
                       href={villageSource}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       {villageName ? <Trans context="site footer">{villageName}'s source</Trans> : <Trans context="site footer">Our source</Trans>}
                     </a>
                   </li>
                 )}
                 <li>
-                  <Link href="/profile" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/profile" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">My Village Profile</Trans>
                   </Link>
                 </li>
