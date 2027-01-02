@@ -408,10 +408,12 @@ async function standsAs(pool: Pool, charge: SeatChargeRow): Promise<SeatChargeRo
  * it, because the loser's job is to finish a winner that may have crashed
  * between the two. The UNIQUE index makes the second post a no-op.
  *
- * ONLY A FEE THAT ARRIVED GOES BACK. The charge row is written before the pay
- * leg, and escrow holds everybody's fees together, so the pay leg is looked up
- * first. One that lands after that look is given back by the call that posted
- * it, which asks whether its own charge still stands (`keepFee`).
+ * ONLY A FEE THAT ARRIVED, AND THAT NOBODY KEPT, GOES BACK. The charge row is
+ * written before the pay leg, and escrow holds everybody's fees together, so the
+ * pay leg and the keep leg are looked up first, in one question. A charge whose
+ * keep leg is in the ledger is settled. A pay leg that lands after that look is
+ * given back by the call that posted it, which asks whether its own charge still
+ * stands (`keepFee`).
  *
  * A charge that is held under this number after the claim was lost belongs to
  * another call, which took the number up once it was free. Its fee is for that
@@ -449,7 +451,9 @@ export async function refundPlace(
   );
   const won = Number((claim as any)?.affectedRows ?? 0) > 0;
   if (!won && (await standsAs(pool, existing)) !== "released") return { refunded: 0, tokenType: existing.tokenType, alreadySettled: true };
-  if (!(await ledgerEntryExists(pool, keysFor(existing).pay))) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won };
+  const { pay, keep } = keysFor(existing);
+  const posted = await ledgerKeysPresent(pool, [pay, keep]);
+  if (!posted.has(pay) || posted.has(keep)) return { refunded: 0, tokenType: existing.tokenType, alreadySettled: !won || posted.has(keep) };
 
   const r = await postTransfer(pool, {
     from: EVENT_ESCROW,
@@ -504,16 +508,18 @@ export async function releaseChargeWithoutPlace(conn: PoolConnection, charge: Se
 }
 
 /**
- * Give back the fee of a charge that says `released`, when its refund leg is not
- * in the ledger yet: the second half of giving a place up, and of a refund that
- * stopped between its two halves. Any other charge is left alone, and so is one
- * that is held, which can belong to a place in the line. Every exit asks this,
- * pressed once or again, and so does the next yes before its own fee.
+ * Give back the fee of a charge that says `released`, when neither its refund leg
+ * nor its keep leg is in the ledger: the second half of giving a place up, and of
+ * a refund that stopped between its two halves. Any other charge is left alone,
+ * and so is one that is held, which can belong to a place in the line. Every exit
+ * asks this, pressed once or again, and so does the next yes before its own fee.
  *
  * False when the ledger refused the refund, so the charge is still to be finished.
  */
 export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, reason: string): Promise<boolean> {
-  if (charge?.status !== "released" || (await ledgerEntryExists(pool, keysFor(charge).refund))) return true;
+  if (charge?.status !== "released") return true;
+  const { refund, keep } = keysFor(charge);
+  if ((await ledgerKeysPresent(pool, [refund, keep])).size) return true;
   return !(await refundPlace(pool, charge.eventId, charge.userId, charge.occurrenceKey, reason, charge)).refused;
 }
 
@@ -530,8 +536,9 @@ export async function finishRefund(pool: Pool, charge: SeatChargeRow | null, rea
  * here. Both callers discard it. Group by token before anybody prints it.
  *
  * `over` names the charges that are finished, by what the ledger holds: the
- * refund leg, or the keep leg. A removal drops those rows and no others. A
- * charge with no pay leg is not named, because its fee can still arrive.
+ * refund leg, or the keep leg. The keep legs are asked for together, and a charge
+ * that has one is refunded nothing. A removal drops the rows named and no others.
+ * A charge with no pay leg is not named, because its fee can still arrive.
  */
 export async function refundAllPlaces(
   pool: Pool,
@@ -547,15 +554,16 @@ export async function refundAllPlaces(
     params,
   );
   const charges = rows.map(toRow);
-  const keepKeys = charges.filter((row) => row.status === "kept").map((row) => keysFor(row).keep);
+  const keepKeys = charges.filter((row) => row.status !== "held").map((row) => keysFor(row).keep);
   const landed = await ledgerKeysPresent(pool, keepKeys);
   let refunded = 0;
   let people = 0;
   const over: Array<{ id: string; chargeSeq: number }> = [];
   for (const row of charges) {
-    const r = row.status === "kept" ? null : await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, reason);
+    const kept = landed.has(keysFor(row).keep);
+    const r = kept || row.status === "kept" ? null : await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, reason);
     if (r && r.refunded > 0) { refunded += r.refunded; people += 1; }
-    if (r ? r.back : landed.has(keysFor(row).keep)) over.push({ id: row.id, chargeSeq: row.chargeSeq });
+    if (kept || r?.back) over.push({ id: row.id, chargeSeq: row.chargeSeq });
   }
   return { refunded, people, over };
 }
@@ -565,9 +573,10 @@ const RELEASED_PAGE = 200;
 
 /**
  * Finish every refund that stopped between its two halves: the charge says
- * `released`, its pay leg is in the ledger and its refund leg is not. Whoever
- * ended the charge, and whether its gathering is still there, makes no
- * difference: a place given up, a line left, a gathering called off or removed.
+ * `released`, its pay leg is in the ledger, and neither its refund leg nor its
+ * keep leg is. Whoever ended the charge, and whether its gathering is still
+ * there, makes no difference: a place given up, a line left, a gathering called
+ * off or removed.
  *
  * THE BOUND IS A LIMIT. Released charges are read in pages of `RELEASED_PAGE`
  * by primary key, and each page asks the ledger once, for its keys, by the
@@ -585,9 +594,10 @@ async function finishReleased(pool: Pool): Promise<number> {
   let before: string | null = null;
   do {
     const page: SeatChargeRow[] = (await releasedChargesBefore(pool, before, RELEASED_PAGE)).map(toRow);
-    const posted = await ledgerKeysPresent(pool, page.flatMap((row) => [keysFor(row).pay, keysFor(row).refund]));
+    const posted = await ledgerKeysPresent(pool, page.flatMap((row) => Object.values(keysFor(row))));
     for (const row of page) {
-      if (!posted.has(keysFor(row).pay) || posted.has(keysFor(row).refund)) continue;
+      const { pay, refund, keep } = keysFor(row);
+      if (!posted.has(pay) || posted.has(refund) || posted.has(keep)) continue;
       try {
         // This very charge, by its own number: the same person can hold a later one by now.
         if ((await refundPlace(pool, row.eventId, row.userId, row.occurrenceKey, "The seat fee came back", row)).refused) waiting += 1;

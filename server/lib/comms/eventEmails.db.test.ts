@@ -231,6 +231,36 @@ describe.skipIf(!configured)("event emails", () => {
     expect(await messagesFor("event.promoted")).toHaveLength(1);
   });
 
+  it("a seat given back while the gathering is a draft goes to the first in line when it is published, with the same one email", async () => {
+    const evening = await gathering({ title: "Bean supper", capacity: 1 });
+    const [lou, max, ned] = [await member("Lou Leaves"), await member("Max Next"), await member("Ned Later")];
+    await rsvp(pool, evening, lou.id, "going");
+    for (const m of [max, ned]) {
+      expect((await joinWaitlist(pool, evening, m.id)).ok).toBe(true);
+      // The line is in the order its rows were made, a moment apart.
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await deliver();
+    await updateGathering(pool, evening, { status: "draft" });
+    await withdrawRsvp(pool, evening, lou.id);
+    await deliver();
+    const seated = async () => (await rows("SELECT user_id FROM event_rsvps WHERE event_id = ? AND status = 'going'", [evening])).map((r) => r.user_id);
+    expect(await seated()).toEqual([]);
+    await drain(office());
+    const before = sent.length;
+    await updateGathering(pool, evening, { status: "scheduled" });
+    await deliver();
+    await drain(office());
+    expect(await seated()).toEqual([max.id]);
+    expect(sent.slice(before).map((m) => m.to)).toEqual([max.email]);
+    expect(sentTo(max.email, /seat opened/)).toHaveLength(1);
+    // Published as it is, a second time: nobody is written to again.
+    await updateGathering(pool, evening, { status: "scheduled" });
+    await deliver();
+    await drain(office());
+    expect(sent.slice(before)).toHaveLength(1);
+  });
+
   it("a second yes after giving the seat back is a new round with its own confirmation", async () => {
     const evening = await gathering();
     const kim = await member("Kim Again");
@@ -386,6 +416,39 @@ describe.skipIf(!configured)("event emails", () => {
     expect(icsOf(mail[0])).toMatchObject({ method: "CANCEL", uid: `${doomed}-@village.example.test` });
     const states = await rows("SELECT state, stop_reason FROM comms_enrollments WHERE subject_ref = ?", [`event:${doomed}:`]);
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
+  });
+
+  it.each([
+    ["earlier, and its evening is over", "Oat supper", 3, -1, 0],
+    ["later, and its evening is ahead", "Rye supper", -1, 3, 2],
+  ])("a time vote moved it %s: the vote writes nobody from here, and the letter of a removal goes by the new time", async (_how, title, from, to, notices) => {
+    const voted = await gathering({ title, startsAt: inDays(from), endsAt: inDays(from, 2) });
+    const [ada, bo] = [await member("Ada Active"), await member("Bo Finished")];
+    for (const m of [ada, bo]) expect((await rsvp(pool, voted, m.id, "going")).ok).toBe(true);
+    // One of them is going to another gathering too.
+    const other = await gathering({ title: "Barley supper" });
+    expect((await rsvp(pool, other, ada.id, "going")).ok).toBe(true);
+    await deliver();
+    const journeys = (of = voted) => rows("SELECT id, facts FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ? ORDER BY id", [`event:${of}:`]);
+    const beside = await journeys(other);
+    expect(beside).toHaveLength(1);
+    await pool.query("UPDATE comms_enrollments SET state = 'finished', next_check_at = NULL WHERE id = ?", [(await journeys())[0].id]); // module-review-ok: every step has gone for one of the two, in the scratch schema this suite provisioned
+    await drain(office());
+    const before = sent.length;
+    await updateGathering(pool, voted, { startsAt: inDays(to), endsAt: inDays(to, 2) }, { cause: "time_vote" });
+    expect((await deliver()).at(-1)).toMatchObject({ changed: 0, cancelledEvenings: 0 });
+    await drain(office());
+    expect(sent.slice(before)).toEqual([]);
+    const [now] = await rows("SELECT starts_at, ends_at FROM events WHERE id = ?", [voted]);
+    for (const j of await journeys()) {
+      const { told } = typeof j.facts === "string" ? JSON.parse(j.facts) : j.facts;
+      expect(told).toMatchObject({ title, startsAt: new Date(now.starts_at).toISOString(), endsAt: new Date(now.ends_at).toISOString(), where: "The common house" });
+    }
+    expect(await journeys(other)).toEqual(beside);
+    await deleteGathering(pool, voted);
+    expect((await deliver()).at(-1)).toMatchObject({ notices });
+    await drain(office());
+    expect([ada, bo].map((m) => sentTo(m.email, new RegExp(`Cancelled: ${title}`)).length)).toEqual(notices ? [1, 1] : [0, 0]);
   });
 
   it("writes to somebody whose journey is finished, and leaves out somebody who took the yes back after it was", async () => {

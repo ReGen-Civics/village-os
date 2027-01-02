@@ -44,8 +44,8 @@ import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, leaveWaitlistInTurn, r
 import { cantMakeItAction } from "./comms/cantMakeIt";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
-import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
-import { deleteGathering, rsvp, rsvpInTurn, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
+import { chargeForPlace, finishRefund, refundAllPlaces, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { deleteGathering, rsvp, rsvpInTurn, updateGathering, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 import { confirmRsvpDraft } from "./rsvpDraftPrice";
 
@@ -116,6 +116,14 @@ class Village {
     // Removing the gathering: closed, its charges read, and then its rows, table by table.
     const closed = sql.match(/^UPDATE events SET status = '(\w+)' WHERE id = \?$/);
     if (closed) { this.event.status = closed[1]; return [{}]; }
+    // A save from the editor: each column it names, in order. The count of answers on its card is nobody's question here.
+    const saved = sql.match(/^UPDATE events SET (.+) WHERE id = \?$/);
+    if (saved) { saved[1].split(", ").forEach((column, i) => { this.event[column.replace(" = ?", "")] = p[i]; }); return [{}]; }
+    if (/^SELECT event_id, occurrence_key,\s+SUM\(/.test(sql)) return [[]];
+    if (sql.startsWith("SELECT DISTINCT occurrence_key FROM event_waitlist")) {
+      const live = this.queue.filter((r) => !r.promoted_at && !r.left_at).map((r) => r.occurrence_key);
+      return [Array.from(new Set(live)).map((occurrence_key) => ({ occurrence_key }))];
+    }
     if (sql === CHARGES) return [this.charges.map((r) => ({ ...r }))];
     if (sql.startsWith("UPDATE member_drafts SET status = ?")) {
       if (this.drafts[p[2]] !== "proposed") return [{ affectedRows: 0 }];
@@ -419,7 +427,7 @@ describe("a refused fee leaves the answer as it was", () => {
 
   it.each([
     ["the charge row", "INSERT INTO event_seat_charges", "ana", { ok: true, charged: 12 }],
-    ["handing the seat back", "SELECT id, starts_at, ends_at, recurrence FROM events", "cai", { ok: false, reason: "unpaid" }],
+    ["handing the seat back", "SELECT id, starts_at, ends_at, recurrence, status FROM events", "cai", { ok: false, reason: "unpaid" }],
   ])("a lost race over %s is run again", async (_what, statement, who, outcome) => {
     let lost = 0;
     v.after = (sql) => { if (sql.startsWith(statement) && !lost++) throw Object.assign(new Error("Deadlock found"), { code: "ER_LOCK_DEADLOCK" }); };
@@ -438,7 +446,7 @@ describe("a refused fee leaves the answer as it was", () => {
     v = new Village();
     v.answer("ana", "maybe");
     v.after = (sql) => {
-      if (!sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
+      if (!sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) return;
       v.charges.push({ id: "sc-2", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
     };
     expect(await going(shown(5))).toMatchObject({ ok: false, reason: "price_changed" });
@@ -467,6 +475,129 @@ describe("somebody seated by the queue is told once the connection is back in th
     try { await press(); } finally { setPromotionSink(null); }
     expect(heard).toEqual([[["ben"], 0]]);
     expect(v.out).toBe(0);
+  });
+});
+
+describe("a gathering that goes on the calendar serves its line", () => {
+  const DISTINCT = "SELECT DISTINCT occurrence_key FROM event_waitlist";
+  const save = (patch: Parameters<typeof updateGathering>[2]) => updateGathering(v.pool, "ev", patch);
+  const live = () => v.queue.filter((r) => !r.promoted_at && !r.left_at).map((r) => r.user_id);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T12:00:00Z") });
+    Object.assign(v.event, { capacity: 1, seat_price: 0, seat_token: null, starts_at: new Date("2027-01-08T19:00:00Z"), ends_at: new Date("2027-01-08T21:00:00Z") });
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([
+    ["draft", "scheduled", ["waitlist_promoted ben", "gathering_published"]],
+    ["cancelled", "scheduled", ["waitlist_promoted ben", "gathering_published"]],
+    ["draft", "postponed", ["waitlist_promoted ben"]],
+    ["cancelled", "postponed", ["waitlist_promoted ben"]],
+  ] as const)("from %s to %s the first in line has the free seat, and hears it once, as after a raised capacity", async (from, to, notices) => {
+    v.event.status = from;
+    v.line("ben");
+    v.line("cai");
+    const heard: unknown[] = [];
+    setPromotionSink(async (people) => void heard.push([people.map((p) => p.userId), v.out]));
+    try { await save({ status: to }); } finally { setPromotionSink(null); }
+    expect(v.event.status).toBe(to);
+    expect(v.rsvps.map((r) => [r.user_id, r.status])).toEqual([["ben", "going"]]);
+    expect(live()).toEqual(["cai"]);
+    expect(heard).toEqual([[["ben"], 0]]);
+    expect(told).toEqual(notices);
+    // Saved again as it is, nobody else is seated and nobody hears it again.
+    await save({ status: to });
+    expect([v.rsvps.length, told]).toEqual([1, notices]);
+  });
+
+  it("a seat given back while it was a draft goes to the first in line when it is published", async () => {
+    v.answer("ana", "going");
+    v.line("ben");
+    await save({ status: "draft" });
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect([v.rsvps, live()]).toEqual([[], ["ben"]]);
+    told = [];
+    await save({ status: "scheduled" });
+    expect(v.of("ben")?.status).toBe("going");
+    expect(told).toEqual(["waitlist_promoted ben", "gathering_published"]);
+  });
+
+  it("each evening of a series serves its own line, and a full one seats nobody", async () => {
+    Object.assign(v.event, { status: "draft", recurrence: JSON.stringify({ freq: "weekly", byWeekday: [5] }) });
+    v.answer("ana", "going", { occurrence_key: "2027-01-08" });
+    v.line("ben", { occurrence_key: "2027-01-08" });
+    v.line("cai", { occurrence_key: "2027-01-15" });
+    await save({ status: "scheduled" });
+    expect([v.of("ben", "2027-01-08"), v.of("cai", "2027-01-15")?.status]).toEqual([null, "going"]);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted cai"]);
+  });
+
+  it.each([
+    ["put on the calendar", { status: "draft" }, { status: "scheduled" }],
+    ["given more seats", { capacity: 0 }, { capacity: 1 }],
+  ] as const)("a series that is %s serves the evenings still ahead, each by the time it has now", async (_how, from, patch) => {
+    const at = (day: string) => ({ startsAt: `2027-01-${day}T19:00:00.000Z`, endsAt: `2027-01-${day}T21:00:00.000Z` });
+    const overrides = { "2027-01-04": at("06"), "2027-01-07": at("03"), "2027-01-11": { ...at("11"), cancelled: true } };
+    Object.assign(v.event, { starts_at: new Date("2027-01-01T19:00:00Z"), ends_at: new Date("2027-01-01T21:00:00Z"), recurrence: JSON.stringify({ freq: "weekly", byWeekday: [1, 2, 4, 5], overrides }), ...from });
+    for (const [who, day] of [["over", "01"], ["moved-on", "04"], ["today", "05"], ["moved-back", "07"], ["friday", "08"], ["off", "11"]]) v.line(who, { occurrence_key: `2027-01-${day}` });
+    await save(patch);
+    expect(v.rsvps.map((r) => [r.user_id, r.status])).toEqual([["moved-on", "going"], ["today", "going"], ["friday", "going"]]);
+    expect(live()).toEqual(["over", "moved-back", "off"]);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted moved-on", "waitlist_promoted today", "waitlist_promoted friday"]);
+  });
+
+  it.each([
+    ["scheduled, and its evening is over", "scheduled", "2027-01-05T11:00:00Z", []],
+    ["scheduled, and its evening goes on", "scheduled", "2027-01-05T13:00:00Z", ["ben"]],
+    ["postponed, and its row still has the old date", "postponed", "2027-01-05T11:00:00Z", ["ben"]],
+  ] as const)("one evening, %s: who is seated", async (_how, status, ends, seated) => {
+    Object.assign(v.event, { status: "draft", starts_at: new Date("2027-01-05T09:00:00Z"), ends_at: new Date(ends) });
+    v.line("ben");
+    await save({ status });
+    expect(v.rsvps.map((r) => r.user_id)).toEqual(seated);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(seated.map((who) => `waitlist_promoted ${who}`));
+  });
+
+  it("with a price, a draft gives back the line's fee too, and the place served when it is published carries none", async () => {
+    Object.assign(v.event, { seat_price: 12, seat_token: "credits" });
+    await going();
+    expect(await joinWaitlist(v.pool, "ev", "ben")).toMatchObject({ ok: true, charged: 12 });
+    await save({ status: "draft" });
+    await withdrawRsvp(v.pool, "ev", "ana");
+    const moved = purse.posts.length;
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], live()]).toEqual([100, 100, ["ben"]]);
+    await save({ status: "scheduled" });
+    expect([v.of("ben")?.status, purse.left["mem:ben"], purse.left["sys:event-escrow"], purse.posts.length]).toEqual(["going", 100, 0, moved]);
+  });
+
+  it("the line is served once when the same save names the capacity", async () => {
+    Object.assign(v.event, { status: "draft", capacity: 0 });
+    v.line("ben");
+    await save({ status: "scheduled", capacity: 1 });
+    expect(v.said.filter((s) => s.startsWith(DISTINCT))).toHaveLength(1);
+    expect(told).toEqual(["waitlist_promoted ben", "gathering_published"]);
+  });
+
+  it.each([["scheduled", "draft"], ["scheduled", "cancelled"], ["draft", "cancelled"], ["cancelled", "draft"], ["scheduled", "postponed"], ["postponed", "scheduled"]] as const)(
+    "from %s to %s nobody asks about the line",
+    async (from, to) => {
+      v.event.status = from;
+      v.line("ben");
+      await save({ status: to });
+      expect(v.said.filter((s) => s.startsWith(DISTINCT))).toEqual([]);
+      expect([v.rsvps, live()]).toEqual([[], ["ben"]]);
+      expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual([]);
+    },
+  );
+
+  it("a failure there leaves the save standing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    v.event.status = "draft";
+    v.line("ben");
+    v.after = (sql) => { if (sql.startsWith(DISTINCT)) throw new Error("the connection dropped"); };
+    expect(await save({ status: "scheduled" })).toMatchObject({ status: "scheduled" });
+    expect([live(), v.out, log.mock.calls.length]).toEqual([["ben"], 0, 1]);
+    log.mockRestore();
   });
 });
 
@@ -705,7 +836,7 @@ describe("joining the line from two processes, the first one's fee refused", () 
   const heldByAnother = (landed: "before the look" | "right after it" | "not yet") => {
     const fee = () => { purse.keys.add("seat:ev:-:ana:1:pay"); purse.left["mem:ana"] -= 12; purse.left[ESCROW] = 12; };
     v.after = (sql) => {
-      if (sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) {
+      if (sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) {
         v.charges.push({ id: "sc-other", event_id: "ev", user_id: "ana", occurrence_key: "", token_type: "credits", amount: 12, status: "held", charge_seq: 1 });
         if (landed === "before the look") fee();
       }
@@ -1166,7 +1297,7 @@ describe("a removal that stops part way", () => {
     stops();
     await expect(deleteGathering(v.pool, "ev")).rejects.toThrow("the connection dropped");
     expect([v.event.status, v.gone]).toEqual(["draft", false]);
-    expect(log.mock.calls.map(([line]) => line)).toEqual([expect.stringContaining("the removal of ev stopped part way")]);
+    expect(log.mock.calls.map(([line, id]) => [line, id])).toEqual([[expect.stringContaining("a removal stopped part way"), "ev"]]);
     expect(told.filter((t) => t === "gathering_cancelled")).toEqual([]);
     expect(await deleteGathering(v.pool, "ev")).toBe(true);
     expect(log).toHaveBeenCalledTimes(1);
@@ -1257,6 +1388,8 @@ describe("a refund that stopped part way is finished by the settlement", () => {
   const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
   const stopsAtTheRefund = () => { purse.back = () => { throw new Error("the connection dropped"); }; };
   const balances = () => [purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]];
+  /** How many keys each question to the ledger named, in order. */
+  const asked = () => v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).map((s) => s.split("?").length - 1);
 
   it("at a gathering that was removed: the charge was ended, and its fee goes back on the next run, once", async () => {
     await going();
@@ -1319,7 +1452,8 @@ describe("a refund that stopped part way is finished by the settlement", () => {
     expect(purse.left["mem:u1"]).toBe(12);
     expect(purse.posts).toHaveLength(1);
     expect(v.said.filter((s) => s.startsWith("SELECT * FROM event_seat_charges WHERE status = 'released'"))).toHaveLength(3);
-    expect(v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger"))).toHaveLength(3);
+    // One question for each page, for the three legs of each charge on it, and one for the refund that was due.
+    expect(asked()).toEqual([600, 600, 150, 2]);
     // Only the one that was due is marked again.
     expect(v.said.filter((s) => s.startsWith("UPDATE event_seat_charges"))).toHaveLength(1);
   });
@@ -1345,6 +1479,88 @@ describe("a refund that stopped part way is finished by the settlement", () => {
   });
 });
 
+describe("a charge whose keep leg is in the ledger is settled, and no refund is posted for it", () => {
+  const ESCROW = "sys:event-escrow";
+  const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
+  /** A charge that says released, with its fee and its keep leg in the ledger, beside another person's fee in escrow. */
+  const settled = async (): Promise<SeatChargeRow> => {
+    await going();
+    await going(undefined, "ben");
+    Object.assign(v.charges[0], { status: "released" });
+    purse.keys.add("seat:ev:-:ana:1:keep");
+    v.said = [];
+    return { id: v.charges[0].id, eventId: "ev", userId: "ana", occurrenceKey: "", tokenType: "credits", amount: 12, status: "released", chargeSeq: 1 };
+  };
+  const nothingMoved = () => {
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 88, 24]);
+    expect(purse.posts).toHaveLength(2);
+  };
+  const questions = () => v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).length;
+
+  it("the settlement leaves its row alone, with the page's one question", async () => {
+    await settled();
+    for (let run = 1; run <= 2; run++) {
+      expect(await settle()).toEqual({ settled: 0, amount: 0, returned: 0 });
+      expect(questions()).toBe(run);
+    }
+    expect(v.said.filter((s) => s.startsWith("UPDATE event_seat_charges"))).toEqual([]);
+    nothingMoved();
+  });
+
+  it("finishing it is done with one question", async () => {
+    const charge = await settled();
+    expect(await finishRefund(v.pool, charge, "You took your answer back")).toBe(true);
+    expect([questions(), v.said.length]).toEqual([1, 1]);
+    nothingMoved();
+  });
+
+  it.each([
+    ["by its stored row", () => undefined],
+    ["by the charge its caller holds, held", (c: SeatChargeRow) => ({ ...c, status: "held" as const })],
+    ["by the charge its caller holds, released", (c: SeatChargeRow) => c],
+  ])("a refund asked for %s posts nothing and says it is settled", async (_how, own) => {
+    const charge = await settled();
+    expect(await refundPlace(v.pool, "ev", "ana", "", "You changed your answer", own(charge))).toEqual({ refunded: 0, tokenType: "credits", alreadySettled: true });
+    nothingMoved();
+  });
+
+  it.each([
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana")],
+    ["answering maybe", () => rsvp(v.pool, "ev", "ana", "maybe")],
+    ["leaving the line", () => leaveWaitlist(v.pool, "ev", "ana")],
+    ["leaving the village", () => releasePlacesOf(v.pool, "ana", { now: new Date("2027-01-05T12:00:00Z"), timeZone: "UTC" })],
+  ] as const)("%s posts nothing", async (_how, press) => {
+    await settled();
+    await press();
+    nothingMoved();
+  });
+
+  it("the next yes takes the next number, with a fee of its own", async () => {
+    await settled();
+    v.rsvps = v.rsvps.filter((r) => r.user_id !== "ana");
+    expect(await going(shown(12))).toMatchObject({ ok: true, charged: 12 });
+    expect(v.charges[0]).toMatchObject({ user_id: "ana", status: "held", charge_seq: 2 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([76, 36]);
+    expect(purse.posts.filter((p) => p.to === "mem:ana")).toEqual([]);
+    // That fee has no keep leg, so it goes back with the place, once.
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect(v.charges[0]).toMatchObject({ user_id: "ana", status: "released", charge_seq: 2 });
+    for (let run = 0; run < 2; run++) {
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 24]);
+      await settle();
+    }
+    expect(purse.posts.filter((p) => p.to === "mem:ana")).toHaveLength(1);
+  });
+
+  it("calling the gathering off returns the other fees, and a removal drops the row with the finished ones", async () => {
+    const charge = await settled();
+    expect(await refundAllPlaces(v.pool, "ev", "The gathering was cancelled")).toMatchObject({ refunded: 12, people: 1, over: [{ id: charge.id, chargeSeq: 1 }, { chargeSeq: 1 }] });
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.charges).toEqual([]);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 100, 12]);
+  });
+});
+
 describe("a refund the ledger refuses keeps its charge row", () => {
   const ESCROW = "sys:event-escrow";
   const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
@@ -1363,7 +1579,8 @@ describe("a refund the ledger refuses keeps its charge row", () => {
     expect(await deleteGathering(v.pool, "ev")).toBe(true);
     // Jo's fee has no keep leg yet, and Cai's has no pay leg.
     expect(v.charges.map((c) => [c.user_id, c.status])).toEqual([["ana", "released"], ["jo", "kept"], ["cai", "released"]]);
-    expect(v.said.slice(from).filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")), "the kept ones are asked about together").toHaveLength(1);
+    // The three that are not held are asked about together, and then each refund asks for its own two.
+    expect(v.said.slice(from).filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).map((s) => s.split("?").length - 1)).toEqual([3, 2, 2, 2]);
     expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 100, 12]);
 
     // Refused again, and then not.
@@ -1659,7 +1876,7 @@ describe("a place in the queue", () => {
     v.event.seat_price = 20;
     let again = false;
     v.after = (sql) => {
-      if (again || !sql.startsWith("SELECT id, starts_at, ends_at, recurrence FROM events")) return;
+      if (again || !sql.startsWith("SELECT id, starts_at, ends_at, recurrence, status FROM events")) return;
       again = true;
       Object.assign(v.queue[0], { created_at: "joined again" });
     };

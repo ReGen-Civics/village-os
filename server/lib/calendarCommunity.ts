@@ -5,10 +5,11 @@
  * THE WAITLIST RULE, the one that keeps the cap true: promotion runs INSIDE
  * the transaction that freed the seat, after the `SELECT ... FOR UPDATE` on
  * the events row that `rsvp()` already takes. Every path that frees or adds a
- * seat (an answer moving off `going`, a withdrawn answer, a raised capacity)
- * holds that same row lock first, so a promoted person and a walk-up can
- * never both land the last seat. Reading a count and then inserting without
- * the lock is the check-then-act race this codebase has now met three times.
+ * seat (an answer moving off `going`, a withdrawn answer, a raised capacity, a
+ * gathering put on the calendar from a draft or from cancelled) holds that same
+ * row lock first, so a promoted person and a walk-up can never both land the
+ * last seat. Reading a count and then inserting without the lock is the
+ * check-then-act race this codebase has now met three times.
  *
  * Promotions NOTIFY through a sink the server sets at boot (`setPromotionSink`).
  * The sink fires after the owning transaction commits, never inside it: a
@@ -170,24 +171,42 @@ export async function promoteWaitlist(
 }
 
 /**
- * The capacity was raised (or removed) on the admin edit path, which runs no
+ * Whether an edit of a gathering seats the line of this evening: one still
+ * ahead does. An evening with a time of its own goes by that time, and one that
+ * is called off seats nobody. A one-off that is postponed has its new date to
+ * come, so it serves its line whatever date its row carries.
+ */
+function servesItsLine(gathering: NonNullable<Awaited<ReturnType<typeof lockGathering>>>, occurrenceKey: string, now: Date): boolean {
+  const recurrence = cleanRecurrence(gathering.recurrence);
+  if (!recurrence && gathering.status === "postponed") return true;
+  const own = recurrence?.overrides?.[occurrenceKey];
+  if (own?.cancelled) return false;
+  if (own?.startsAt) return new Date(own.endsAt ?? own.startsAt) > now;
+  return eveningAhead(gathering, occurrenceKey, now, villageTimezone());
+}
+
+/**
+ * The capacity was raised (or removed) on the admin edit path, or the gathering
+ * went on the calendar there, from a draft or from cancelled. That path runs no
  * transaction of its own. Take the same events-row lock every seat path
- * takes, seat whoever now fits on every evening with a queue, and hand back
- * who was seated. The caller notifies after this returns (the commit is in
- * here).
+ * takes, seat whoever now fits on every evening with a queue that is still
+ * ahead (`servesItsLine`), and hand back who was seated. The caller notifies
+ * after this returns (the commit is in here).
  */
 export async function promoteForCapacityChange(pool: Pool, eventId: string): Promise<PromotedEntry[]> {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    await conn.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
+    const gathering = await lockGathering(conn, eventId);
+    const now = new Date();
     const [occs] = await conn.query<RowDataPacket[]>(
       "SELECT DISTINCT occurrence_key FROM event_waitlist WHERE event_id = ? AND promoted_at IS NULL AND left_at IS NULL",
       [eventId],
     );
     const promoted: PromotedEntry[] = [];
     for (const o of occs) {
-      promoted.push(...(await promoteWaitlist(conn, eventId, String(o.occurrence_key ?? ""))));
+      const evening = String(o.occurrence_key ?? "");
+      if (gathering && servesItsLine(gathering, evening, now)) promoted.push(...(await promoteWaitlist(conn, eventId, evening)));
     }
     await conn.commit();
     return promoted;

@@ -344,8 +344,8 @@ export async function updateGathering(
    * Idempotent: a second save finishes a refund that stopped part way, and the
    * ledger key lets every other one be.
    */
-  if (patch.status !== undefined) {
-    const next = cleanStatus(patch.status, "draft");
+  const next = patch.status === undefined ? null : cleanStatus(patch.status, "draft");
+  if (next) {
     if (next === "cancelled" || next === "draft") {
       const reason = next === "cancelled" ? "The gathering was cancelled" : "The gathering was taken off the calendar";
       try {
@@ -359,11 +359,17 @@ export async function updateGathering(
   // owed. The promotion takes its own transaction and the same events-row
   // lock as every other seat path; a lowered capacity promotes nobody
   // because promoteWaitlist checks `going < capacity` before each seat.
-  if (patch.capacity !== undefined) {
+  //
+  // A gathering that goes on the calendar from a draft or from cancelled serves
+  // the queue the same way, once in one save: a draft and a cancelled gathering
+  // seat nobody, and a seat can be given back at a draft. Either way it is the
+  // evenings still ahead that are served.
+  const on = (s: EventStatus | null | undefined) => s === "scheduled" || s === "postponed";
+  if (patch.capacity !== undefined || (on(next) && !on(before?.status))) {
     try {
       await firePromotionSink(await promoteForCapacityChange(pool, id));
     } catch (e) {
-      console.error("[waitlist] capacity-change promotion failed (edit saved)", e);
+      console.error("[waitlist] promotion after an edit failed (edit saved)", e);
     }
   }
   const after = await getGathering(pool, id);
@@ -405,7 +411,7 @@ async function removeGatheringRows(pool: Pool, id: string, reason: string): Prom
     return await dropClosedGathering(pool, id, reason);
   } catch (e) {
     // By its id, so somebody reading the log can find the draft in the editor.
-    console.error(`[gatherings] the removal of ${id} stopped part way. It is a draft, and deleting it again finishes the removal`, e);
+    console.error("[gatherings] a removal stopped part way. The gathering is a draft, and deleting it again finishes the removal:", id, e);
     throw e;
   }
 }

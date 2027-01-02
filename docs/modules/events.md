@@ -147,7 +147,9 @@ The calendar grew its community features on top of the one-table core (0085):
 measured under the same `FOR UPDATE` lock on the events row that `rsvp()`
 takes, and promotion runs INSIDE whichever transaction frees a seat (an
 answer moving off `going`, a withdrawn answer in the now-transactional
-`withdrawRsvp`, a raised capacity in `updateGathering`). Oldest first, no
+`withdrawRsvp`, a raised capacity in `updateGathering`, or a gathering put on the
+calendar there from a draft or from cancelled). Those last two serve the evenings
+still ahead, and a postponed one-off whatever date it has. Oldest first, no
 priority for anyone, `promoted_at` stamped once, and the person is told
 through a notification sink that fires only after commit
 (`server/lib/calendarCommunity.ts`). Rejoining after leaving goes to the
@@ -215,7 +217,8 @@ cycle pool's guard enforces at close.
 charge, and it runs inside a transaction that cannot post to the ledger. So
 the fee is taken when somebody takes a place, promotion moves no money
 because the money is already held, and it comes back whole if the place
-never becomes a seat.
+never becomes a seat. After a draft or a calling-off the fees have gone back, and
+a place that stands through it carries none.
 
 **One person, one evening, one place, one fee.** Somebody can have a seat and a
 live place in the line for the same evening: they were waiting, room opened, and
@@ -316,7 +319,10 @@ not in the ledger. Everybody who said yes is written to from their journey
 (`enrollmentsOfRemoved`, `server/repos/eventComms.ts`), also when its last reminder
 has gone or reminders are off, and when the journeys' own run looks at it while the
 gathering is being removed or right after. Somebody who takes a yes back leaves the
-journey, a finished one included, and is not written to.
+journey, a finished one included, and is not written to. The letter names the
+time, the title and the place its journey was last told. When a time vote moves the gathering, the
+journeys take the new time, finished ones included, and no letter goes out for that
+(`refreshToldTime`, `server/lib/comms/eventEmails.ts`).
 
 **A removal that stops part way leaves a draft, and doing it again finishes it.**
 The server logs the gathering's id. Admin, Calendar reads its list again after a
@@ -326,10 +332,12 @@ gone from the list, it says Deleted. While a gathering is a draft its journeys s
 nothing and everybody stays on them (`waitsForDraft`,
 `server/lib/comms/journeys.ts`), looked at every fifteen minutes, so the letter that
 it is off still reaches them. They can give their seat back from a letter meanwhile.
-Once it is back on the calendar the next run plans everybody again
-(`onGatheringPublished`): a reminder goes while it is still in time, six hours after
-its moment for the day before and one hour for the two hours before, and is left out
-after that. A draft's journeys end when its evening is over and nothing on the plan
+Once it is back on the calendar, as scheduled or postponed, `updateGathering` serves
+the line on every evening still ahead, as it does after a raised capacity
+(`promoteForCapacityChange`), with the same notice. Put back as scheduled, the next
+run plans everybody again (`onGatheringPublished`): a reminder goes while it is
+still in time, six hours after its moment for the day before and one hour for the
+two hours before, and is left out after that. A draft's journeys end when its evening is over and nothing on the plan
 is ahead. The same holds for a gathering a host takes back to draft.
 
 **Somebody who leaves the village gets back the fee of every place they have not
@@ -352,9 +360,10 @@ job keeps a fee only when its own pay leg is in the ledger, and only while the
 charge has not gone back to its member. It also ends a charge still held at a
 gathering that has been removed, and returns the fee when it arrived. And it
 finishes every refund that stopped part way: a charge that says `released`, whose
-pay leg is in the ledger and whose refund leg is not. Those charges are read in
-pages of 200 by primary key, one pass over the table for each run, and each page
-asks the ledger once, by key. A refund that does not go through is counted in the
+pay leg is in the ledger and whose refund and keep legs are not. Those charges are
+read in pages of 200 by primary key, one pass over the table for each run, and each
+page asks the ledger once, by key. No exit refunds a charge whose keep leg is in
+the ledger (`refundPlace`). A refund that does not go through is counted in the
 job's result.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar

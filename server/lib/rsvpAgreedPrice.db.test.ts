@@ -791,15 +791,15 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
   });
 
   it("a refund the ledger refuses keeps its row through a removal, and the settlement returns it once the ledger takes it", async () => {
-    for (const who of ["m-refused", "m-back"]) await member(who);
+    for (const who of ["m-refused", "m-paid-back"]) await member(who);
     await gathering("ev-refused", 12);
-    for (const who of ["m-back", "m-refused"]) expect((await say("ev-refused", who, "going")).ok).toBe(true);
+    for (const who of ["m-paid-back", "m-refused"]) expect((await say("ev-refused", who, "going")).ok).toBe(true);
     // An amount that escrow cannot cover, so the ledger refuses this one refund outright.
     const fee = units(12);
     await q("UPDATE event_seat_charges SET amount = 2000000000 WHERE event_id = 'ev-refused' AND user_id = 'm-refused'");
     expect(await deleteGathering(pool, "ev-refused")).toBe(true);
-    expect(await seatChargeFor(pool, "ev-refused", "m-back", "")).toBeNull();
-    expect(await credits("m-back")).toBe(100);
+    expect(await seatChargeFor(pool, "ev-refused", "m-paid-back", "")).toBeNull();
+    expect(await credits("m-paid-back")).toBe(100);
     expect(await seatChargeFor(pool, "ev-refused", "m-refused", "")).toMatchObject({ status: "released" });
     await settle(1);
     expect(await credits("m-refused")).toBe(88);
@@ -830,6 +830,28 @@ describe.skipIf(!configured)("a finished evening keeps the fees that arrived", (
     await settle(3);
     expect(await credits(left[0].user_id)).toBe(100);
     expect((await credits("m-keep-1")) + (await credits("m-keep-2"))).toBe(188);
+  });
+
+  it("a charge whose keep leg is in the ledger gets no refund, whichever call asks, and a removal drops its row", async () => {
+    for (const who of ["m-settled", "m-beside"]) await member(who);
+    await past("ev-settled", 12, 3);
+    expect((await say("ev-settled", "m-settled", "going")).ok).toBe(true);
+    expect(await settle(3)).toMatchObject({ settled: 1 });
+    // Another person's fee is in escrow beside it, for an evening ahead.
+    await gathering("ev-beside", 12);
+    expect((await say("ev-beside", "m-beside", "going")).ok).toBe(true);
+    await q("UPDATE event_seat_charges SET status = 'released' WHERE event_id = 'ev-settled'");
+    for (let run = 0; run < 2; run++) {
+      const r = await settle(3);
+      expect([r.settled, r.returned, r.waiting]).toEqual([0, 0, undefined]);
+    }
+    await withdrawRsvp(pool, "ev-settled", "m-settled");
+    expect(await refundPlace(pool, "ev-settled", "m-settled", "", "You changed your answer")).toMatchObject({ refunded: 0, alreadySettled: true });
+    await releasePlacesOf(pool, "m-settled");
+    expect(await deleteGathering(pool, "ev-settled")).toBe(true);
+    expect(await refundsOf("ev-settled")).toBe(0);
+    expect([await credits("m-settled"), await credits("m-beside")]).toEqual([88, 88]);
+    expect(await seatChargeFor(pool, "ev-settled", "m-settled", "")).toBeNull();
   });
 
   it("a charge still held at a gathering that was removed is ended, and its fee goes back", async () => {

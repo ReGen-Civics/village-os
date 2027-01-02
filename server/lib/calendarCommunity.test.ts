@@ -201,6 +201,31 @@ describe.skipIf(!configured)("the waitlist, against a real schema", () => {
     expect(seen.map((p) => p.userId)).toEqual(["b", "c"]);
   });
 
+  it("a raised capacity and a return to the calendar serve the evenings still ahead, each once", async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const [over, ahead] = [day(-7), day(7)];
+    await pool.query( // module-review-ok: a fixture in the scratch schema this suite provisioned
+      "INSERT INTO events (id, title, starts_at, status, kind, layer, capacity, recurrence) VALUES ('ev-ahead','Circle', ?, 'scheduled','gathering','village',1,?)",
+      [new Date(Date.now() - 21 * 86_400_000), JSON.stringify({ freq: "weekly", byWeekday: [0, 1, 2, 3, 4, 5, 6] })],
+    );
+    for (const evening of [over, ahead]) {
+      expect((await rsvp(pool, "ev-ahead", "a", "going", undefined, evening)).ok).toBe(true);
+      for (const who of ["b", "c"]) expect((await joinWaitlist(pool, "ev-ahead", who, evening)).ok).toBe(true);
+    }
+    const seen: PromotedEntry[] = [];
+    setPromotionSink((p) => { seen.push(...p); });
+    const going = async () => [await goingCount("ev-ahead", over), await goingCount("ev-ahead", ahead)];
+    await updateGathering(pool, "ev-ahead", { capacity: 2 });
+    expect(await going()).toEqual([1, 2]);
+    await updateGathering(pool, "ev-ahead", { status: "draft" });
+    expect(await withdrawRsvp(pool, "ev-ahead", "a", ahead)).toBe(true);
+    expect(await going()).toEqual([1, 1]);
+    await updateGathering(pool, "ev-ahead", { status: "scheduled" });
+    expect(await going()).toEqual([1, 2]);
+    expect(seen.map((p) => p.occurrenceKey)).toEqual([ahead, ahead]);
+    expect(new Set(seen.map((p) => p.userId))).toEqual(new Set(["b", "c"]));
+  });
+
   it("a cancelled gathering promotes nobody even when a seat frees", async () => {
     await addEvent("ev-6", 1);
     expect((await rsvp(pool, "ev-6", "a", "going")).ok).toBe(true);

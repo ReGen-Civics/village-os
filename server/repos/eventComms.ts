@@ -289,6 +289,17 @@ export async function activeEnrollmentsOn(
   return rows.map(toEnrollment);
 }
 
+/** Everybody whose yes is on one gathering's journey, every evening of it: the journey goes on, or its last step has gone. */
+export async function yesEnrollmentsOn(pool: Pool, journeyKey: string, subjectRef: string): Promise<GatheringEnrollment[]> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: comms_enrollments, the active and finished ones on one gathering's subject
+    "SELECT id, journey_key, contact_id, subject_ref, state, facts FROM comms_enrollments " +
+      "WHERE village_id = ? AND state IN ('active', 'finished') AND journey_key = ? " +
+      "AND (subject_ref = ? OR subject_ref LIKE CONCAT(?, ':%') ESCAPE '\\\\') ORDER BY enrolled_at, id",
+    [VILLAGE, journeyKey, subjectRef, likeEscape(subjectRef)],
+  );
+  return rows.map(toEnrollment);
+}
+
 /**
  * The people a removed gathering's letter is for: everybody on its journey, everybody whose journey is finished because its last reminder
  * has gone or there was none to send, and everybody the journeys' own run stopped because it found the gathering gone

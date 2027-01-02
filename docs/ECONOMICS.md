@@ -3396,7 +3396,8 @@ refused fee gives the seat or the position back and leaves an earlier answer as 
 stands and the place with it. If not, that fee goes back by its own key and amount.
 Giving the last place up marks its charge `released` in the same transaction, so the
 next yes has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
-posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
+posted only for a charge whose `event_seat_fee` is in the ledger, and a charge whose
+`event_seat_kept` is there gets no refund (`refundPlace`). A refund that stopped
 between the row and the leg is finished by the next press of the same thing. The
 settlement does not ask whether there is a place, so it keeps the fee of a used place
 whose answer is gone.
@@ -3407,8 +3408,8 @@ gathering that is gone: a fee in the ledger goes back to its member.
 `server/lib/rsvpAgreedPrice.db.test.ts` holds these rules against the real ledger.
 
 **The settlement finishes a refund that stopped part way.** A charge that says
-`released`, whose `:pay` key is in the ledger and whose `:refund` key is not, gets
-its `event_seat_refund` from the same six-hour job, by the key it always had, also
+`released`, whose `:pay` key is in the ledger and whose `:refund` and `:keep` keys
+are not, gets its `event_seat_refund` from the same six-hour job, by the key it always had, also
 when its gathering has been removed (`finishReleased`, `server/lib/eventSeats.ts`).
 A removal drops a charge row once its `:refund` or its `:keep` key is in the
 ledger, so the job still finds every other one and tries a refused refund again.
