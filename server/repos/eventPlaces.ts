@@ -170,6 +170,21 @@ export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): 
   return Number(r?.affectedRows ?? 0) > 0;
 }
 
+/** Whether this very position was given up, asked by the call that took it once its fee is posted. */
+export async function leftQueuePlace(pool: Pool, place: QueuePlace): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT id FROM event_waitlist WHERE id = ? AND left_at IS NOT NULL", [place.id]);
+  return rows.length > 0;
+}
+
+/** One person's answer for one evening as it is now, with the key it was written under, or null when there is none. */
+export async function answerNow(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<{ status: string; answerKey: string } | null> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT status, idempotency_key FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ? LIMIT 1",
+    [eventId, userId, occurrenceKey],
+  );
+  return rows[0] ? { status: String(rows[0].status), answerKey: String(rows[0].idempotency_key) } : null;
+}
+
 /** A seat, or a live place in the queue, for one person's evening: two times the three keys `[eventId, userId, occurrenceKey]`. */
 const HOLDS =
   "(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +

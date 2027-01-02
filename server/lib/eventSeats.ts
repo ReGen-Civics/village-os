@@ -21,7 +21,10 @@
  *
  * Every exit refunds: withdrawing, answering something other than `going`,
  * leaving the queue, the gathering being cancelled, the gathering being
- * deleted. Each one is idempotent twice over, and both layers are load-bearing:
+ * deleted. A person has one place for an evening and one fee on it: the fee
+ * stays while they have a seat or a live place in the queue, and goes back once
+ * they have neither (`releaseChargeWithoutPlace`). Each exit is idempotent twice
+ * over, and both layers are load-bearing:
  *
  *   1. AN ATOMIC CLAIM on the charge row decides the terminal exactly once
  *      (`WHERE id = ? AND status = 'held'`). A second caller loses the claim
@@ -470,28 +473,24 @@ export async function refundPlace(
 }
 
 /**
- * End a place's charge in the transaction that gives the place up, so whoever
- * takes the place next is asked for a fee of their own. Returns the charge as it
- * stands, for `finishRefund` to give its fee back once that transaction is
- * closed.
+ * ONE PERSON, ONE EVENING, ONE PLACE, ONE FEE. Every press that can give a place
+ * up (an answer changed or taken back, a line left, a position given back) ends
+ * with this question, in its own transaction, once its own writes are done: does
+ * this person still have a seat, or a live place in the line? Then the charge is
+ * theirs as it is. With neither it ends here, so whoever takes a place next is
+ * asked for a fee of their own.
+ *
+ * Returns the charge as it stands, for `finishRefund` to give its fee back once
+ * that transaction is closed. A charge can also be held with no place behind it,
+ * from a yes whose place was taken back before its charge was written, and the
+ * next press ends that one too. A call whose fee is still on its way finds its
+ * charge ended, and returns that fee itself (`keepFee`,
+ * server/lib/calendarCommunity.ts).
  *
  * The caller read `charge` with `seatChargeFor`'s `lock`, right after the
  * gathering's row and before its first plain read: a charge is also written by
  * calls that hold no gathering lock, and a plain read would fix the view that
  * the lock is then checked against.
- */
-export async function releaseCharge(conn: PoolConnection, charge: SeatChargeRow | null): Promise<SeatChargeRow | null> {
-  if (charge?.status !== "held") return charge;
-  await conn.query("UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ?", [charge.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
-  return { ...charge, status: "released" };
-}
-
-/**
- * `releaseCharge` for somebody who gave up no place just now: a charge that is
- * still held ends when they have neither a seat nor a live place in the line. It
- * can be there from a yes whose place was taken back before its charge was
- * written. A call whose fee is still on its way finds its charge ended, and
- * returns that fee itself (`keepFee`, server/lib/calendarCommunity.ts).
  *
  * Asked only of a held charge, so a free gathering is asked nothing more. The
  * settlement never asks it: a used place whose answer is gone keeps its fee for
@@ -499,7 +498,8 @@ export async function releaseCharge(conn: PoolConnection, charge: SeatChargeRow 
  */
 export async function releaseChargeWithoutPlace(conn: PoolConnection, charge: SeatChargeRow | null): Promise<SeatChargeRow | null> {
   if (charge?.status !== "held" || (await holdsPlace(conn, charge.eventId, charge.userId, charge.occurrenceKey))) return charge;
-  return releaseCharge(conn, charge);
+  await conn.query("UPDATE event_seat_charges SET status = 'released', settled_at = NOW() WHERE id = ?", [charge.id]); // module-review-ok: event_seat_charges' one enumerable home (the ballots.ts pattern; no cache sits above it)
+  return { ...charge, status: "released" };
 }
 
 /**
@@ -623,8 +623,8 @@ function eveningOf(
 /**
  * Whether a place on a past evening was used, so its fee waits for the
  * settlement: the gathering is on the calendar, that evening was held, and this
- * person is not still standing in the line. `settleFinishedSeats` decides the
- * same way, evening by evening.
+ * person is not still standing in the line without a seat (`stillInLine`).
+ * `settleFinishedSeats` decides the same way, evening by evening.
  */
 export async function placeWasUsed(pool: Pool, place: { eventId: string; userId: string; occurrenceKey: string }, zone: string): Promise<boolean> {
   const gathering = await getCalendarRow(pool, place.eventId);
@@ -665,7 +665,9 @@ export async function placeWasUsed(pool: Pool, place: { eventId: string; userId:
  * Somebody still standing in the line when the evening ends was charged for a
  * place and never seated, so their fee takes the refund path (`refundPlace`:
  * the same atomic claim and the same keyed leg every other refund uses) and is
- * never kept. A fee already settled is not read here at all.
+ * never kept. Somebody with a seat used it, whether or not their place in the
+ * line is still open beside it, so their one fee is kept. A fee already settled
+ * is not read here at all.
  *
  * UNITS: each leg posts `row.amount` unconverted, for the same reason the
  * refund does. The returned `amount` is therefore a sum of MINOR units across

@@ -23,13 +23,13 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseCharge, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
 import { retryLostRace } from "../db/concurrency";
 import { answerTurn } from "./inTurn";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, leftQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
 import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
@@ -80,12 +80,16 @@ export async function firePromotionSink(promoted: PromotedEntry[]): Promise<void
 
 // ── Promotion ────────────────────────────────────────────────────────────────
 
+/** The key of an answer the queue writes, which tells it from one the person gave. */
+export const queueAnswerKey = (eventId: string, userId: string, occurrenceKey: string): string =>
+  `waitlist:${eventId}:${userId}${occurrenceKey ? `:${occurrenceKey}` : ""}`;
+
 /**
  * Seat everyone the freed capacity allows, oldest first, one at a time.
  *
  * MUST be called inside a transaction that already holds `FOR UPDATE` on the
  * events row: that lock is the whole concurrency story. Writes the `going`
- * answer with idempotency key `waitlist:<eventId>:<userId>:<occ>`, stamps
+ * answer with idempotency key `waitlist:<eventId>:<userId>:<occ>` (`queueAnswerKey`), stamps
  * `promoted_at` once, and returns who was seated so the caller can notify
  * after commit.
  *
@@ -141,7 +145,7 @@ export async function promoteWaitlist(
     if (!next) break;
     const userId = String(next.user_id);
 
-    const key = `waitlist:${eventId}:${userId}${occurrenceKey ? `:${occurrenceKey}` : ""}`;
+    const key = queueAnswerKey(eventId, userId, occurrenceKey);
     const [[prior]] = await conn.query<any[]>(
       "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
       [eventId, userId, occurrenceKey],
@@ -389,6 +393,8 @@ export async function joinWaitlist(
   // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
   const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
   if (fee === "gone") return { ok: false, reason: "not_open" };
+  // The position was given up meanwhile, and the fee stays with the seat they have.
+  if (fee === "kept" && charge.row && (await leftQueuePlace(pool, place))) return { ok: false, reason: "already_going" };
   if (fee === "elsewhere") {
     // Joined again meanwhile, at the back, or seated: the answer is where they stand now.
     const position = await waitlistPlaceOf(pool, eventId, userId, occ);
@@ -417,11 +423,12 @@ export function joinWaitlistInTurn(...args: Parameters<typeof joinWaitlist>): Pr
  * Step out of the queue. Frees no seat, so it promotes nobody.
  *
  * 0092: it does return the fee. Standing down from a queue you paid to stand
- * in is the "money for a seat nobody got" case in its purest form. The place
- * and its charge end in one transaction, and `finishRefund` posts under the
- * charge's own ledger key, so pressing it twice refunds once and the second
- * press finishes a refund that stopped part way. It also ends a charge that is
- * held for somebody with no place at all (`releaseChargeWithoutPlace`).
+ * in is the "money for a seat nobody got" case in its purest form. Somebody who
+ * has a seat for the same evening keeps the seat, and the fee stays with it: one
+ * place, one fee (`releaseChargeWithoutPlace`). The place and its charge end in
+ * one transaction, and `finishRefund` posts under the charge's own ledger key,
+ * so pressing it twice refunds once and the second press finishes a refund that
+ * stopped part way.
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
   let left = false;
@@ -432,7 +439,7 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
     await lockGathering(conn, eventId);
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
     left = await leaveQueue(conn, eventId, userId, occurrenceKey);
-    charge = left ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
+    charge = await releaseChargeWithoutPlace(conn, charge);
     await conn.commit();
   } catch (err) {
     await conn.rollback();

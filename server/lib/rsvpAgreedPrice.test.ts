@@ -181,6 +181,8 @@ class Village {
     }
     if (/^SELECT .* FROM event_waitlist WHERE event_id = \? AND user_id = \? AND occurrence_key = \?$/.test(sql)) return [place(this.queue, 0, 1, 2)];
     if (sql.startsWith("INSERT INTO event_waitlist")) { this.line(p[2], { id: p[0], occurrence_key: p[3] }); return [{}]; }
+    // Whether one position was given up.
+    if (sql === "SELECT id FROM event_waitlist WHERE id = ? AND left_at IS NOT NULL") return [this.queue.filter((r) => r.id === p[0] && r.left_at).map((r) => ({ ...r }))];
     if (sql.startsWith("UPDATE event_waitlist SET left_at = NOW() WHERE id = ?")) {
       const at = this.queue.find((r) => r.id === p[0] && (!sql.includes("created_at = ?") || r.created_at === p[1]) && !r.promoted_at && !r.left_at);
       if (at) at.left_at = "now";
@@ -867,6 +869,234 @@ describe("a charge that is held with no place behind it ends when the person pre
     v.rsvps = [];
     expect(await settleFinishedSeats(v.pool, { now: new Date("2027-01-12T12:00:00Z"), timezone: "UTC" })).toMatchObject({ settled: 1, amount: 12 });
     expect(v.said.filter((s) => s.startsWith(HELD))).toEqual([]);
+  });
+});
+
+describe("one person, one evening, one place, one fee", () => {
+  const ESCROW = "sys:event-escrow";
+  const HELD = "SELECT 1 AS held FROM DUAL";
+  const live = (user = "ana") => v.queue.some((r) => r.user_id === user && !r.promoted_at && !r.left_at);
+  /** What ana has: her seat, her place in the line, how her charge stands, and her balance. */
+  const ana = () => [v.of("ana")?.status === "going", live(), v.charges.find((c) => c.user_id === "ana")?.status, purse.left["mem:ana"]];
+  /** Ben has the one seat and ana waits. The room opens, and her yes comes before the line is served: a seat, her place in the line, one fee. */
+  const both = async () => {
+    v.event.capacity = 1;
+    await going(shown(12), "ben");
+    expect(await joinWaitlist(v.pool, "ev", "ana", undefined, shown(12))).toMatchObject({ ok: true, charged: 12 });
+    v.event.capacity = 2;
+    expect(await going(shown(12))).toMatchObject({ ok: true, charged: 0 });
+    expect(ana()).toEqual([true, true, "held", 88]);
+    told = [];
+  };
+  const leave = () => leaveWaitlist(v.pool, "ev", "ana");
+  const exits = [
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana"), "withdrawn"],
+    ["answering declined", () => rsvp(v.pool, "ev", "ana", "declined"), "declined"],
+    ["answering maybe", () => rsvp(v.pool, "ev", "ana", "maybe"), "maybe"],
+  ] as const;
+  /** Every fee that left escrow, by who got it. */
+  const backTo = () => purse.posts.filter((p) => p.from === ESCROW).map((p) => p.to);
+
+  it.each(exits)("leaving the line keeps the seat and its fee, and %s then returns it, once", async (_how, press) => {
+    await both();
+    expect(await leave()).toBe(true);
+    expect(ana()).toEqual([true, false, "held", 88]);
+    expect(await leave()).toBe(false);
+    expect([ana(), backTo()]).toEqual([[true, false, "held", 88], []]);
+    for (let again = 0; again < 2; again++) {
+      await press();
+      expect(ana()).toEqual([false, false, "released", 100]);
+    }
+    expect([backTo(), purse.left[ESCROW]]).toEqual([["mem:ana"], 12]);
+  });
+
+  it.each(exits)("%s while the line seats the same person again: the seat is theirs, the fee stays, and the next press returns it", async (_how, press, status) => {
+    await both();
+    await press();
+    expect(ana()).toEqual([true, false, "held", 88]);
+    expect(told).toEqual(["waitlist_promoted ana", `rsvp_changed ana ${status}`]);
+    await press();
+    expect(ana()).toEqual([false, false, "released", 100]);
+    expect(backTo()).toEqual(["mem:ana"]);
+  });
+
+  it.each(exits)("%s with somebody ahead in the line: they get the seat, the place in the line keeps its fee, and leaving it returns it", async (_how, press, status) => {
+    await both();
+    purse.left["mem:cai"] = 20;
+    v.queue.unshift({ id: "wl-cai", event_id: "ev", user_id: "cai", occurrence_key: "", created_at: "joined 0", promoted_at: null, left_at: null });
+    await press();
+    expect(ana()).toEqual([false, true, "held", 88]);
+    expect(told).toEqual(["waitlist_promoted cai", `rsvp_changed ana ${status}`]);
+    expect(await leave()).toBe(true);
+    expect([ana(), backTo()]).toEqual([[false, false, "released", 100], ["mem:ana"]]);
+  });
+
+  it("the same when the room is full again: nobody is seated, and the fee stays with the place in the line until it becomes a seat", async () => {
+    await both();
+    v.event.capacity = 1;
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect([ana(), told]).toEqual([[false, true, "held", 88], ["rsvp_changed ana withdrawn"]]);
+    await withdrawRsvp(v.pool, "ev", "ben");
+    expect(ana()).toEqual([true, false, "held", 88]);
+    expect([backTo(), purse.posts.filter((p) => p.from === "mem:ana").length]).toEqual([["mem:ben"], 1]);
+  });
+
+  it("the letter's \"can't make it\" follows the same rule", async () => {
+    await both();
+    v.event.starts_at = new Date(Date.now() + 7 * 86_400_000);
+    const letter = () => cantMakeItAction({ getPool: () => v.pool, eventsOn: () => true, timezone: () => "UTC" }).act({ e: "ev", p: "ana", o: "" } as any, { choice: "cant" } as any, {} as any);
+    await letter();
+    expect(ana()).toEqual([true, false, "held", 88]);
+    await letter();
+    expect(ana()).toEqual([false, false, "released", 100]);
+  });
+
+  it("somebody else's seat serves the line past a person who has one: no second seat, no notice, and their fee stays", async () => {
+    await both();
+    v.line("dan");
+    await withdrawRsvp(v.pool, "ev", "ben");
+    expect(v.rsvps.filter((r) => r.status === "going").map((r) => r.user_id).sort()).toEqual(["ana", "dan"]);
+    expect(told.filter((t) => t.startsWith("waitlist_promoted"))).toEqual(["waitlist_promoted dan"]);
+    expect([ana(), await leave()]).toEqual([[true, false, "held", 88], false]);
+    expect(ana()).toEqual([true, false, "held", 88]);
+  });
+
+  it("the question is asked once, in the same transaction, after the seat was given up", async () => {
+    await both();
+    const from = v.said.length;
+    await withdrawRsvp(v.pool, "ev", "ana");
+    const inside = v.said.slice(from, v.said.indexOf("COMMIT", from));
+    const at = (what: string) => inside.findIndex((s) => s.startsWith(what));
+    expect(at("DELETE FROM event_rsvps")).toBeGreaterThan(0);
+    expect(at(HELD)).toBeGreaterThan(at("DELETE FROM event_rsvps"));
+    expect(v.said.slice(from).filter((s) => s.startsWith(HELD))).toHaveLength(1);
+  });
+
+  it("each evening of a series has a place and a fee of its own", async () => {
+    v.event.recurrence = JSON.stringify({ freq: "weekly", byWeekday: [5] });
+    const [first, second] = ["2027-01-08", "2027-01-15"];
+    v.event.capacity = 0;
+    for (const occ of [first, second]) await joinWaitlist(v.pool, "ev", "ana", occ, shown(12));
+    v.event.capacity = 1;
+    await going(shown(12), "ana", first);
+    expect(purse.left["mem:ana"]).toBe(76);
+    await leaveWaitlist(v.pool, "ev", "ana", first);
+    expect(purse.left["mem:ana"]).toBe(76);
+    await leaveWaitlist(v.pool, "ev", "ana", second);
+    expect(purse.left["mem:ana"]).toBe(88);
+    expect(v.charges.map((c) => [c.occurrence_key, c.status])).toEqual([[first, "held"], [second, "released"]]);
+  });
+
+  const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-12T12:00:00Z"), timezone: "UTC" });
+
+  it("a used seat's fee is kept, once, with a place in the line still open beside it, and leaving that line changes nothing", async () => {
+    await both();
+    expect(await settle()).toEqual({ settled: 2, amount: 24, returned: 0 });
+    expect(ana()).toEqual([true, true, "kept", 88]);
+    expect(await leave()).toBe(true);
+    await settle();
+    expect([ana(), backTo()]).toEqual([[true, false, "kept", 88], ["sys:treasury", "sys:treasury"]]);
+  });
+
+  it("a seat given up for the place in the line that is left: the evening ends without a seat, and the settlement returns the fee", async () => {
+    await both();
+    v.event.capacity = 1;
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect(await settle()).toEqual({ settled: 1, amount: 12, returned: 1 });
+    expect(ana()).toEqual([false, true, "released", 100]);
+  });
+
+  it("leaving the village gives both up: one fee back while the evening is ahead, and a used seat's fee waits for the settlement", async () => {
+    await both();
+    v.event.starts_at = new Date("2027-01-08T19:00:00Z");
+    expect(await releasePlacesOf(v.pool, "ana", { now: new Date("2027-01-05T12:00:00Z"), timeZone: "UTC" })).toMatchObject({ refunded: 1 });
+    expect([ana(), backTo()]).toEqual([[false, false, "released", 100], ["mem:ana"]]);
+
+    v = new Village();
+    purse.left = { "mem:ana": 100, "mem:ben": 100 };
+    purse.posts = [];
+    purse.keys.clear();
+    await both();
+    v.event.starts_at = new Date("2027-01-08T19:00:00Z");
+    expect(await releasePlacesOf(v.pool, "ana", { now: new Date("2027-01-09T08:00:00Z"), timeZone: "UTC" })).toMatchObject({ refunded: 0 });
+    expect(ana()).toEqual([false, false, "held", 88]);
+    expect(await settle()).toMatchObject({ settled: 2, returned: 0 });
+    expect(backTo()).toEqual(["sys:treasury", "sys:treasury"]);
+  });
+
+  describe("while the fee is on its way, from a second process", () => {
+    /** She joined the line while it was free; the gathering has a price now, and a room that opened. */
+    beforeEach(() => { v.event.capacity = 1; v.line("ana"); });
+
+    it("a seat given up that the line gives back to her: one fee, and the line alone tells her", async () => {
+      purse.before = () => withdrawRsvp(v.pool, "ev", "ana");
+      expect(await going(shown(12))).toEqual({ ok: true, status: "going", goingCount: 1, duplicate: true, charged: 12, tokenType: "credits" });
+      expect(ana()).toEqual([true, false, "held", 88]);
+      expect(told).toEqual(["waitlist_promoted ana", "rsvp_changed ana withdrawn"]);
+      await withdrawRsvp(v.pool, "ev", "ana");
+      expect([ana(), purse.left[ESCROW]]).toEqual([[false, false, "released", 100], 0]);
+    });
+
+    it("a seat that goes to somebody ahead of her: she hears that it is full, and the fee stays with her place in the line", async () => {
+      purse.before = async () => {
+        v.queue.unshift({ id: "wl-dan", event_id: "ev", user_id: "dan", occurrence_key: "", created_at: "joined 0", promoted_at: null, left_at: null });
+        await withdrawRsvp(v.pool, "ev", "ana");
+      };
+      expect(await going(shown(12))).toEqual({ ok: false, reason: "full" });
+      expect(ana()).toEqual([false, true, "held", 88]);
+      expect(told).toEqual(["waitlist_promoted dan", "rsvp_changed ana withdrawn"]);
+      await leave();
+      expect([ana(), purse.left[ESCROW]]).toEqual([[false, false, "released", 100], 0]);
+    });
+
+    it("a place in the line given up for a seat: she hears that she has a seat, and the fee stays with it", async () => {
+      Object.assign(v, { queue: [] });
+      v.event.capacity = 0;
+      purse.before = async () => { v.event.capacity = 1; await going(shown(12)); await leave(); };
+      expect(await joinWaitlist(v.pool, "ev", "ana", undefined, shown(12))).toEqual({ ok: false, reason: "already_going" });
+      expect(ana()).toEqual([true, false, "held", 88]);
+      expect(told).toEqual(["rsvp_changed ana going"]);
+    });
+  });
+
+  it("who hears what goes by the seats and the line, press by press", async () => {
+    const inApp: string[] = [];
+    setPromotionSink((people) => void inApp.push(...people.map((p) => p.userId)));
+    const heard = async (...steps: Array<() => unknown>) => {
+      v = new Village();
+      purse.left = { "mem:ana": 100, "mem:ben": 100 };
+      purse.keys.clear();
+      inApp.length = 0;
+      await both();
+      for (const step of steps) await step();
+      return [told, [...inApp]];
+    };
+    const back = () => withdrawRsvp(v.pool, "ev", "ana");
+    const dan = () => v.queue.unshift({ id: "wl-dan", event_id: "ev", user_id: "dan", occurrence_key: "", created_at: "joined 0", promoted_at: null, left_at: null });
+    try {
+      expect(await heard(leave, back)).toEqual([["rsvp_changed ana withdrawn"], []]);
+      expect(await heard(back, back)).toEqual([["waitlist_promoted ana", "rsvp_changed ana withdrawn", "rsvp_changed ana withdrawn"], ["ana"]]);
+      expect(await heard(dan, back, leave)).toEqual([["waitlist_promoted dan", "rsvp_changed ana withdrawn"], ["dan"]]);
+      expect(await heard(() => rsvp(v.pool, "ev", "ana", "maybe"), leave)).toEqual([["waitlist_promoted ana", "rsvp_changed ana maybe"], ["ana"]]);
+      expect(await heard(dan, () => withdrawRsvp(v.pool, "ev", "ben"), back)).toEqual([["waitlist_promoted dan", "rsvp_changed ben withdrawn", "waitlist_promoted ana", "rsvp_changed ana withdrawn"], ["dan", "ana"]]);
+    } finally { setPromotionSink(null); }
+  });
+
+  it("a free gathering takes the statements it always took, counted press by press", async () => {
+    Object.assign(v.event, { seat_price: 0, seat_token: null, capacity: 1 });
+    await going(NONE, "ben");
+    const count = async (press: () => Promise<unknown>) => { const before = v.said.length; await press(); return v.said.length - before; };
+    const counts: Record<string, number> = {};
+    counts.join = await count(() => joinWaitlist(v.pool, "ev", "ana", undefined, NONE));
+    v.event.capacity = 2;
+    counts.yes = await count(() => going(NONE));
+    counts.seatedAgain = await count(() => withdrawRsvp(v.pool, "ev", "ana"));
+    expect([v.of("ana")?.status, live()]).toEqual(["going", false]);
+    counts.leave = await count(leave);
+    counts.maybe = await count(() => rsvp(v.pool, "ev", "ana", "maybe"));
+    counts.back = await count(() => withdrawRsvp(v.pool, "ev", "ana"));
+    expect(counts).toEqual({ join: 10, yes: 7, seatedAgain: 13, leave: 5, maybe: 10, back: 6 });
+    expect([v.charges, purse.posts]).toEqual([[], []]);
   });
 });
 

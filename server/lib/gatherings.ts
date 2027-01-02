@@ -45,15 +45,14 @@ import {
   listCalendarItems,
   type CalendarViewer,
 } from "./calendar";
-import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, type PromotedEntry } from "./calendarCommunity";
+import { firePromotionSink, keepFee, promoteForCapacityChange, promoteWaitlist, queueAnswerKey, type PromotedEntry } from "./calendarCommunity";
 import { retryLostRace } from "../db/concurrency";
 import { answerTurn } from "./inTurn";
-import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseCharge, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, heldSeatValue, refundAllPlaces, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 // Village Comms: the one door to the email system. Every call fires after the
 // change it reports is written, and never throws (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
-import { closeGathering, dropAnswer, dropChargesOver, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
-import { rsvpStatusOf } from "../repos/eventGuests";
+import { answerNow, closeGathering, dropAnswer, dropChargesOver, lockGathering, revertSeat, type EarlierAnswer } from "../repos/eventPlaces";
 import { forgetWindowMail, meetMeWindowIdsOf } from "../repos/meetMeWindows";
 import { gatheringTriggers } from "../../shared/comms/contracts";
 
@@ -615,7 +614,8 @@ export async function rsvp(
     // so the freed seat cannot also be handed to a walk-up.
     const freedSeat = prior?.status === "going" && wanted !== "going";
     const promoted = freedSeat ? await promoteWaitlist(conn, eventId, occ) : [];
-    charge = freedSeat ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
+    // The line can have seated this same person again, or they can still be waiting in it: their fee then stays with that place.
+    charge = await releaseChargeWithoutPlace(conn, charge);
 
     const nextGoing = going + (takingSeat ? 1 : 0) - (freedSeat ? 1 : 0) + promoted.length;
     await conn.commit();
@@ -680,10 +680,16 @@ export async function rsvp(
     // The place can be given up, and even taken again, or the gathering called off, while the fee is on its way.
     const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
     if (fee === "gone") return { ok: false, reason: "not_open" };
+    // A place with a fee on it can be another one by now, so the answer is read again. A free gathering is asked nothing more.
+    const stands = charge.row ? await answerNow(pool, eventId, userId, occ) : null;
     // What they have now is a place in the line, which they could only take because the gathering was full.
-    if (fee === "elsewhere" && (await rsvpStatusOf(pool, eventId, userId, occ)) !== "going") return { ok: false, reason: "full" };
+    if (charge.row && stands?.status !== "going") return { ok: false, reason: "full" };
     // They are going by another answer, which carries its own fee and tells comms itself.
     if (fee === "elsewhere") return { ok: true, status: wanted, goingCount, duplicate: true, charged: 0, tokenType: null };
+    // The seat was given up and the queue gave it back to them: this fee stays with it, and the queue has told them.
+    if (stands?.answerKey === queueAnswerKey(eventId, userId, occ)) {
+      return { ok: true, status: wanted, goingCount, duplicate: true, charged: charge.duplicate ? 0 : charge.charged, tokenType: charge.tokenType };
+    }
     // Only now that the place is paid for: a refused fee hands the seat back above.
     commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
     return {
@@ -692,9 +698,10 @@ export async function rsvp(
     };
   }
   /*
-   * An answer moving OFF `going` gave the place up, and its charge was ended in
-   * the same transaction, so the fee comes back. Idempotent at both layers, so a
-   * double tap refunds once and a retry of a crashed refund finishes it.
+   * An answer moving OFF `going` gave the seat up, and with no place left its
+   * charge was ended in the same transaction, so the fee comes back. Idempotent
+   * at both layers, so a double tap refunds once and a retry of a crashed refund
+   * finishes it. A charge that is still held belongs to the place they have.
    */
   await finishRefund(pool, gaveUp, "You changed your answer");
   commsSink.fire({ type: "rsvp_changed", eventId, occurrenceKey: occ, personKey: userId, status: wanted });
@@ -789,7 +796,8 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
     const prior = await dropAnswer(conn, eventId, userId, occurrenceKey);
     answered = prior !== null;
     promoted = event && prior === "going" ? await promoteWaitlist(conn, eventId, occurrenceKey) : [];
-    charge = prior === "going" ? await releaseCharge(conn, charge) : await releaseChargeWithoutPlace(conn, charge);
+    // The line can have seated this same person again, or they can still be waiting in it: their fee then stays with that place.
+    charge = await releaseChargeWithoutPlace(conn, charge);
     await conn.commit();
   } catch (err) {
     await conn.rollback();
@@ -800,9 +808,10 @@ export async function withdrawRsvp(pool: Pool, eventId: string, userId: string, 
   // The notice takes a connection of its own, so it goes once this one is back in the pool.
   await firePromotionSink(promoted);
   /*
-   * 0092: the seat is gone, and its charge was ended with it, so the fee comes
-   * back. OUTSIDE the transaction for the same reason the charge is:
-   * `postTransfer` opens its own.
+   * 0092: with no place left the charge was ended with the seat, so the fee
+   * comes back. OUTSIDE the transaction for the same reason the charge is:
+   * `postTransfer` opens its own. Somebody still in the line, or seated again
+   * by it just now, has one place and the one fee stays with it.
    *
    * `finishRefund` is safe on a free gathering, on a place that was never
    * charged, and on one already refunded, so this call needs no condition of
