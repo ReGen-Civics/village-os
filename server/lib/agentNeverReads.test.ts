@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { handleMcpMessage, type RouteAnswer, type ToolContext } from "./agentMcp";
+import { adminReadKept, handleMcpMessage, type RouteAnswer, type ToolContext } from "./agentMcp";
 import { type AgentScope } from "./agentTokens";
 import { DEFAULT_AGENT_ADMIN_PATHS, type AgentAdminPathsDoc } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, FULL_ACCESS_WORDS, READS_OPEN_KEPT, fullAccessDecision } from "../../shared/agentFullAccess";
@@ -250,6 +250,12 @@ describe("the rule, held to what the handlers call in their own text", () => {
   it("holds every GET handler whose own text calls recordEvent or a notify to the rule, or to a waiver with a reason", () => {
     const acting = handlers.filter((h) => WRITES_OR_TELLS.test(h.body));
     expect(acting.filter((h) => !refusedForAnAgent(concrete(h.path)) && !refusedInEveryState(h.path) && !(h.path in WAIVED)).map((h) => h.path)).toEqual([]);
+  });
+
+  it("keeps every such read from admin_read, which asks nobody, also where a village lists the path and the Anchor's switch is open", () => {
+    const acting = handlers.filter((h) => WRITES_OR_TELLS.test(h.body));
+    expect(acting.length).toBeGreaterThan(3);
+    expect(acting.filter((h) => adminReadKept(concrete(h.path), { applicantDataOpen: true }) === null).map((h) => h.path)).toEqual([]);
   });
 
   it("writes the path of every such read as text, so the rule can name it", () => {

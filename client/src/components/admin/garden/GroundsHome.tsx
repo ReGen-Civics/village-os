@@ -19,8 +19,8 @@ import "./garden.css";
 export interface GroundsHomeProps {
   /** The map's own props. `fill` is set here. */
   grounds: Omit<GroundsProps, "fill">;
-  /** The strip's own props. */
-  needs: NeedsStripProps;
+  /** The strip's own props. Left out (a member's garden, where nothing waits on them here): the map takes the whole height. */
+  needs?: NeedsStripProps;
   className?: string;
 }
 
@@ -29,7 +29,7 @@ export default function GroundsHome({ grounds, needs, className = "" }: GroundsH
     <div className="gd-home-box">
       <div className={`gd-home ${className}`.trim()} data-garden-grounds-home="">
         <Grounds {...grounds} fill />
-        <NeedsStrip {...needs} />
+        {needs ? <NeedsStrip {...needs} /> : null}
       </div>
     </div>
   );

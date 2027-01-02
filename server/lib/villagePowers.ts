@@ -38,6 +38,12 @@ export interface VillagePowerRow {
   heldBy: { roleName: string; byBallot: boolean; movedAt: string; people: string[] } | null;
   /** Before the village holds it: who holds it today through a role, as "Role (FirstName)". */
   heldToday: string[];
+  /**
+   * The same answer in parts, whichever of the two it is, for a page that says it its own way (the garden's buildings,
+   * shared/gardenPlacesFor.ts): each role once, with the FIRST names seated in it. `byDefault` is a founding group, one
+   * that carries the admin panel (`grantsAdmin`) and looks after every power until the village hands it to a role.
+   */
+  holders: Array<{ role: string; people: string[]; byDefault: boolean }>;
   /** The stage that gives it to every member, by its name, or null. */
   stage: string | null;
   /** Where a suggested change goes (§4.5). */
@@ -46,7 +52,7 @@ export interface VillagePowerRow {
 
 export interface VillagePowerInput {
   holders: ReadonlyMap<string, PowerHolder>;
-  groups: ReadonlyArray<{ id: unknown; name?: unknown; capabilities?: unknown; isExample?: unknown }>;
+  groups: ReadonlyArray<{ id: unknown; name?: unknown; capabilities?: unknown; isExample?: unknown; grantsAdmin?: unknown }>;
   holdings: ReadonlyArray<{ roleId: string; userId: string; termEndsAt?: string | Date | null; viaOrgRoleId?: string }>;
   orgRoleName: (id: string) => string | undefined;
   /** A member's full name and first name; null leaves them out (an example, a tombstone). */
@@ -59,6 +65,7 @@ export function villagePowerRows(input: VillagePowerInput): VillagePowerRow[] {
   const now = input.now ?? new Date();
   const live = input.holdings.filter((h) => !holdingHasLapsed(h, now));
   const groupName = new Map(input.groups.map((g) => [String(g.id), String(g.name ?? g.id)]));
+  const founding = new Set(input.groups.filter((g) => g.grantsAdmin === true).map((g) => String(g.id)));
   const fromRegistry = powersForReading(input.holders);
   const registered = new Set<string>(fromRegistry.map((p) => p.capability));
   const base = [
@@ -84,6 +91,7 @@ export function villagePowerRows(input: VillagePowerInput): VillagePowerRow[] {
         }
       : null;
     const heldToday: string[] = [];
+    const holders: VillagePowerRow["holders"] = heldBy ? [{ role: heldBy.roleName, people: Array.from(new Set(heldBy.people)), byDefault: founding.has(String(held!.roleId)) }] : [];
     if (!held) {
       const carrying = new Set(rolesCarryingCapability(input.groups, p.capability).map((g) => g.id));
       for (const h of live) {
@@ -93,6 +101,11 @@ export function villagePowerRows(input: VillagePowerInput): VillagePowerRow[] {
         const role = (h.viaOrgRoleId && input.orgRoleName(h.viaOrgRoleId)) || groupName.get(h.roleId) || h.roleId;
         const line = `${role} (${who.first})`;
         if (!heldToday.includes(line)) heldToday.push(line);
+        // A person seated in one of the org chart's roles holds it by that role, whichever group the role carries.
+        const byDefault = !h.viaOrgRoleId && founding.has(h.roleId);
+        const row = holders.find((x) => x.role === role && x.byDefault === byDefault);
+        if (!row) holders.push({ role, people: [who.first], byDefault });
+        else if (!row.people.includes(who.first)) row.people.push(who.first);
       }
     }
     const holderCount = heldBy ? heldBy.people.length : heldToday.length;
@@ -103,6 +116,7 @@ export function villagePowerRows(input: VillagePowerInput): VillagePowerRow[] {
       guidance: HANDOVER_GUIDANCE[p.capability],
       heldBy,
       heldToday,
+      holders,
       stage: input.stageName(p.capability),
       suggestionsGoTo: held || holderCount === 0 ? "vote" : "holders",
     };

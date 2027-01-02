@@ -36,6 +36,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { SEEDS } from "../../shared/guilds";
+import { ROAD_STONE_IDS, ceibaViewPath, stoneOfLaunchRow, stoneOfNeed, stoneOfSeed, type RoadStoneId } from "../../shared/roadStones";
 
 // Rule 9. Empty the environment BEFORE any catalog loads, so nothing a catalog reads from it can reach the output.
 const KEEP = new Set(["PATH", "Path", "PATHEXT", "SystemRoot", "SYSTEMROOT", "windir", "ComSpec", "HOME", "USERPROFILE", "TEMP", "TMP", "TMPDIR", "GENERATED_DOCS_MODE", "NODE_OPTIONS"]);
@@ -224,7 +226,7 @@ const SOURCE_OF: Record<Kind, string> = {
   job: "every registerJob(...) in the server",
   tool: "MCP_TOOLS in server/lib/agentMcp.ts",
   rule: "scripts/registry/words/rule.json (hand-written, each tied to code and a test)",
-  stone: "the road lane's requirement view (not on main yet)",
+  stone: "shared/roadStones.ts, as launch.json walks it; a stone has no entry of its own yet",
   requirement: "LAUNCH_REQUIREMENTS in shared/launchRequirements.ts",
   step: "setup seeds (shared/guilds.ts) and module needs (shared/setupNeeds.ts, through shared/modules.ts)",
 };
@@ -252,24 +254,29 @@ const places = new Map<string, string[]>();
 for (const e of entries) if (e.place) (places.get(e.place) ?? places.set(e.place, []).get(e.place)!).push(e.id);
 outputs.set("places.json", areaText({ about: "The Admin Garden's places (shared/adminTabs.ts), each with the acts that live there. Open acts.json for any id." }, [...places.keys()].sort().map((p) => ({ place: p, acts: places.get(p)!.sort() }))));
 
-const reqs = byKind.get("requirement")!;
-const groups = new Map<string, string[]>();
-for (const r of reqs) {
-  const g = String(r.facts?.group ?? "other");
-  (groups.get(g) ?? groups.set(g, []).get(g)!).push(r.id);
-}
+/**
+ * THE JOURNEY TO LAUNCH, as a village walks it: the fourteen stones in their order (shared/roadStones.ts), each with the
+ * requirements and the setup steps that sit on it. Which stone an item sits on is that file's one answer, so this list
+ * and the road a founder sees cannot disagree.
+ */
+const rowOfSeed = new Map(SEEDS.map((s) => [s.id, s.launchRequirement ?? null]));
+const stoneOf = (e: Entry): RoadStoneId => {
+  const id = e.id.slice(e.id.indexOf(":") + 1);
+  if (e.kind === "requirement") return stoneOfLaunchRow({ id, group: String(e.facts?.group ?? "") }).stone;
+  if (id.startsWith("seed.")) return stoneOfSeed({ id: id.slice(5), launchRequirement: rowOfSeed.get(id.slice(5)) }).stone;
+  const [, moduleId, ...need] = id.split(".");
+  return stoneOfNeed(moduleId, need.join(".")).stone;
+};
+const onTheRoad = [...byKind.get("requirement")!, ...byKind.get("step")!].map((e) => ({ id: e.id, kind: e.kind, stone: stoneOf(e) }));
+const idsOn = (stone: RoadStoneId, kind: Kind) => onTheRoad.filter((e) => e.stone === stone && e.kind === kind).map((e) => e.id).sort();
 outputs.set(
   "launch.json",
   areaText(
     {
-      about: "The journey to launch. Until the road lane's requirement view is on main, requirements are listed by their own group and setup steps by their source; then this file walks the fourteen stones in order.",
-      stones: byKind.get("stone")!.length,
+      about: "The journey to launch: the fourteen stones in the order a village walks them (shared/roadStones.ts), each with its page in the Ceiba, the requirements that sit on it and the setup steps that do.",
+      stones: ROAD_STONE_IDS.length,
     },
-    [
-      ...[...groups.keys()].sort().map((g) => ({ group: g, requirements: groups.get(g)!.sort() })),
-      { group: "setup seeds", steps: byKind.get("step")!.filter((s) => s.id.startsWith("step:seed.")).map((s) => s.id) },
-      { group: "module needs", steps: byKind.get("step")!.filter((s) => s.id.startsWith("step:need.")).map((s) => s.id) },
-    ],
+    ROAD_STONE_IDS.map((stone, i) => ({ stone, order: i + 1, page: ceibaViewPath(stone), requirements: idsOn(stone, "requirement"), steps: idsOn(stone, "step") })),
   ),
 );
 

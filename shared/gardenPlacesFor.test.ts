@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_ACTS } from "./adminActs";
 import { ADMIN_PLACES } from "./adminTabs";
 import { fireCount, lanternOf, lanterns } from "./gardenLanterns";
-import { holdersOf, mayDoAct, placesFor, powersOf, type PlaceReader, type PowerHolding } from "./gardenPlacesFor";
+import { holdersByPlace, holdersOf, mayDoAct, placesFor, powersOf, type PlaceReader, type PowerHolding } from "./gardenPlacesFor";
 
 const holder = (...powers: string[]): PlaceReader => ({ isAdmin: false, isFounder: false, passes: (p) => powers.includes(p) });
 const MEMBER = holder();
@@ -67,13 +67,35 @@ describe("who holds a place", () => {
       { power, role: "Communications", people: ["Ana", "Rick"], byDefault: false },
       { power, role: "Communications", people: ["Rick"], byDefault: false },
     ];
-    expect(holdersOf(place, holdings)).toEqual({ roles: [{ role: "Communications", people: ["Ana", "Rick"] }], byDefaultOnly: false });
+    expect(holdersOf(place, holdings)).toEqual({ roles: [{ role: "Communications", people: ["Ana", "Rick"], byDefault: false }], byDefaultOnly: false });
   });
 
   it("says a place is held by default alone when only the stewards' default holds it", () => {
     const h = holdersOf(place, [{ power, role: "Steward", people: ["Rye"], byDefault: true }]);
     expect(h.byDefaultOnly).toBe(true);
-    expect(h.roles).toEqual([{ role: "Steward", people: ["Rye"] }]);
+    expect(h.roles).toEqual([{ role: "Steward", people: ["Rye"], byDefault: true }]);
+  });
+
+  it("puts a role that holds it by name before the founding ones, and says a role by name when it holds any of it by name", () => {
+    const [first, second] = powersOf("store");
+    expect(second, "the Store asks for more than one power").toBeTruthy();
+    const h = holdersOf("store", [
+      { power: first, role: "Steward Circle", people: ["Sam"], byDefault: true },
+      { power: second, role: "Treasury", people: ["Rick"], byDefault: false },
+    ]);
+    expect(h).toEqual({ roles: [{ role: "Treasury", people: ["Rick"], byDefault: false }, { role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: false });
+    expect(holdersOf("store", [{ power: first, role: "Ops", people: ["Rye"], byDefault: true }, { power: second, role: "Ops", people: ["Rye"], byDefault: false }]).roles).toEqual([{ role: "Ops", people: ["Rye"], byDefault: false }]);
+  });
+
+  it("folds the platform's own rows by place: every place answers, and a reader who may not read names gets the roles alone", () => {
+    const rows = [{ capability: "cash.pay", holders: [{ role: "Treasury", people: ["Rick"], byDefault: false }] }, { capability: "comms.manage", holders: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }] }, { capability: "forum.post" }];
+    const named = holdersByPlace(rows, true);
+    expect(Object.keys(named).sort()).toEqual([...ADMIN_PLACES].sort());
+    expect(named.store).toEqual({ roles: [{ role: "Treasury", people: ["Rick"], byDefault: false }], byDefaultOnly: false });
+    expect(named.tower).toEqual({ roles: [{ role: "Steward Circle", people: ["Sam"], byDefault: true }], byDefaultOnly: true });
+    const bare = holdersByPlace(rows, false);
+    expect(bare.store.roles).toEqual([{ role: "Treasury", people: [], byDefault: false }]);
+    expect(JSON.stringify(bare)).not.toMatch(/Rick|Sam/);
   });
 
   it("ignores holdings of powers the place does not use", () => {

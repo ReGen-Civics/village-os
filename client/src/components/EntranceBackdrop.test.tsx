@@ -4,9 +4,10 @@
  * Safari reads the `muted` ATTRIBUTE, which React never writes; and a browser that refuses is asked again on the
  * visitor's first touch.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import EntranceBackdrop, { dataIsShort, startBackgroundVideo } from "./EntranceBackdrop";
+import { NO_IDLE_WAIT_MS, PAGE_DRAW_LIMIT_MS, forgetFirstPage } from "@/lib/afterFirstView";
 
 const backdrop = { video: "https://village.example/v.mp4", mobile: "https://village.example/m.mp4", poster: "https://village.example/p.jpg" };
 
@@ -15,22 +16,119 @@ function connection(value: { saveData?: boolean; effectiveType?: string } | unde
   Object.defineProperty(navigator, "connection", { configurable: true, value });
 }
 
+/** The still images the page asked for, so a test can say one has arrived: jsdom never loads a picture. */
+let stills: Array<{ onload: null | (() => void); onerror: null | (() => void); src: string }> = [];
+class FakeImage {
+  onload: null | (() => void) = null;
+  onerror: null | (() => void) = null;
+  src = "";
+  constructor() {
+    stills.push(this);
+  }
+}
+/** Two frames after the picture arrives it is on the screen, and the first view is done a short wait later. */
+const FRAMES_MS = 50;
+function stillArrives() {
+  act(() => {
+    stills.at(-1)!.onload?.();
+    vi.advanceTimersByTime(FRAMES_MS + NO_IDLE_WAIT_MS);
+  });
+}
+
+/** A film that plays, with the clock in the test's hands, drawn behind the entrance with its still image already here. */
+function filmUp(play: () => Promise<void> = () => Promise.resolve()) {
+  vi.useFakeTimers();
+  const spies = {
+    play: vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play),
+    pause: vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {}),
+    load: vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined),
+  };
+  const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+  stillArrives();
+  return { ...spies, container };
+}
+
+beforeEach(() => {
+  stills = [];
+  vi.stubGlobal("Image", FakeImage);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  forgetFirstPage();
   delete (navigator as { connection?: unknown }).connection;
 });
 
 describe("the entrance's background video", () => {
   it("carries the muted attribute Safari reads, and is started from code", () => {
+    vi.useFakeTimers();
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
     const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    stillArrives();
     const v = container.querySelector("video")!;
     expect(v.hasAttribute("muted")).toBe(true);
     expect(v.muted).toBe(true);
     expect(v.hasAttribute("playsinline")).toBe(true);
     expect(play).toHaveBeenCalled();
+  });
+
+  it("draws the still image alone first, and adds the video once the first view is done", () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    const v = container.querySelector("video")!;
+    expect(v.getAttribute("poster")).toBe(backdrop.poster);
+    // The still is an image of its own under the video, so it is drawn from the page's first answer for it.
+    const still = container.querySelector("img[data-entrance-still]")!;
+    expect(still.getAttribute("src")).toBe(backdrop.poster);
+    expect(still.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(v.querySelectorAll("source")).toHaveLength(0);
+    expect(v.getAttribute("preload")).toBe("none");
+    expect(load).not.toHaveBeenCalled();
+    // Loaded is not drawn: while the still image is on its way, the video does not start in front of it.
+    expect(stills.at(-1)!.src).toBe(backdrop.poster);
+    act(() => void vi.advanceTimersByTime(NO_IDLE_WAIT_MS * 3));
+    expect(v.querySelectorAll("source")).toHaveLength(0);
+    stillArrives();
+    expect(Array.from(v.querySelectorAll("source"), (x) => x.getAttribute("src"))).toEqual([backdrop.mobile, backdrop.video]);
+    expect(v.getAttribute("preload")).toBe("metadata");
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts the video anyway when the still image never arrives", () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    act(() => void vi.advanceTimersByTime(PAGE_DRAW_LIMIT_MS + NO_IDLE_WAIT_MS));
+    expect(container.querySelectorAll("video source")).toHaveLength(2);
+  });
+
+  it("starts the video as soon as the still image fails", () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    act(() => {
+      stills.at(-1)!.onerror?.();
+      vi.advanceTimersByTime(NO_IDLE_WAIT_MS);
+    });
+    expect(container.querySelectorAll("video source")).toHaveLength(2);
+  });
+
+  it("starts the video at once for a village with no still image, so the first screen is never left dark", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const { container } = render(<EntranceBackdrop backdrop={{ ...backdrop, poster: "" }} />);
+    expect(container.querySelectorAll("video source")).toHaveLength(2);
+    expect(container.querySelector("img")).toBeNull();
+    expect(play).toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("asks again on the first touch when the browser refused, then stops asking once it plays", async () => {
@@ -58,8 +156,7 @@ describe("the entrance's background video", () => {
   });
 
   it("asks for the video's first facts only, and stays hidden from a screen reader", () => {
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
-    const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    const { container } = filmUp();
     const v = container.querySelector("video")!;
     expect(v.getAttribute("preload")).toBe("metadata");
     expect(v.closest('[aria-hidden="true"]')).not.toBeNull();
@@ -93,22 +190,21 @@ describe("the entrance's video on a thin connection", () => {
   });
 
   it("plays the video as before on a good connection, and where the browser says nothing of its connection (Safari)", () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
     for (const fine of [{ saveData: false, effectiveType: "4g" }, undefined]) {
       connection(fine);
-      const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
-      expect(container.querySelector("video"), JSON.stringify(fine)).not.toBeNull();
+      const { container, play } = filmUp();
+      expect(container.querySelectorAll("video source"), JSON.stringify(fine)).toHaveLength(2);
+      expect(play).toHaveBeenCalledTimes(1);
       cleanup();
+      vi.restoreAllMocks();
+      forgetFirstPage();
     }
-    expect(play).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("the entrance's pause and play control", () => {
   it("is a named button outside the hidden backdrop, pauses the video, and plays it again", () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
-    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    render(<EntranceBackdrop backdrop={backdrop} />);
+    const { play, pause, load } = filmUp();
     const control = screen.getByRole("button", { name: "Pause the background video" });
     expect(control.closest("[aria-hidden]")).toBeNull();
     expect(control.getAttribute("type")).toBe("button");
@@ -120,17 +216,32 @@ describe("the entrance's pause and play control", () => {
     fireEvent.click(control);
     expect(play).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("button", { name: "Pause the background video" })).toBe(control);
+    // It goes on from where it stood: asked to load again, it would start over.
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it("stays paused: a later touch or scroll does not start a video the visitor stopped, even one the browser first refused", async () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.reject(new Error("NotAllowedError")));
-    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    render(<EntranceBackdrop backdrop={backdrop} />);
+    const { play } = filmUp(() => Promise.reject(new Error("NotAllowedError")));
     await Promise.resolve();
     expect(play).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Pause the background video" }));
     window.dispatchEvent(new Event("pointerdown"));
     window.dispatchEvent(new Event("scroll"));
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("pressed before the video has come, keeps it from coming until the visitor presses play", () => {
+    vi.useFakeTimers();
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const { container } = render(<EntranceBackdrop backdrop={backdrop} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause the background video" }));
+    stillArrives();
+    expect(container.querySelectorAll("video source")).toHaveLength(0);
+    expect(play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Play the background video" }));
+    act(() => void vi.advanceTimersByTime(FRAMES_MS + NO_IDLE_WAIT_MS));
+    expect(container.querySelectorAll("video source")).toHaveLength(2);
     expect(play).toHaveBeenCalledTimes(1);
   });
 

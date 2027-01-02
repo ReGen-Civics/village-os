@@ -40,16 +40,17 @@ const DIR = path.resolve(ROOT, GARDEN_ART_DIR);
 const MAX_SPRITE_BYTES = 40 * 1024;
 /**
  * A ground is a whole land, 1280 by 1152, so it is larger than a sprite and has a ceiling of its own. The four
- * together are held to the size the founder approved for them (28 Nov 2026): 160 KB. Only the picked one is fetched.
+ * together are held to the size the founder approved for them (28 Nov 2026): 160 KB, and the same four by day to the
+ * same. Only the picked one is fetched, in the look the person is in.
  */
 const MAX_GROUND_BYTES = 60 * 1024;
 const MAX_GROUNDS_BYTES = 160 * 1024;
 /** The folder: under half a megabyte for the buildings and the portrait, as it was, and the grounds' own allowance on top. */
-const MAX_FOLDER_BYTES = 500 * 1024 + MAX_GROUNDS_BYTES;
+const MAX_FOLDER_BYTES = 500 * 1024 + 2 * MAX_GROUNDS_BYTES;
 
 /** The buildings and the portrait: every file that is not a ground. */
 const spriteFiles = () => [...GARDEN_PLACE_KEYS.flatMap((k) => [gardenSpriteFile(k), gardenSpriteFile(k, true)]), GARDEN_GUIDE_FILE];
-const groundFiles = () => GARDEN_GROUND_KEYS.map(gardenGroundFile);
+const groundFiles = (day: boolean) => GARDEN_GROUND_KEYS.map((k) => gardenGroundFile(k, day));
 
 async function serve(dir: string): Promise<{ base: string; server: Server }> {
   const app = express();
@@ -99,13 +100,21 @@ describe("the garden's painted art", () => {
     // 10 wide to 9 tall: the shape the land is drawn in (`.gd-land` in garden.css).
     expect(GARDEN_GROUND_WIDTH * 9).toBe(GARDEN_GROUND_HEIGHT * 10);
     for (const ground of GARDEN_GROUND_KEYS) {
-      const file = gardenGroundFile(ground);
-      expect(file).toBe(`ground-${ground}.webp`);
-      expect(fs.existsSync(path.join(DIR, file)), file).toBe(true);
-      const meta = await sharp(path.join(DIR, file)).metadata();
-      expect(meta.format, file).toBe("webp");
-      expect(meta.width, file).toBe(GARDEN_GROUND_WIDTH);
-      expect(meta.height, file).toBe(GARDEN_GROUND_HEIGHT);
+      expect([gardenGroundFile(ground), gardenGroundFile(ground, true)]).toEqual([`ground-${ground}.webp`, `ground-${ground}-day.webp`]);
+      const light: number[] = [];
+      for (const day of [false, true]) {
+        const file = gardenGroundFile(ground, day);
+        expect(fs.existsSync(path.join(DIR, file)), file).toBe(true);
+        const image = sharp(path.join(DIR, file));
+        const meta = await image.metadata();
+        expect(meta.format, file).toBe("webp");
+        expect(meta.width, file).toBe(GARDEN_GROUND_WIDTH);
+        expect(meta.height, file).toBe(GARDEN_GROUND_HEIGHT);
+        light.push((await image.greyscale().stats()).channels[0].mean);
+      }
+      // The day's painting is daylight: well lighter than the night's, and past the middle grey.
+      expect(light[1], ground).toBeGreaterThan(light[0] * 1.8);
+      expect(light[1], ground).toBeGreaterThan(110);
     }
   });
 
@@ -122,27 +131,31 @@ describe("the garden's painted art", () => {
       sprites += bytes;
     }
     let grounds = 0;
-    for (const file of groundFiles()) {
-      const bytes = fs.statSync(path.join(DIR, file)).size;
-      expect(bytes, file).toBeLessThanOrEqual(MAX_GROUND_BYTES);
-      grounds += bytes;
+    for (const day of [false, true]) {
+      let four = 0;
+      for (const file of groundFiles(day)) {
+        const bytes = fs.statSync(path.join(DIR, file)).size;
+        expect(bytes, file).toBeLessThanOrEqual(MAX_GROUND_BYTES);
+        four += bytes;
+      }
+      expect(four, day ? "by day" : "by night").toBeLessThanOrEqual(MAX_GROUNDS_BYTES);
+      grounds += four;
     }
-    expect(grounds).toBeLessThanOrEqual(MAX_GROUNDS_BYTES);
     // The buildings and the portrait keep the ceiling they had before the grounds came: the grounds spend none of it.
-    expect(sprites).toBeLessThanOrEqual(MAX_FOLDER_BYTES - MAX_GROUNDS_BYTES);
+    expect(sprites).toBeLessThanOrEqual(MAX_FOLDER_BYTES - 2 * MAX_GROUNDS_BYTES);
     expect(sprites + grounds).toBeLessThanOrEqual(MAX_FOLDER_BYTES);
     // Every file in the folder was weighed as one kind or the other.
-    expect([...spriteFiles(), ...groundFiles()].sort()).toEqual(gardenArtFiles().sort());
+    expect([...spriteFiles(), ...groundFiles(false), ...groundFiles(true)].sort()).toEqual(gardenArtFiles().sort());
   });
 
   it("carries no village's name in a file name", () => {
     for (const file of gardenArtFiles()) {
-      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)\.webp$/);
+      expect(file).toMatch(/^(?:fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)(?:-scaffold)?\.webp$|^guide\.webp$|^ground-(?:forest|valley|hills|beach)(?:-day)?\.webp$/);
     }
   });
 
   it("serves every painting at the URL the client computes, as webp, cached a day", async () => {
-    const urls = [...GARDEN_PLACE_KEYS.flatMap((k) => [gardenSpriteUrl(k), gardenSpriteUrl(k, true)]), GARDEN_GUIDE_URL, ...GARDEN_GROUND_KEYS.map(gardenGroundUrl)];
+    const urls = [...GARDEN_PLACE_KEYS.flatMap((k) => [gardenSpriteUrl(k), gardenSpriteUrl(k, true)]), GARDEN_GUIDE_URL, ...GARDEN_GROUND_KEYS.flatMap((k) => [gardenGroundUrl(k), gardenGroundUrl(k, true)])];
     for (const url of urls) {
       expect(url.startsWith(`${GARDEN_ART_URL}/`), url).toBe(true);
       const res = await fetch(`${base}${url}`); // module-review-ok: the test client dialling its own in-process server on localhost

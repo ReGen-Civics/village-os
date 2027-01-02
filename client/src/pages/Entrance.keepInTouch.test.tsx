@@ -18,10 +18,13 @@ vi.mock("@/lib/gameApi", async (importOriginal) => ({
 }));
 vi.mock("@/components/auth/GoogleSignInButton", () => ({ default: () => null }));
 
-import { KeepInTouch } from "./Entrance";
+import { KeepInTouch, openAfresh } from "./Entrance";
 
 let sent: Array<{ url: string; body: any }>;
 const assign = vi.fn();
+const reload = vi.fn();
+/** The address the step stands on, and the two ways a page is asked for. */
+const standOn = (href: string) => vi.stubGlobal("location", { ...window.location, href, assign, reload });
 
 beforeEach(() => {
   sent = [];
@@ -32,13 +35,14 @@ beforeEach(() => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }),
   );
-  vi.stubGlobal("location", { ...window.location, assign });
+  standOn("http://localhost:3000/");
   vi.stubGlobal("scrollTo", () => {});
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   assign.mockReset();
+  reload.mockReset();
 });
 
 describe("the keep-in-touch step", () => {
@@ -61,5 +65,32 @@ describe("the keep-in-touch step", () => {
     fireEvent.click(screen.getByRole("button", { name: "No" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/roles"));
     expect(sent.map((s) => s.body.answer)).toEqual(["no"]);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("loads the page again when it is the one already open and its address has a #part, which a browser would not", async () => {
+    standOn("http://localhost:3000/roles#four-ways");
+    render(<KeepInTouch village="Hollow Oak" goTo="/roles#four-ways" />);
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(assign).toHaveBeenCalledWith("/roles#four-ways");
+    expect(assign.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]);
+  });
+
+  it("control: a #part on another page is an ordinary load, once", () => {
+    for (const [here, to] of [
+      ["http://localhost:3000/", "/roles#four-ways"],
+      ["http://localhost:3000/roles?step=2", "/roles#four-ways"],
+      ["http://localhost:3000/roles#four-ways", "/roles"],
+    ]) {
+      standOn(here);
+      openAfresh(to);
+      expect(assign).toHaveBeenLastCalledWith(to);
+    }
+    // A name with an accent is the same page, however the address writes it.
+    expect(reload).not.toHaveBeenCalled();
+    standOn("http://localhost:3000/roles/jardiner%C3%ADa#top");
+    openAfresh("/roles/jardinería#top");
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

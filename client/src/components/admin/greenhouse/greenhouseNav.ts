@@ -3,7 +3,7 @@
  *
  * The Greenhouse's pages are the place's own views (`/admin?place=greenhouse&view=<view>`, gardenMount/placeKit.ts),
  * which a person can bookmark and share. Their params ride the same address (Release 3): one module's leaf
- * (`&module=<id>`), one dial's card (`&variable=<key>`), the finder's words (`&q=`) and a kind (`&kind=`). The shell
+ * (`&module=<id>`), one dial's card (`&variable=<key>`; on a module's own page `&setting=<key>`), the finder's words (`&q=`) and a kind (`&kind=`). The shell
  * opens a view (`onOpenView`, which asks first about unsaved edits); the Greenhouse moves inside one view by itself and
  * tells its readers. An old tab (a room behind "More rooms") is Admin's to open.
  *
@@ -15,7 +15,7 @@ export const GREENHOUSE_PLACE = "greenhouse";
 export type GreenhouseView = "shelf" | "dials" | "module" | "seasons" | "changes" | "words";
 
 /** The Greenhouse's own words in an address. Cleared whenever it moves, so one view never inherits another's. */
-export const GREENHOUSE_KEYS = ["module", "variable", "kind", "q"] as const;
+export const GREENHOUSE_KEYS = ["module", "variable", "setting", "kind", "q"] as const;
 export type GreenhouseKey = (typeof GREENHOUSE_KEYS)[number];
 export type GreenhouseParams = Partial<Record<GreenhouseKey, string>>;
 

@@ -63,12 +63,17 @@ function NamesProbe() {
 }
 
 describe("useGardenLens", () => {
-  it("opens on the Grounds where there is room for the map, and on the Desk where there is not", () => {
+  it("opens on the Grounds on every screen, a phone's first visit too, and keeps a choice made before", () => {
     screenIs(true);
     const wide = show(<LensProbe />);
     expect(screen.getByTestId("lens").textContent).toBe("grounds");
     wide.unmount();
     screenIs(false);
+    const phone = show(<LensProbe />);
+    expect(screen.getByTestId("lens").textContent).toBe("grounds");
+    phone.unmount();
+    forgetPageCopy();
+    localStorage.setItem(GARDEN_LENS_KEY, "desk");
     show(<LensProbe />);
     expect(screen.getByTestId("lens").textContent).toBe("desk");
   });

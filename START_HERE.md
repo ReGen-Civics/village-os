@@ -49,7 +49,7 @@ Either download `village-os-starter-<version>.zip` from the latest release at
 whole repository if you mean to change the code:
 
 ```
-git clone --branch v1.10.10 https://github.com/ReGen-Civics/village-os.git
+git clone --branch v1.10.11 https://github.com/ReGen-Civics/village-os.git
 ```
 
 That is the release this file belongs to. Never clone without `--branch`: the
@@ -100,9 +100,10 @@ anyone who has seen it stops running the village.
 
 ### 6. Make it yours
 
-Sign in and open **Admin, Make This Yours**: the name, the line under it,
-where you are, your pictures, your colours. Modules are switched on in
-**Admin, Module Library**. Then open the
+Sign in, open **Admin**, and press **See the road to launch**. Its stone
+**Name it** holds the name, the line under it, where you are and your
+pictures. Your colours are in the **Library**, under Look and names. Modules
+are switched on in the **Greenhouse**. Then open the
 **Launch Plan** (`/journey-to-launch`). It lists what is still missing,
 including the currency your prices are in, which ships blank on purpose, and
 the timezone your days start in, which starts on UTC until you choose yours or
@@ -191,7 +192,7 @@ in your Admin.
 ## Part B: a hosting provider (Railway)
 
 1. Create a project with three things: a MySQL service, a service that runs
-   the image `ghcr.io/regen-civics/village-os:1.10.10`, and a volume on that service
+   the image `ghcr.io/regen-civics/village-os:1.10.11`, and a volume on that service
    mounted at `/app/data`.
 2. On your own computer, get the files (step 2 above) and run
    `node scripts/fork-init.mjs --village-name "Your Village" --admin-email you@example.org --domain village.example.org`.

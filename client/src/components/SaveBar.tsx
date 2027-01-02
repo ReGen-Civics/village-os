@@ -5,7 +5,7 @@
  * change ... It's something that pops up on the screen for both phone and
  * desktop so it's really obvious." So it is fixed to the bottom of the
  * viewport on every width, a banner from edge to edge, lifted above whichever
- * bottom bar the page already has (Admin's Sections bar, the member tab bar), and it says how many changes
+ * bottom bar the page already has (the garden's foot, the member tab bar), and it says how many changes
  * are waiting.
  *
  * IT SAYS ONLY WHAT THE SERVER SAID (scripts/check-save-honesty.mjs). The

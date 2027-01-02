@@ -23,8 +23,8 @@
  * at once, garden or old admin, and the real answer replaces it as soon as it
  * arrives, in either direction. ONLY AN ANSWER IS KEPT. A read that fails or is
  * refused says nothing about the switch: the device goes on with what it was
- * last told, and a device that was never told says so and offers to read again
- * (`phase`, AdminWait.tsx). It used to be read as "off", so one failed request
+ * last told, and a device that was never told says so (`phase`), which Admin draws
+ * as the garden, the main admin (the founder, 1 Jan 2027). It used to be read as "off", so one failed request
  * put a person in the old admin and kept them there on the next visit too. A
  * reader the variables route refuses is never brought into the garden by it.
  *
@@ -48,15 +48,6 @@ export const GARDEN_OLD_ADMIN_KEY = "admin.gardenOldAdmin";
  */
 export const GARDEN_DRAWS_MODULES = true;
 
-/**
- * Whether an old `?tab=modules` address may wait for the garden instead of leaving for the public library at once.
- * Only on a device that has already seen this village's garden switched on (its kept answer), so a member following
- * an old link on their own device still lands on the library as today, and is never shown the admin sign-in.
- */
-export function modulesTabWaitsForGarden(): boolean {
-  return GARDEN_DRAWS_MODULES && storedText("local", GARDEN_DIAL_KEPT) === "1";
-}
-
 /** Said on `window` when a person's choice changes, so every reader on the page answers again at once. */
 export const GARDEN_CHOICE_EVENT = "admin-garden-choice";
 
@@ -68,6 +59,18 @@ export function oldAdminKey(personKey?: string): string {
 /** Whether this person chose the old admin dashboard, on this device. */
 export function oldAdminChosen(personKey?: string): boolean {
   return storedText("local", oldAdminKey(personKey)) === "1";
+}
+
+/**
+ * Whether somebody on this device is on the old dashboard (chosen by them, or last told by the village's switch), for the
+ * moments before it is known who is signed in. client/index.html asks the same of the same keys before the first paint.
+ */
+export function oldAdminOnDevice(): boolean {
+  try {
+    return storedText("local", GARDEN_DIAL_KEPT) === "0" || Object.keys(window.localStorage).some((k) => k.startsWith(GARDEN_OLD_ADMIN_KEY) && storedText("local", k) === "1");
+  } catch {
+    return false;
+  }
 }
 
 /** Keep this person's choice and tell every reader on the page. */
@@ -179,6 +182,8 @@ export interface InGarden {
   inGarden: boolean;
   /** The village's switch is on (whatever this person chose). */
   switchOn: boolean;
+  /** The village said off (now, or the last time this device heard): there is no garden to go back to. Not known is not off. */
+  switchOff: boolean;
   /** This person chose the old admin dashboard on this device. */
   oldChosen: boolean;
   /** The village's own answer has arrived (or its read failed): `switchOn` is no longer the kept one. */
@@ -200,11 +205,14 @@ export interface InGarden {
 export function useInGarden(token: string | null, personKey?: string): InGarden {
   const { on: switchOn, known, phase, retry } = useGardenDialState(token);
   // A link to a garden place opens the garden: the old choice never shows first (namesGardenPlace above).
-  const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey) && !namesGardenPlace());
+  // Answered in the same render a person becomes known, so nothing acts for a moment on somebody else's answer.
+  const read = () => ({ who: personKey, old: oldAdminChosen(personKey) && !namesGardenPlace() });
+  const [chosen, setChosen] = useState(read);
+  const oldChosen = (chosen.who === personKey ? chosen : read()).old;
   useEffect(() => {
     if (namesGardenPlace() && oldAdminChosen(personKey)) chooseOldAdmin(personKey, false);
-    setOldChosen(oldAdminChosen(personKey));
-    const sync = () => setOldChosen(oldAdminChosen(personKey));
+    const sync = () => setChosen({ who: personKey, old: oldAdminChosen(personKey) });
+    sync();
     window.addEventListener(GARDEN_CHOICE_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -218,5 +226,5 @@ export function useInGarden(token: string | null, personKey?: string): InGarden 
     chooseOldAdmin(personKey, true);
   }, [personKey]);
   const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
-  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, phase: oldChosen ? "ready" : phase, retry, seeOldAdmin, returnToGarden };
+  return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, switchOff: phase === "ready" && !switchOn, oldChosen, known, phase: oldChosen ? "ready" : phase, retry, seeOldAdmin, returnToGarden };
 }

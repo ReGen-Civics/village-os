@@ -195,7 +195,7 @@ export default function TurnOnAction({
         <button type="button" disabled={busy || !menuAllowed} onClick={press(turnOn)} className={BUTTON}>
           {busy ? t({ message: "Turning on…", context: "TurnOnAction, turn-on button while working" }) : plan.length > 1 ? (label ? t({ message: `Turn on ${label}`, context: "TurnOnAction, turn-on button for a named group" }) : t({ message: `Turn on all ${plan.length}`, context: "TurnOnAction, turn-on button for every module in the plan" })) : t({ message: "Turn on", context: "TurnOnAction, turn-on button" })}
         </button>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
     );
   }
@@ -252,7 +252,7 @@ export default function TurnOnAction({
                 <p key={m.id}><Trans context="TurnOnAction, p">{m.name} costs {m.priceLine}.</Trans></p>
               ))}
               {funds.length > 0 && <p><Trans context="TurnOnAction, p">{fundsList} touches money, so the village reads the funds conditions first.</Trans></p>}
-              {dry.blocker ? <p className="text-red-700">{dry.blocker.sentence}</p> : <p>{dry.landing}</p>}
+              {dry.blocker ? <p className="text-destructive">{dry.blocker.sentence}</p> : <p>{dry.landing}</p>}
             </div>
           )}
           <div className="flex flex-wrap gap-2">
@@ -263,7 +263,7 @@ export default function TurnOnAction({
               <Trans context="TurnOnAction, button">Not now
             </Trans></button>
           </div>
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </form>
       )}
     </div>

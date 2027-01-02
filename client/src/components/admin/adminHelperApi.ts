@@ -15,8 +15,6 @@
 import type { HelperAnswer, HelperFiled, HelperProposal, HelperProvider, HelperStatus, HelperTab } from "@shared/adminHelper";
 import type { GuideSpeaking } from "@shared/guideSpeaking";
 import { t } from "@lingui/core/macro";
-import type { NavGroup } from "./adminNavGroups";
-import { whatIsThis } from "./adminWords";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 
@@ -67,11 +65,6 @@ export async function fetchHelperStatus(password: string, signal?: AbortSignal):
       ? { dock: true, ...(d?.lent === true ? { lent: true } : {}), ...(d?.rules?.wide === true ? { rules: { wide: true, moneyDials: d.rules.moneyDials === true } } : {}) }
       : {}),
   };
-}
-
-/** The pages this admin can open, as the nav shows them, for the guide's map of Admin. */
-export function tabsFromGroups(groups: readonly NavGroup[]): HelperTab[] {
-  return groups.flatMap((g) => g.items.map((i) => ({ key: i.key, label: i.label, group: g.title, help: whatIsThis(i.key).help })));
 }
 
 export type AskOutcome = { ok: true; answer: HelperAnswer } | { ok: false; off: "switch" | "key" | null; error: string };

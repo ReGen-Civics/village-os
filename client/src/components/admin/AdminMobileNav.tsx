@@ -6,7 +6,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
-import "./adminPhone.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function AdminMobileNav({
@@ -57,7 +56,7 @@ export default function AdminMobileNav({
   const current = groups.flatMap((g) => g.items).find((item) => item.key === activeTab)?.label ?? t({ message: "Sections", context: "admin bottom bar, fallback label for the menu button" });
 
   return (
-    <div className="lg:hidden">
+    <div className="lg:hidden" data-admin-phone-nav="">
       <div data-admin-bottom-bar="" className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
@@ -77,6 +76,8 @@ export default function AdminMobileNav({
           <div
             role="dialog"
             aria-modal="true"
+            // It keeps the look around it: a plain dialog turns to sand at night, and the open page's own ink was lost on it.
+            data-scene=""
             aria-label={t({ message: "Sections", context: "AdminMobileNav, aria-label" })}
             className="fixed inset-x-0 bottom-0 z-[60] max-h-[70vh] overflow-y-auto rounded-t-2xl border border-gray-200 bg-white px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >

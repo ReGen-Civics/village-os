@@ -12,11 +12,14 @@
  * freed seat serves the queue, and which held fee comes back. This file is the
  * statements, so a table's readers stay enumerable in one known directory.
  *
- * Every read here is keyed on the one person, and every write is a DELETE keyed
- * on them, so a second run matches nothing. That is the erasure's idempotency
- * rule (server/lib/erasure.ts), kept by shape.
+ * Every read here is keyed on the one person, and every write the erasure uses
+ * is a DELETE keyed on them, so a second run matches nothing. That is its
+ * idempotency rule (server/lib/erasure.ts), kept by shape. `revertSeat`,
+ * `closeGathering`, `leaveQueue` and `leaveQueuePlace` are writes the calendar's
+ * own calls make (server/lib/gatherings.ts, server/lib/calendarCommunity.ts).
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { RsvpStatus } from "../../shared/gatherings";
 
 /** One answer a member gave, with what decides whether its evening is still ahead. */
 export interface HeldAnswer {
@@ -80,6 +83,22 @@ export async function lockGathering(conn: PoolConnection, eventId: string): Prom
 }
 
 /**
+ * Close a gathering that is about to be removed. The statement takes the row
+ * lock every seat path takes first, so an answer already inside it is finished
+ * before this lands, and one that comes after reads a gathering that takes no
+ * answers. A second run writes the same thing.
+ *
+ * It closes as a `draft`, which takes no answers and never leaves the admin
+ * surface. The journeys of the people who said yes go on while the fees go
+ * back, because only a cancelled or a removed gathering ends them, so each of
+ * them is there to be told (`onGatheringCancelled`,
+ * server/lib/comms/eventEmails.ts).
+ */
+export async function closeGathering(pool: Pool, eventId: string): Promise<void> {
+  await pool.query("UPDATE events SET status = 'draft' WHERE id = ?", [eventId]);
+}
+
+/**
  * Delete one answer, under the gathering lock the caller holds, and say what it
  * was. Null when there was none, which is what a resume meets.
  */
@@ -97,6 +116,79 @@ export async function dropAnswer(
   if (!prior) return null;
   await conn.query("DELETE FROM event_rsvps WHERE id = ?", [prior.id]);
   return String(prior.status);
+}
+
+/** An answer as it stood before a call changed it: every field of the row that the call writes over. */
+export interface EarlierAnswer {
+  status: RsvpStatus;
+  answerKey: string;
+  updatedAt: Date;
+}
+
+/**
+ * Take one `going` back to the answer before it, or to no answer at all, under
+ * the gathering lock the caller holds. False when the answer is no longer
+ * `going`, which then stands as it is.
+ *
+ * `updated_at` is named because the column moves by itself on any other write.
+ */
+export async function revertSeat(
+  conn: PoolConnection,
+  eventId: string,
+  userId: string,
+  occurrenceKey: string,
+  earlier: EarlierAnswer | null,
+): Promise<boolean> {
+  const seat = "WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND status = 'going'";
+  const place = [eventId, userId, occurrenceKey];
+  const [r] = earlier
+    ? await conn.query<any>(`UPDATE event_rsvps SET status = ?, idempotency_key = ?, updated_at = ? ${seat}`, [earlier.status, earlier.answerKey, earlier.updatedAt, ...place])
+    : await conn.query<any>(`DELETE FROM event_rsvps ${seat}`, place);
+  return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** Step out of the queue for one evening, under the gathering lock the caller holds. False when this person was not waiting. */
+export async function leaveQueue(conn: PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+  const [r] = await conn.query<any>(
+    "UPDATE event_waitlist SET left_at = NOW() WHERE event_id = ? AND user_id = ? AND occurrence_key = ? AND promoted_at IS NULL AND left_at IS NULL",
+    [eventId, userId, occurrenceKey],
+  );
+  return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** One position in a queue: the row, and the moment it was taken, which joining again moves on. */
+export interface QueuePlace {
+  id: string;
+  since: Date;
+}
+
+/** Step out of one position in the queue, under the gathering lock the caller holds. A position taken since is another one, and stands. */
+export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): Promise<void> {
+  await conn.query("UPDATE event_waitlist SET left_at = NOW() WHERE id = ? AND created_at = ? AND promoted_at IS NULL AND left_at IS NULL", [place.id, place.since]);
+}
+
+/**
+ * Whether this person still has a place for this evening: a seat, or a live
+ * place in the queue, at a gathering that is still on. A fee belongs to a
+ * place, so whoever just took one asks this and gives it back on a no.
+ */
+export async function placeStands(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+  const place = [eventId, userId, occurrenceKey];
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') " +
+      "AND (EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
+      "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))",
+    [eventId, ...place, ...place],
+  );
+  return rows.length > 0;
+}
+
+/** Charges still held at a gathering whose row is gone, whole rows, for the settlement job (`settleFinishedSeats`) to end. */
+export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT c.* FROM event_seat_charges c LEFT JOIN events e ON e.id = c.event_id WHERE c.status = 'held' AND e.id IS NULL",
+  );
+  return rows;
 }
 
 /** Every queue place this member holds or held. Returns how many went. */

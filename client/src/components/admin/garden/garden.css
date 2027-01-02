@@ -8,7 +8,7 @@
 .gd-panel {
   background-color: var(--garden-surface);
   border: 1px solid color-mix(in srgb, var(--garden-gold) 32%, var(--garden-surface));
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--gd-shade) 60%, transparent);
 }
 .gd-tile {
   background-color: var(--garden-raised);
@@ -42,8 +42,25 @@
   border-color: var(--garden-lantern-lit);
   background-color: var(--garden-lantern-lit);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--garden-lantern-lit) 18%, transparent),
-    0 0 12px 2px color-mix(in srgb, var(--garden-lantern-lit) 55%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--gd-glow) 18%, transparent),
+    0 0 12px 2px color-mix(in srgb, var(--gd-glow) 55%, transparent);
+}
+/* LIT, IN DAYLIGHT (the light look). A glow is made of darkness: by day the lit lantern was a small brown dot that read as
+   a bullet, and it is the one mark a founder looks for every morning. So by day it is a flame: a drop with its point up, a
+   bright heart in amber, a firm dark edge (what keeps it 3:1 off its plaque) and a soft ring. It is larger than the hollow
+   one and filled, so the two are told apart by shape and size, never by colour alone. It takes the same room. */
+:root[data-admin-look="day"] .gd-lantern[data-lit="true"] {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: -0.125rem;
+  border-width: 1.5px;
+  border-radius: 6% 56% 56% 56%;
+  transform: rotate(45deg);
+  background-color: var(--gd-flame);
+  background-image: radial-gradient(circle at 64% 64%, var(--gd-flame-heart) 0 18%, transparent 58%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--gd-flame) 32%, transparent),
+    0 0 12px 4px color-mix(in srgb, var(--gd-flame) 48%, transparent);
 }
 
 /* ---------- A place ---------- */
@@ -71,7 +88,7 @@
   height: 3rem;
   object-fit: contain;
   /* `--gd-sprite-dim` is empty on an open place; a closed one names its dimming there (below). */
-  filter: var(--gd-sprite-dim, ) drop-shadow(0 4px 4px color-mix(in srgb, black 50%, transparent));
+  filter: var(--gd-sprite-light, ) var(--gd-sprite-dim, ) drop-shadow(0 4px 4px color-mix(in srgb, var(--gd-shade) 50%, transparent));
 }
 .gd-place[data-scaffolding="true"] .gd-sprite {
   opacity: 0.92;
@@ -121,34 +138,29 @@
 .gd-closed {
   --garden-wood: var(--garden-closed-wood);
   --garden-gold-lit: var(--garden-closed-ink);
-  --gd-sprite-dim: grayscale(0.7) brightness(0.5);
+  --gd-sprite-dim: var(--gd-closed-dim);
   flex-wrap: wrap;
   border-style: dashed;
   cursor: default;
 }
+/* In a row the words always stand beside the painting (3.5rem, and the gap), however long the line of who holds it: only
+   the button takes a line of its own. Both maps size the plaque themselves. */
 .gd-closed .gd-plaque {
   border-style: dashed;
+  flex-basis: calc(100% - 4.25rem);
 }
 .gd-latch {
   flex: none;
   color: var(--garden-closed-ink);
 }
-/* Who holds it: one line on the plaque's wood, shown on hover, on focus and on a tap. */
+/* Who holds it: the plaque's last line where the places are rows. On the map it is a plate over the painting (below). */
 .gd-held {
   display: block;
-  flex: 1 1 100%;
   min-width: 0;
-  margin-top: 0.25rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
-  border-radius: 0.5rem;
-  background-color: var(--garden-wood);
+  margin-top: 0.125rem;
   color: var(--garden-ink);
   line-height: 1.35;
   text-align: left;
-}
-.gd-held[hidden] {
-  display: none;
 }
 /* Ask to hold this: a real button, its edge the garden's gold. On the map it can stand on the brightest part of a
    painting (the beach's sand), so a ring of the plaque's wood runs round its edge: the gold always meets the wood. */
@@ -296,7 +308,7 @@
  * THE VEIL is the land itself: the picture is drawn at a little over half its strength, so the land's night shows
  * through it. That keeps the buildings and their plaques in front of the brightest painting, and it is what sets a
  * real lantern apart from the small painted ones behind it: a painted lantern is dimmed with its ground, a real one
- * burns at full strength on its plaque.
+ * burns at full strength on its plaque. By day the picture is the light, so nearly all of it shows (`--gd-veil`).
  *
  * NOT DRAWN, AND NOT FETCHED, where the places are rows. No rule that holds there names the picture, so the
  * browser never asks for it (measured: a rule that named it on a box with `content: none` was still fetched). The
@@ -310,7 +322,7 @@
   border-radius: inherit;
   background-size: cover;
   background-position: center;
-  opacity: 0.58;
+  opacity: var(--gd-veil);
   pointer-events: none;
 }
 .gd-land[data-land="own"]::before {
@@ -397,18 +409,51 @@
     width: clamp(3rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: var(--gd-sprite-dim, ) drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-light, ) var(--gd-sprite-dim, ) drop-shadow(0 14px 12px color-mix(in srgb, var(--gd-shade) 60%, transparent));
   }
   /* A closed place on the map: its button and its line stand under its plaque, and both show together, on hover, on
      focus and on a tap, so the painting is not crowded with buttons. Where the places are rows the button always shows. */
   .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
     display: none;
   }
-  .gd-place[data-lens="grounds"] > .gd-ask,
-  .gd-place[data-lens="grounds"] > .gd-held {
+  .gd-place[data-lens="grounds"] > .gd-ask {
     flex: none;
     max-width: 100%;
     margin-top: 0.375rem;
+  }
+  /* WHO HOLDS IT, OVER THE BUILDING: a plate standing on the plaque, over the painting, shown while the place is hovered
+     or focused. Nothing is pressed on it: a press goes through to the place. */
+  .gd-place[data-lens="grounds"] > .gd-plaque {
+    position: relative;
+  }
+  .gd-place[data-lens="grounds"] .gd-held {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.25rem);
+    width: max-content;
+    max-width: 13rem;
+    margin: 0;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--garden-gold);
+    border-radius: 0.5rem;
+    background-color: var(--garden-wood);
+    box-shadow: 0 8px 20px -8px color-mix(in srgb, black 70%, transparent);
+    transform: translateX(-50%);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .gd-place[data-lens="grounds"]:not([data-open="false"]):is(:hover, :focus-visible) .gd-held,
+  .gd-place[data-lens="grounds"][data-open="true"] .gd-held,
+  .gd-place-wrap[data-rooms-open="true"] .gd-held {
+    visibility: visible;
+  }
+  /* Escape folds the quick row and the plate with it. */
+  .gd-place-wrap[data-dismissed="true"] .gd-held {
+    visibility: hidden;
+  }
+  .gd-places > li:hover,
+  .gd-places > li:focus-within {
+    z-index: 2;
   }
   /* The quick row: the place's column, the row UNDER its plaque, flush with it so the pointer never crosses a gap.
      It never covers the painting or the plaque: a person presses the building first, and that press is the door's
@@ -442,12 +487,13 @@
     border: 1px solid color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
     border-radius: 0.625rem;
     background-color: var(--garden-wood);
-    box-shadow: 0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--gd-shade) 55%, transparent);
   }
   .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
-      drop-shadow(0 0 22px color-mix(in srgb, var(--garden-lantern-lit) 50%, transparent))
-      drop-shadow(0 14px 12px color-mix(in srgb, black 60%, transparent));
+      var(--gd-sprite-light, )
+      drop-shadow(0 0 22px color-mix(in srgb, var(--gd-glow) 50%, transparent))
+      drop-shadow(0 14px 12px color-mix(in srgb, var(--gd-shade) 60%, transparent));
   }
   /* The plaque stands IN FRONT of its painting's foot (the overseer, 28 Nov 2026: a painting's foot drew across the
      names). It overlaps the painting by less than its own top padding, so the name's box is always clear of it. */
@@ -464,7 +510,7 @@
     border-color: color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--garden-gold-lit) 25%, transparent),
-      0 6px 16px -4px color-mix(in srgb, black 55%, transparent);
+      0 6px 16px -4px color-mix(in srgb, var(--gd-shade) 55%, transparent);
   }
   .gd-place[data-lens="grounds"]:hover .gd-plaque {
     border-color: var(--garden-gold);
@@ -539,7 +585,7 @@
     width: clamp(2.5rem, calc(var(--gd-w) * 1cqw), 13.5rem);
     max-width: 100%;
     height: auto;
-    filter: var(--gd-sprite-dim, ) drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+    filter: var(--gd-sprite-light, ) var(--gd-sprite-dim, ) drop-shadow(0 8px 8px color-mix(in srgb, var(--gd-shade) 60%, transparent));
   }
   /* A place with rooms keeps the small map's look: its door centred in its column. */
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place-wrap {
@@ -549,15 +595,20 @@
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-closed[data-lens="grounds"]:not([data-open="true"]) > .gd-ask {
     display: none;
   }
-  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] > :is(.gd-ask, .gd-held) {
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] > .gd-ask {
     flex: none;
     max-width: 100%;
     margin-top: 0.25rem;
   }
+  /* The small map is a lantern and a name a place: who holds it is read on the wide map and in the rows. */
+  :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place .gd-held {
+    display: none;
+  }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"][data-lit="true"] .gd-sprite {
     filter:
-      drop-shadow(0 0 14px color-mix(in srgb, var(--garden-lantern-lit) 50%, transparent))
-      drop-shadow(0 8px 8px color-mix(in srgb, black 60%, transparent));
+      var(--gd-sprite-light, )
+      drop-shadow(0 0 14px color-mix(in srgb, var(--gd-glow) 50%, transparent))
+      drop-shadow(0 8px 8px color-mix(in srgb, var(--gd-shade) 60%, transparent));
   }
   /* The plaque: the lantern, then the name, on one line. */
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"] .gd-plaque {
@@ -578,7 +629,7 @@
     border-color: color-mix(in srgb, var(--garden-gold-deep) 80%, var(--garden-gold));
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--garden-gold-lit) 25%, transparent),
-      0 4px 10px -4px color-mix(in srgb, black 55%, transparent);
+      0 4px 10px -4px color-mix(in srgb, var(--gd-shade) 55%, transparent);
   }
   :is(.gd-grounds[data-compact="true"], .gd-frame[data-dock="expanded"] .gd-frame-main .gd-grounds) .gd-place[data-lens="grounds"]:hover .gd-plaque {
     border-color: var(--garden-gold);
@@ -642,6 +693,11 @@
     min-height: max(22rem, calc(var(--gd-units, 52) * var(--gd-k-floor) + 3 * (var(--gd-plaque) + var(--gd-quick)) + 4 * var(--gd-rowgap)));
     max-height: none;
   }
+  /* Where a place is closed to the reader (a member's garden), what opens under its plaque is a button to ask, so the
+     line kept free under every row is a finger tall and the button lands on empty ground too. */
+  .gd-grounds[data-fill="true"]:has(.gd-closed) .gd-land {
+    --gd-quick: 3.25rem;
+  }
   .gd-grounds[data-fill="true"] .gd-places > li {
     left: calc(var(--gd-wx) * 1%);
     top: calc(var(--gd-above) * var(--gd-k) + var(--gd-rows) * (var(--gd-plaque) + var(--gd-quick) + var(--gd-rowgap)) + var(--gd-rowgap));
@@ -659,9 +715,16 @@
   }
   /* The plaque stands in front of the painting's foot by 0.25rem, less than its top padding and edge, so no painting
      ever crosses its name. Its line is one short word (places.ts `short`), never cut. */
+  /* Wide enough for the longest name on ONE line ("The Sun Watchtower"): on two, its sign stood 19 px taller than the
+     rest, so its own quick row left the land and its neighbour's row crossed it (check-garden-doors, 23 Dec 2026). Thirteen
+     by Rye's yes to the picture (23 Dec 2026).
+     A longer name, a person's own or another language's, takes the smaller size before it takes a second line. */
+  .gd-grounds[data-fill="true"] .gd-place-name[data-long] {
+    font-size: 0.875rem;
+  }
   .gd-grounds[data-fill="true"] .gd-place[data-lens="grounds"] > .gd-plaque {
     min-width: 8rem;
-    max-width: 11rem;
+    max-width: 13rem;
     margin-top: -0.25rem;
     padding: 0.25rem 0.75rem 0.3125rem;
   }
@@ -754,7 +817,7 @@
   border: 1px solid color-mix(in srgb, var(--garden-gold) 45%, var(--garden-surface));
   border-radius: 0.625rem;
   background-color: var(--garden-surface);
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, black 60%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--gd-shade) 60%, transparent);
 }
 .gd-scenery-item {
   display: flex;

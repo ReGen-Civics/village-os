@@ -271,7 +271,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
       {agreed && (
         <p className="px-4 pb-2 text-xs text-stone-600">
           <Trans>You agreed on {agreed.at.slice(0, 10)} that the guide may send your questions to {agreed.provider}.</Trans>{" "}
-          <button type="button" onClick={() => void takeBack()} className="font-medium text-teal-deep underline">
+          <button type="button" onClick={() => void takeBack()} className="font-medium text-foreground underline">
             <Trans>Take back my yes</Trans>
           </button>
         </p>
@@ -292,7 +292,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
       <p className={`px-4 pb-3 text-xs text-stone-600 ${short ? "hidden" : ""}`} data-companion-footnote="">
         <Trans>
           The guide never changes the canvas. To change an answer, suggest it under Say on the block.{" "}
-          <Link href="/profile" className="text-teal-deep underline">Your profile</Link> holds anything it drafted for you.
+          <Link href="/profile" className="text-foreground underline">Your profile</Link> holds anything it drafted for you.
         </Trans>
       </p>
     </div>

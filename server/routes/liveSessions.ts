@@ -142,6 +142,7 @@ import {
 } from "../../shared/sessions";
 import { ON_BEHALF_REFUSALS as OB } from "../../shared/sessionOnBehalf";
 import { refuse } from "../lib/refuse";
+import { readOnlyReason } from "../db/readOnlyRequest";
 
 /**
  * `exportMemberSessions` travels through this module so server/index.ts reads
@@ -278,7 +279,7 @@ export function register(app: Express, deps: Deps): void {
    */
   const current = async (pool: Parameters<typeof sessionForViewer>[0], id: number, viewer: Viewer) => {
     const found = await sessionForViewer(pool, id, viewer);
-    if (!found || !mayBeStale(found.s, Date.now())) return found;
+    if (!found || readOnlyReason() || !mayBeStale(found.s, Date.now())) return found;
     const closed = await closeStaleRooms(pool, ctx, notices, new Date(), id);
     return closed.length ? sessionForViewer(pool, id, viewer) : found;
   };
@@ -344,9 +345,12 @@ export function register(app: Express, deps: Deps): void {
     const admin = await isAdmin(req);
     const viewer = { no: await memberNo(pool, String(user.id)), admin };
     // A room nobody closed closes now, so the list never offers its arrival round to a late joiner.
-    await closeStaleRooms(pool, ctx, notices);
-    // And an item a session left on its agenda without settling it is mended before the list is read.
-    await reconcileLibrary(pool);
+    // A request that may not write (server/db/readOnlyRequest.ts) reads the list as it stands, and the next visit closes it.
+    if (!readOnlyReason()) {
+      await closeStaleRooms(pool, ctx, notices);
+      // And an item a session left on its agenda without settling it is mended before the list is read.
+      await reconcileLibrary(pool);
+    }
     const lists = await listSessions(pool, viewer, ctx);
     const library = await libraryFor(pool, { userId: String(user.id), admin }, ctx);
     // Each circle's next meeting, from its rhythm (server/lib/sessionRhythm.ts).

@@ -40,12 +40,12 @@ import { sameAddress, endUnprovenPassword, proveAddress } from "../lib/emailVeri
 import { holdsUnprovenPassword, isUnclaimable } from "../lib/oauthAccounts";
 import { codeMatches, domainTakesMail, hashCode, makeCode, sendCodeLetter, type CodeLetterDeps, type MailLookup } from "../lib/entranceCode";
 import { codesSentTo, countWrongTry, deletePortalCodesFor, insertPortalCode, latestPortalCode, takePortalCode } from "../repos/portalCodes";
-import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, LOOK_GRACE_MS, RESEND_AFTER_MS, backdropOf, cleanCode, type LookStatus } from "../../shared/entrance";
+import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, RESEND_AFTER_MS, backdropOf, cleanCode, lookClosed, type LookStatus } from "../../shared/entrance";
 import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_MAX, MIN_FILL_MS, parseEntrance, roleSlugOf, safeNext, type EntranceStatus, type PortalEntry } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
-import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, type HumanVerdict } from "../lib/entrance";
+import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, withEntranceHint, type HumanVerdict } from "../lib/entrance";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import { registerJob } from "../lib/scheduler";
 import { entryLook, markEntryInvited, markEntryVerified, type EntryLook } from "../repos/portalEntries";
@@ -148,6 +148,8 @@ export interface EntranceHandle {
    * as it is sent (server/routes/openProposals.ts).
    */
   verifiedAddress(req: Request): Promise<string | null>;
+  /** The page shell with the entrance's hint on `<html>`, for a request that stands outside it (server/lib/entrance.ts, `withEntranceHint`). */
+  shellHint(html: string, req: Request): string;
 }
 
 export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle {
@@ -159,8 +161,8 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   const stateOf = (e: EntryLook): "in" | "look" | "code" => {
     if (!e.codeRequired || e.verified) return "in";
     // The clock starts at the first counted page, never at the role and apply pages (rehearsal finding 2).
-    const over = (e.lookStartedAt !== null && now() - e.lookStartedAt > lookMs() + LOOK_GRACE_MS) || e.views > lookPages();
-    return over ? "code" : "look";
+    const look = { startedAt: e.lookStartedAt ?? now(), lookMs: lookMs(), lookPages: lookPages() };
+    return lookClosed(look, e.views, now()) ? "code" : "look";
   };
   /** This device's own entry id, from its signed cookie, or null. */
   const ownEntry = (req: Request): string | null => readEntry(deps.secret, cookieValue(req), now());
@@ -189,7 +191,15 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     const e = id ? await entryLook(deps.getPool(), id) : null;
     return e && e.verified && !e.isTest && e.emailKey ? e.emailKey : null;
   };
-  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress };
+  const shellHint = (html: string, req: Request): string => {
+    try {
+      return withEntranceHint(html, { required: deps.boolVar("entrance.required"), path: req.path, hasEntry: !!cookieValue(req) || !!cookieValue(req, EVENT_PASS_COOKIE) || carriesPass(req, deps.passToken()), poster: deps.stringVar("entrance.background_video").trim() ? deps.stringVar("entrance.background_poster") : "" });
+    } catch {
+      // Dials not loaded yet: the page goes out as it always did.
+      return html;
+    }
+  };
+  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress, shellHint };
   const secureOf = (req: Request) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
 
   const siteKey = (): string | null => {
@@ -357,6 +367,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       }
     }
     await markEntryVerified(pool, id, new Date(now()), userId);
+    entered.forget(id);
     await listIfYes(id);
     return { ok: true, signedIn };
   }

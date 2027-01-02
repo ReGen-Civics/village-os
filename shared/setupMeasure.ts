@@ -80,6 +80,7 @@
  * The client's client/src/components/admin/setupProgress.ts re-exports it beside the editors list.
  */
 import { isCleared } from "./brandCleared";
+import { GAME_CONFIG } from "./gameConfig";
 import { HUMAN_NEEDS } from "./needs";
 import type { HelperStatus } from "./adminHelper";
 
@@ -424,6 +425,19 @@ export function measureSetup(
       total: null,
     };
   });
+}
+
+/**
+ * WHETHER NOBODY HAS BEGUN HERE: the village still goes by the platform's own name, with no picture, no step finished and
+ * none ticked. It is how the guide knows a genuinely new village from one that is running, and from a founder coming back.
+ * A document that did not arrive is not an answer, so it is never "nobody".
+ */
+export function nobodyHasBegun(brand: BrandLike | null | undefined): boolean {
+  if (!brand) return false;
+  const name = String((brand as { project?: { name?: unknown } }).project?.name ?? "").trim();
+  if (name && name !== GAME_CONFIG.project.name) return false;
+  const rows = measureSetup(brand);
+  return rows.every((r) => r.state !== "done" && !r.declaredDone) && (rows.find((r) => r.key === "images")?.filled ?? 0) === 0;
 }
 
 /** Whether every step is finished, for the Admin shell's nav posture. The

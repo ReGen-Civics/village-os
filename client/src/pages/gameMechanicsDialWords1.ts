@@ -137,7 +137,7 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
   },
   "redemption.currencies": {
     label: msg({ message: "Currencies a member may redeem into", context: "game variable redemption.currencies, label" }),
-    description: msg({ message: "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.", context: "game variable redemption.currencies, description" }),
+    description: msg({ message: "Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.", context: "game variable redemption.currencies, description" }),
   },
   "redemption.rate_source": {
     label: msg({ message: "Where the rate comes from", context: "game variable redemption.rate_source, label" }),

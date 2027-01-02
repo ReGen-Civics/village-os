@@ -12,13 +12,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
+import { openAfresh } from "@/pages/Entrance";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { writeStored } from "@/lib/safeStorage";
-import EntranceBackdrop, { GLASS, VIDEO_WORLD } from "@/components/EntranceBackdrop";
+import { FILM } from "@/pages/Entrance";
 import type { EntranceBackdrop as EntranceBackdropValue } from "@shared/entrance";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, HINT, LABEL, LEDE, LINK, STATEMENT, WORLD } from "@/components/journey/look";
 import { CODE_LENGTH, RESEND_AFTER_MS, cleanCode } from "@shared/entrance";
+
+const { Backdrop: EntranceBackdrop, GLASS, VIDEO_WORLD } = FILM;
 
 export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = null }: { sentTo: string; next: string; onChangeEmail: () => void; backdrop?: EntranceBackdropValue | null }) {
   const { t } = useLingui();
@@ -61,8 +64,8 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
       }
       // An address that already had an account is signed in by its code.
       if (body?.token) writeStored("local", TOKEN_KEY, body.token);
-      // A full load of the page they were opening, so every read starts again with the address proved.
-      window.location.assign(next);
+      // The page they were opening, with every read started again now that the address is proved.
+      openAfresh(next);
     } catch {
       setMessage({ tone: "alert", text: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });
     } finally {
@@ -88,7 +91,7 @@ export default function EntranceCode({ sentTo, next, onChangeEmail, backdrop = n
   };
 
   return (
-    <Layout>
+    <Layout atTheDoor>
       <div className={backdrop ? `${WORLD} ${VIDEO_WORLD}` : WORLD}>
         {backdrop && <EntranceBackdrop backdrop={backdrop} />}
         <section className={backdrop ? `container mt-[8svh] flex max-w-2xl flex-col gap-8 py-12 sm:py-16 ${GLASS}` : "container flex max-w-2xl flex-col gap-8 py-12 sm:py-20"} data-entrance-code="">

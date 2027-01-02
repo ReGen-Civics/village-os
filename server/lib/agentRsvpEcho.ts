@@ -23,7 +23,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import type { MailLanguage } from "../../shared/mailLanguage";
-import { seatPriceSentence } from "../../shared/seatPriceWords";
+import { seatPriceSentence, type NamedSeatPrice } from "../../shared/seatPriceWords";
 import { rsvpStatusOf } from "../repos/commsEventFacts";
 import { type ConfirmCheck, type createConfirmSpendBook, verifyConfirmToken } from "./agentTokens";
 import { getCalendarRow } from "./calendar";
@@ -31,16 +31,8 @@ import { fromLedgerUnits } from "./economy";
 import { seatChargeFor, seatPriceFor } from "./eventSeats";
 import { tokenDef } from "./ledger";
 
-/** What the echo carries when the answer would take a fee. */
-export interface EchoedSeatPrice {
-  /** Whole units of the token, the number the host set. */
-  seatPrice: number;
-  seatToken: string;
-  /** The village's own word for the token. */
-  seatTokenName: string;
-  /** "The price is 12 credits.", in the member's language. */
-  priceSentence: string;
-}
+/** What the echo carries when the answer would take a fee. An assistant's draft carries the same (server/lib/rsvpDraftPrice.ts). */
+export type EchoedSeatPrice = NamedSeatPrice;
 
 export interface RsvpEcho extends Partial<EchoedSeatPrice> {
   eventId: string;

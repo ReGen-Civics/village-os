@@ -66,20 +66,40 @@ export interface PowerHolding {
 
 /** Who holds a place: its roles with their people, and whether it is held by default alone. */
 export interface PlaceHolders {
-  roles: Array<{ role: string; people: string[] }>;
+  /** The roles that hold it by name first, then the founding ones that look after the rest of it (`byDefault`). */
+  roles: Array<{ role: string; people: string[]; byDefault: boolean }>;
   /** True when no holding of any of the place's powers names it outright: the place is held by default, which is a gap. */
   byDefaultOnly: boolean;
 }
 
-/** Who holds a place, from the holdings handed in, the roles in the order they first appear and each person once. */
+/**
+ * Who holds a place, from the holdings handed in: each role and each person once, the roles that hold it by name first
+ * in the order they appear, then the founding ones. A role that holds any of it by name is said by name.
+ */
 export function holdersOf(place: AdminPlace, holdings: readonly PowerHolding[], acts: readonly AdminAct[] = ADMIN_ACTS): PlaceHolders {
   const powers = new Set(powersOf(place, acts));
   const mine = holdings.filter((h) => powers.has(h.power));
-  const roles: Array<{ role: string; people: string[] }> = [];
+  const roles: PlaceHolders["roles"] = [];
   for (const h of mine) {
     let row = roles.find((x) => x.role === h.role);
-    if (!row) roles.push((row = { role: h.role, people: [] }));
+    if (!row) roles.push((row = { role: h.role, people: [], byDefault: h.byDefault }));
+    if (!h.byDefault) row.byDefault = false;
     for (const p of h.people) if (!row.people.includes(p)) row.people.push(p);
   }
-  return { roles, byDefaultOnly: mine.every((h) => h.byDefault) };
+  return { roles: [...roles.filter((r) => !r.byDefault), ...roles.filter((r) => r.byDefault)], byDefaultOnly: mine.every((h) => h.byDefault) };
+}
+
+/** One row of the platform's "who holds this power" answer (server/lib/villagePowers.ts), as this file reads it. */
+export interface PowerRowHolders {
+  capability: string;
+  holders?: ReadonlyArray<{ role: string; people: readonly string[]; byDefault: boolean }>;
+}
+
+/**
+ * Every place with who holds it, from the platform's own rows. `names` false leaves every person out and keeps the roles:
+ * the reader may not read who sits in them (the circle card's rule).
+ */
+export function holdersByPlace(rows: readonly PowerRowHolders[], names: boolean): Record<AdminPlace, PlaceHolders> {
+  const holdings: PowerHolding[] = rows.flatMap((r) => (r.holders ?? []).map((h) => ({ power: r.capability, role: h.role, people: names ? h.people : [], byDefault: h.byDefault })));
+  return Object.fromEntries(ADMIN_PLACES.map((p) => [p, holdersOf(p, holdings)])) as Record<AdminPlace, PlaceHolders>;
 }

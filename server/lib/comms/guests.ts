@@ -268,19 +268,23 @@ const seatRefusal = (reason: string, message?: string, lang?: MailLanguage): Sea
  *
  * A GATHERING WITH A SEAT PRICE IS NEVER TAKEN HERE. This is the one function every one-press door seats a person through (the next-gathering
  * button, a guest's confirmation, a member's), and it decides at the moment of the press, from the gathering as it is now, so a price set
- * after a letter went out is met the same way. The person is sent to the gathering's own page, where the price is shown; the same sentence
- * a guest has always read says so. A seat already saved is given back by `giveSeatBack`, not here.
+ * after a letter went out is met the same way, and so is one saved during the press, because the seat is asked for as a free one. The
+ * person is sent to the gathering's own page, where the price is shown; the same sentence a guest has always read says so. A seat already
+ * saved is given back by `giveSeatBack`, not here.
  */
 export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: string, occurrenceKey: string, lang?: MailLanguage): Promise<SeatOutcome> {
   const row = await getCalendarRow(pool, eventId);
   // A guest reads the sentence a guest always has (create an account); a member is sent to the gathering's page, which the price page also offers.
-  if (row && row.seatPrice > 0) return { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
+  const priced: SeatOutcome = { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
+  if (row && row.seatPrice > 0) return priced;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined);
+    const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined, null);
     if (answered.ok) return { kind: "going" };
+    if (answered.reason === "price_changed") return priced;
     if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message, lang);
-    const queued = await joinWaitlist(pool, eventId, personKey, occurrenceKey || undefined);
+    const queued = await joinWaitlist(pool, eventId, personKey, occurrenceKey || undefined, null);
     if (queued.ok) return { kind: "waitlisted", position: queued.position };
+    if (queued.reason === "price_changed") return priced;
     if (queued.reason === "already_going") return { kind: "going" };
     if (queued.reason !== "not_full") return seatRefusal(queued.reason, queued.message, lang);
   }

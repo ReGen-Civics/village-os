@@ -25,7 +25,7 @@ export default function SeraPanel({ roleId, onTake }: { roleId: string; onTake: 
     };
   }, [roleId]);
 
-  if (error) return <p role="alert" className="text-sm font-semibold text-coral">{error}</p>;
+  if (error) return <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>;
   if (!data) return <p role="status" className={LEDE}><Trans context="role editor sera">Reading Sera's version</Trans></p>;
   if (!data.differences.length) return <p className={LEDE}><Trans context="role editor sera">Sera's version and this role say the same.</Trans></p>;
   return (

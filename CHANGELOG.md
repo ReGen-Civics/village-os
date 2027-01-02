@@ -43,6 +43,34 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.10.11 (2027-01-02)
+
+Admin has a light look and more room on a phone, the entrance opens in half the time, and a gathering's price is named before any yes.
+
+### What changed for your village
+
+- **The garden is the main Admin, and it has a light look.** Everybody opens at night, as before; a person who prefers light colours turns on "Light look" in their own settings, top right, on that device. The old admin dashboard stays as a backup: "See the old admin dashboard" is in the line under the header on a computer, and in your settings on a phone. A device that had chosen the old dashboard keeps it, and "Return to the garden" leads back. There is nothing to do and no database change. Reload any Admin page left open in a browser tab.
+- **On a phone, a room in Admin has most of the first screen.** The way back, the building's name, the language and your settings stand in one row, and a building's side tools fold behind one button that says how many things wait.
+- **Each building says who holds it:** the roles, with the first names of the people in them, and which part nobody holds by name yet. You can give the buildings names of your own, kept in your browser, and choose to open on the Fire instead of the map.
+- **Leaving a page in Admin with unsaved edits always asks first,** with Back, a swipe, a search result or a link. A link copied from Admin opens the page itself for a person without Admin.
+- **The entrance comes sooner, and its button is always there.** On a slow phone the picture and the welcome stand in less than half the time. "Come in" is on the first screen of every phone, and a link to one role says that the role is just inside.
+- **After the entrance, any address opens on the page that was asked for,** a link to one section and a saved application's private link among them. A visitor's look is counted through the whole visit.
+- **The launch vote asks once more before a yes.** Yours may be the last yes it needs, and a started Game can't be stopped. A no, and every other vote, go as before.
+- **An assistant's RSVP draft names the gathering's price, and your yes is for that price.** When the village's assistant or a companion drafts an RSVP for you and the gathering has a price, the card names the price before you say yes, in your language. Your yes is for that amount: if the host saves another price before it arrives, nothing is taken, the draft waits, and the card shows the price as it is now. The calendar page works the same way with the price beside its button and beside "Join the line". A place given up while its fee is on the way gets the fee back, and so does one at a gathering that is removed in that moment. Pressing "Join the line" while you are already waiting keeps your position, whatever the answer is. And when a fee is not taken, because your balance does not cover it or the price changed, your earlier maybe or "can't make it" stands as it was. A free gathering is answered as before. No setting and no migration; going back is safe.
+- **An agent's read of an admin path asks no permission: `admin_read`.** The connector had one admin tool, `admin_request`, that both reads and writes, so a client such as Claude asked its person to approve every call of it, a plain read included, and an agent could wait a day on a yes for something that changes nothing. The connector now has a second tool, `admin_read`, that takes GET and HEAD alone and is announced to the client as a read. It asks nobody, so it is the stricter of the two: `admin_read` answers only the reads a village has named, which are its own agent paths list and the reads that ship open, and everything else goes through `admin_request`. For a read the village has named it answers what `admin_request` answers, under the same rules, the Anchor's switch for applicant data and everything that is always a person's among them. A read kept for a person's yes is refused by `admin_read` even on the list, and so are the downloads, whole files and key set-up pages a person reads for themselves. A page that writes something as it is read, such as one that settles a list on the way, is refused too: a read made this way runs where nothing can be written. It leaves the same record of what the agent did and the same line in the Macaw Nest, now worded as a read. Any other method sent to it is refused in words that point to `admin_request`, where every write still shows the person what it would do first. `admin_request` still takes reads, for a client holding an older tool list. What you must do: nothing. To let an agent read one more admin path without its person being asked, a person adds that path to the agent paths list. A connector finds the new tool the next time it lists the tools, which for some clients means disconnecting it and connecting it again. No migration, and it touches no data.
+- **An assistant drafts the map while the village's map is open.** The two calls a founder's own assistant uses, one to read the brief for drafting the map and one to keep a draft, now follow the map module (How Power Is Held, in Admin, Modules), as the map's own pages do. While it is off they answer "not found" and nothing is written. In preview they answer an admin's assistant, so a founder can have a map drafted and look at it before the village sees one. In a village that has launched, opening the map, even to preview, takes whoever holds the power to switch modules, or a village vote, as for every module. A draft already kept stays where it is.
+- **On an iPhone, a dialog closes when you tap beside it.** The packages are brought up to date.
+
+### What you must do
+
+Nothing. To let an agent read one more admin page without asking, add its path to the agent paths list yourself.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
 ## 1.10.10 (2027-01-01)
 
 Two dozen small faults put right in saving, applying, signing in and gatherings, and an agent that answers a gathering for you names its price first. Please take this release before the next cycle closes.

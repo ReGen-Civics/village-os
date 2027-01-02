@@ -41,7 +41,7 @@ vi.mock("@/lib/gameApi", () => ({
   useGameConfig: () => null, // the how-to guide's download link reads the village's config (feedback/GuideDownload.tsx)
 }));
 
-import EditWordsRoot from "./EditWordsRoot";
+import EditWordsDoor from "./EditWordsDoor";
 import EditWordsRow from "./EditWordsMenuRow";
 import { forgetWordsSwitch } from "./wordsSwitch";
 import { forgetHolder, loadMyWords, refreshDesk } from "@/i18n/holderWords";
@@ -84,7 +84,7 @@ function Page({ variant = "menu" }: { variant?: "menu" | "drawer" | "sheet" }) {
       <Wiring />
       <EditWordsRow variant={variant} />
       <EditWordsRow variant="drawer" />
-      <EditWordsRoot />
+      <EditWordsDoor />
     </>
   );
 }
@@ -236,7 +236,7 @@ describe("turning it on", () => {
       <>
         <Wiring />
         <EditWordsRow variant="sheet" onDone={done} />
-        <EditWordsRoot />
+        <EditWordsDoor />
       </>
     );
     fireEvent.click(await screen.findByRole("switch", { name: /edit words/i }));

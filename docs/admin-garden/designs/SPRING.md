@@ -470,7 +470,7 @@ On a phone, old needs "Home Sections" and a pick to reach a tab (2); the Spring'
 | A72 | Integrations, signing key, voice transcription, list number, connector setup | `?tab=integrations` | Connections (states, Save, Disconnect, signing key, sealing key, voice, list number, webhook addresses); the connector panel through "How to connect it" on Agents; the Integrations room whole | kept |
 | D3 | Layer status | `/setup-game` | its facts are N3, N4 and N5; the setup game keeps its view | kept there, read here |
 | F2 | Guide key step | wizard | the guide's key card in Connections, under The guide and voice; the wizard keeps its step (a door, as the ledger says) | kept as a door |
-| G13 | Health strip | every admin page | Now is the full read; in the garden the status band carries the one line ("The village is well." or "{n} things need a look.") that opens Now; with the switch off the strip is unchanged | kept |
+| G13 | Health strip | every admin page | Now is the full read; in the garden the status band carries the one line ("The village is well." or "{n} things need a look.") that opens Now. Until that line and the Spring's own lantern (Q6) are built, every room carries one line while a connection is broken, and nothing when all is well (`HealthStrip`, `full={false}`, 24 Dec 2026) | kept |
 | G19 | Village answers | every admin page | N9 on Now and on the Fire (Q12); unchanged with the switch off | kept |
 | H7 | Agent accounts | inside Players | Agents: the shelf, Mark, Stop it, the path list, full access, reads open, approved writes, what it did, Undo; the Gate's person sheet has the door | moved, kept in Players with the switch off |
 | H8 | AI agents approval | inside Players | the top of Agents | moved, kept in Players with the switch off |
