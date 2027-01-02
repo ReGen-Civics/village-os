@@ -15,6 +15,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "camp.askHost": msg({ message: "We can't add that email here. Ask whoever invited you.", context: "server message: camp" }),
   "camp.badAddress": msg({ message: "That email address does not look right.", context: "server message: camp" }),
   "camp.badVote": msg({ message: "Up, down, or sit out.", context: "server message: camp" }),
+  "camp.badWhatsapp": msg({ message: "Write the WhatsApp number with its country code first, like +506 0000 0000.", context: "server message: camp" }),
   "camp.blockDay": msg({ message: "Choose one of the camp's days.", context: "server message: camp" }),
   "camp.blockGone": msg({ message: "That time is no longer on the schedule.", context: "server message: camp" }),
   "camp.blockTime": msg({ message: "The end has to come after the start.", context: "server message: camp" }),

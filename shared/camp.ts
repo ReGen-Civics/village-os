@@ -24,6 +24,7 @@
  * Pure and isomorphic: no clock is read here and nothing is fetched.
  */
 
+import type { CampReach } from "./campContact";
 import type { CampPicture } from "./campPictures";
 import type { EntranceBackdrop } from "./entrance";
 
@@ -257,12 +258,16 @@ export const mayEnter = (p: Pick<CampPerson, "group" | "decision">): boolean => 
 
 export type NextStep = "coming_days" | "coming_open" | "cant" | "later_owed" | "later_done" | "no_owed" | "no_done" | "undecided_sent" | "waiting" | "email_next" | "personal_next" | "invite" | "decide";
 
+/** Not being invited this time, and they know of the camp: somebody wrote to them or may have, they opened its page, or they answered. Only they are owed a kind reply: nobody is told no to something they never heard of (the lead, 31 Dec 2026). */
+export const owedKindly = (p: Pick<CampPerson, "group" | "decision" | "reply" | "invited" | "emailed" | "emailUnsure" | "openedAt">): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait") && (p.invited || p.emailed || p.emailUnsure || !!p.openedAt || !!p.reply);
+
 /** The one thing that is next for a person. */
-export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed">): NextStep {
+export function nextStep(p: Pick<CampPerson, "group" | "decision" | "reply" | "days" | "kind" | "invited" | "invitedBy" | "emailed" | "emailUnsure" | "openedAt">): NextStep {
   if (p.reply === "cant") return "cant";
   if (isComing(p)) return p.days.length ? "coming_days" : "coming_open";
-  if (p.decision === "no") return p.kind ? "no_done" : "no_owed";
-  if (p.decision === "wait") return p.kind ? "later_done" : "later_owed";
+  const owed = owedKindly(p) && !p.kind;
+  if (p.decision === "no") return owed ? "no_owed" : "no_done";
+  if (p.decision === "wait") return owed ? "later_owed" : "later_done";
   if (p.invited || p.emailed) {
     if (!hasYes(p)) return "undecided_sent";
     if (isAsked(p)) return "waiting";
@@ -287,7 +292,7 @@ export function inStep(step: DeskStep, p: CampPerson, myVote: CampVote | ""): bo
     case "reply":
       return p.reply ? isComing(p) && p.days.length === 0 : p.invited || p.emailed;
     case "kind":
-      return !isCore(p) && (p.decision === "no" || p.decision === "wait") && !p.kind;
+      return owedKindly(p) && !p.kind;
   }
 }
 
@@ -338,6 +343,9 @@ export interface CampWords {
   host: string;
   hostEs: string;
   contact: string;
+  /** The number the WhatsApp button writes to, and the addresses the email button does. Empty is no button (shared/campContact.ts). */
+  whatsapp: string;
+  email: string;
   place: string;
   /** A picture on each line, with its day (shared/campPictures.ts). */
   pictures: string;
@@ -358,7 +366,7 @@ export interface CampDeskWords {
   replyTo: string;
 }
 
-export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", place: "", pictures: "" };
+export const EMPTY_WORDS: CampWords = { doorLine: "", purpose: "", purposeEs: "", about: "", aboutEs: "", expect: "", expectEs: "", host: "", hostEs: "", contact: "", whatsapp: "", email: "", place: "", pictures: "" };
 export const EMPTY_DESK_WORDS: CampDeskWords = { notice: "", stepVote: "", stepDecide: "", stepInvite: "", stepReply: "", leads: [], subject: "", message: "", shortText: "", replyTo: "" };
 
 const LONG_WORDS: ReadonlySet<string> = new Set(["purpose", "purposeEs", "about", "aboutEs", "expect", "expectEs", "pictures", "message"]);
@@ -612,6 +620,7 @@ export interface GuestView {
   /** Guests who said their name may be shown: a first name and their days. Empty until `confirmed` says a number. */
   guests: { name: string; days: Day[] }[];
   pictures: CampPicture[];
+  reach: CampReach;
   perDay: Record<Day, number>;
   runs: Run[];
   /** `hasEmail` is false for a guest the village has no address for: they came by their private link, and may add their own. */

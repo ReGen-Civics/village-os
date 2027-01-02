@@ -12,6 +12,7 @@
  * Raw SQL lives here and nowhere else. No cache sits above these tables.
  */
 import { emailKeyOf } from "../../shared/comms/address";
+import { contactFields } from "../../shared/campContact";
 import { ERASED_ADDRESS, ERASED_SUBJECT } from "./commsPeople";
 import { EMAIL_KEY_IS, twice } from "./exactAddress";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
@@ -129,6 +130,12 @@ async function run(db: Db, sql: string, args: unknown[] = []): Promise<number> {
 
 // ── The camp ────────────────────────────────────────────────────────────────
 
+/** The camp's words as they stand in the row. One saved before it had a field each for WhatsApp and email reads them out of its contact line. */
+const wordsIn = (raw: unknown): CampWords => {
+  const w = { ...EMPTY_WORDS, ...(doc(raw) as Partial<CampWords>) };
+  return "whatsapp" in doc(raw) ? w : { ...w, ...contactFields(w.contact) };
+};
+
 const toCamp = (r: RowDataPacket): CampRow => {
   const { join, ...desk } = doc(r.desk_words);
   return {
@@ -137,7 +144,7 @@ const toCamp = (r: RowDataPacket): CampRow => {
     startsOn: str(r.starts_on),
     endsOn: str(r.ends_on),
     coreFrom: orNull(r.core_from),
-    words: { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>) },
+    words: wordsIn(r.words),
     desk: { ...EMPTY_DESK_WORDS, ...(desk as Partial<CampDeskWords>) },
     join: typeof join === "string" ? join : "",
     rev: Number(r.rev),
@@ -417,7 +424,7 @@ export async function campsToClear(db: Db, days: number): Promise<string[]> {
     await rows(
       db,
       "SELECT id FROM camps WHERE ends_on < DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) AND (EXISTS (SELECT 1 FROM camp_people p WHERE p.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_votes v WHERE v.camp_id = camps.id) OR EXISTS (SELECT 1 FROM camp_feedback f WHERE f.camp_id = camps.id AND f.open_to_all = 0) " +
-        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0 " +
+        "OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.contact')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.whatsapp')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(words, '$.email')), '') <> '' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(desk_words, '$.replyTo')), '') <> '' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(desk_words, '$.leads')), 0) > 0 " +
         `OR ${JOIN} <> '')`,
       [days],
     )
@@ -441,7 +448,7 @@ const setWords = (db: Db, id: string, words: CampWords, desk: CampDeskWords) => 
 export async function clearHostDetails(db: Db, id: string): Promise<void> {
   await closeJoin(db, id);
   const r = (await rows(db, "SELECT words, desk_words FROM camps WHERE id = ?", [id]))[0];
-  if (r) await setWords(db, id, { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>), contact: "" }, { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>), replyTo: "", leads: [] });
+  if (r) await setWords(db, id, { ...wordsIn(r.words), contact: "", whatsapp: "", email: "" }, { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>), replyTo: "", leads: [] });
 }
 
 /** Somebody who leaves the village stops getting guests' replies, on every camp that sent them there. */
@@ -449,7 +456,7 @@ export async function forgetReplyAddress(db: Db, emailKey: string): Promise<void
   for (const r of await rows(db, "SELECT id, words, desk_words FROM camps")) {
     const desk = { ...EMPTY_DESK_WORDS, ...(doc(r.desk_words) as Partial<CampDeskWords>) };
     if (!desk.replyTo || emailKeyOf(desk.replyTo) !== emailKey) continue;
-    await setWords(db, str(r.id), { ...EMPTY_WORDS, ...(doc(r.words) as Partial<CampWords>) }, { ...desk, replyTo: "" });
+    await setWords(db, str(r.id), wordsIn(r.words), { ...desk, replyTo: "" });
     await bump(db, str(r.id));
   }
 }

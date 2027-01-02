@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
-import { CAMP_PATH, cameByLink, fillMessage, hasYes, isCore, type CampPerson } from "@shared/camp";
+import { CAMP_PATH, cameByLink, fillMessage, hasYes, isCore, owedKindly, type CampPerson } from "@shared/camp";
 import { CARD, HINT, LABEL, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { copyText } from "@/lib/secretCopy";
@@ -100,9 +100,8 @@ export default function Walk({ p, at, of, desk, act, onMove, onBack, onEdit }: {
         {stage("vote")}
         {isCore(p) ? null : stage("decision", <>{by(p.decidedBy, p.decidedAt)}{view.host ? null : <p className={`${HINT} mt-1`}>{t({ message: "The people who host the camp decide.", context: "camp desk" })}</p>}</>)}
         {stage("proposal")}
-        {heldBack(p) ? (
-          <Stage name={t({ message: "Kind reply", context: "camp desk" })}><Mark p={p} desk={desk} what="kind" />{by(p.kindBy, p.kindAt)}</Stage>
-        ) : (
+        {owedKindly(p) ? <Stage name={t({ message: "Kind reply", context: "camp desk" })}><Mark p={p} desk={desk} what="kind" />{by(p.kindBy, p.kindAt)}</Stage> : null}
+        {heldBack(p) ? null : (
           <>
             {stage("lead")}
             <Stage name={t({ message: "Invite", context: "camp desk" })}>

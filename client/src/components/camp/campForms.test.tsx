@@ -214,7 +214,7 @@ describe("the camp's forms", () => {
   });
 
   it("says who is coming only when the village sends a number, and a number with no names is no empty card", () => {
-    const view = (confirmed: number, guests: { name: string; days: string[] }[]) => ({ words: { contact: "Nia" }, confirmed, guests }) as unknown as GuestView;
+    const view = (confirmed: number, guests: { name: string; days: string[] }[]) => ({ reach: { whatsapp: "", emails: [], call: "" }, words: { contact: "Nia" }, confirmed, guests }) as unknown as GuestView;
     const page = wrap(<Around view={view(0, [])} />);
     expect(screen.queryByText("Who's coming")).toBeNull();
     expect(screen.getByText("Talk to a person")).toBeTruthy();
@@ -486,13 +486,20 @@ describe("the camp's forms", () => {
     expect(done).not.toHaveBeenCalled();
   });
 
-  it("offers a letter to every address in the hosts' contact words, beside the call, and none when there is none", () => {
-    const view = (contact: string) => ({ title: "Fireside Camp", words: { contact }, confirmed: 0, guests: [] }) as unknown as GuestView;
-    const page = wrap(<Around view={view("Nia on WhatsApp: +000 0000 0000. Or email camp@village.example and hosts@village.example.")} />);
-    expect(screen.getByRole("link", { name: "Write an email" }).getAttribute("href")).toBe("mailto:camp@village.example,hosts@village.example?subject=Fireside%20Camp");
-    expect(screen.getByRole("link", { name: "Write on WhatsApp: +000 0000 0000" })).toBeTruthy();
-    page.unmount();
-    wrap(<Around view={view("Nia on WhatsApp: +000 0000 0000")} />);
-    expect(screen.queryByRole("link", { name: "Write an email" })).toBeNull();
+  it("opens WhatsApp and the guest's own mail with a button each, and draws neither when its field is empty (the lead, 31 Dec 2026)", () => {
+    const view = (reach: object, contact = "Nia holds the camp") => ({ title: "Fire & Camp", words: { contact }, reach: { whatsapp: "", emails: [], call: "", ...reach }, confirmed: 0, guests: [] }) as unknown as GuestView;
+    const links = () => screen.queryAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
+    for (const [reach, there] of [
+      [{ whatsapp: "+000 0000 0000", emails: ["camp@village.example", "hosts@village.example"] }, [["Write on WhatsApp: +000 0000 0000", "https://wa.me/00000000000?text=Fire%20%26%20Camp%3A%20"], ["Write an email", "mailto:camp@village.example,hosts@village.example?subject=Fire%20%26%20Camp"]]],
+      [{ emails: ["camp@village.example"] }, [["Write an email", "mailto:camp@village.example?subject=Fire%20%26%20Camp"]]],
+      [{ call: "+000 0000 0000" }, [["Call +000 0000 0000", "tel:+00000000000"]]],
+      [{}, []],
+    ] as const) {
+      const page = wrap(<Around view={view(reach)} />);
+      expect(links()).toEqual(there);
+      page.unmount();
+    }
+    wrap(<Around view={view({}, "")} />);
+    expect(screen.queryByText("Talk to a person"), "nobody to talk to, and no empty panel").toBeNull();
   });
 });

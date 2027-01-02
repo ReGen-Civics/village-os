@@ -33,13 +33,15 @@ and how many can come. A guest who said yes can put their days in their own cale
 days filled in, and any other takes a file made in their browser (`shared/campCalendar.ts`). An iPhone offers "Add to
 calendar" only for an address, so while the camp is public Apple's button opens `GET /api/camp/calendar.ics`. Its key
 opens that one file, lets nobody in, and ends in two days or when a host replaces the guest's link. No entry says
-where the camp is, since a calendar may be shared. A phone number in the hosts' contact words, written with its
-country in front, becomes a button to write on WhatsApp or to call; the button shows the number it uses, so a host can
-see it is the right one.
+where the camp is, since a calendar may be shared.
 
-Email addresses in the same words become one button, "Write an email": the guest's own mail opens a letter to all of
-them, with the camp's name as its subject (`client/src/components/camp/writeTo.ts`). A host adds or takes away an
-address in "Who to call or write to" on the desk.
+**Talking to a person.** Camp settings has a line for who to call or write to, and a field each for two buttons: one opens
+WhatsApp with the number there, one opens a letter in the guest's own mail to the addresses there, both with the camp's
+name in them. An empty field is no button (`shared/campContact.ts`). The WhatsApp button shows the number it uses, so a
+host sees it is the right one. A number in the line itself, when the line says nothing of WhatsApp, is one to ring. A camp
+from before it had the two fields reads them out of its line until a host saves its settings. An agent
+fills neither field: where guests write is a person's to say. It may bring the line itself into a camp that has none, and
+the two fields stay empty until a host fills them.
 
 ## Setting it up through the connector
 
@@ -240,6 +242,11 @@ desk marks each as it goes. The page has to stay open for it. One press is one r
 email that goes is the one that was read: if the words changed meanwhile, nothing goes. After a send nobody can be sure
 of (the server stopped, or the mail provider gave no answer), only a host who asks for it again sends a second one. An
 agent sends none. No job writes to anybody.
+
+Once nobody is left to send to, the same button reads "Who has had the email" and opens the same panel. It is there while
+email works here, the subject and email are written and somebody has a yes. Under it a host sees "No email address yet:"
+with the name of everybody who has a yes and would get the email if the desk had an address for them. A name opens that
+person's details, and once an address is saved they are the one to send to.
 
 The invitation is the hosts' own words in the village's letter (`server/lib/campInvitation.ts`): its band and logo, one
 big button first that opens the guest's own page, their paragraphs, lists and headings, and their own signing off.

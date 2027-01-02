@@ -51,7 +51,7 @@ let counting = false;
 const hits = new Map<string, number>();
 
 interface Answer { status: number; body: any; cookies: string[]; headers: Record<string, unknown> }
-async function call(route: string, o: { as?: Who | null; jar?: Record<string, string>; body?: unknown; params?: Record<string, string>; query?: Record<string, string> } = {}): Promise<Answer> {
+async function call(route: string, o: { as?: Who | null; jar?: Record<string, string>; body?: unknown; params?: Record<string, string>; query?: Record<string, string>; /** The call comes through the connector, from somebody's agent. */ agent?: boolean } = {}): Promise<Answer> {
   const h = handlers.get(route);
   if (!h) throw new Error(`no route ${route}`);
   const out: Answer = { status: 200, body: undefined, cookies: [], headers: {} };
@@ -61,7 +61,7 @@ async function call(route: string, o: { as?: Who | null; jar?: Record<string, st
     send(b: unknown) { out.body = b; return res; },
     setHeader(k: string, v: string | string[]) { out.headers[k.toLowerCase()] = v; if (k.toLowerCase() === "set-cookie") out.cookies = Array.isArray(v) ? v : [v]; },
   };
-  const req: any = { body: o.body ?? {}, params: o.params ?? {}, query: o.query ?? {}, headers: { cookie: Object.entries(o.jar ?? {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") }, who: o.as ?? null, ip: "10.0.0.1" };
+  const req: any = { body: o.body ?? {}, params: o.params ?? {}, query: o.query ?? {}, headers: { cookie: Object.entries(o.jar ?? {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; "), ...(o.agent ? { "x-village-connector": "1" } : {}) }, who: o.as ?? null, ip: "10.0.0.1" };
   await h(req, res);
   if (o.jar) for (const c of out.cookies) { const [pair] = c.split(";"); const i = pair.indexOf("="); const v = decodeURIComponent(pair.slice(i + 1)); if (v) o.jar[pair.slice(0, i)] = v; else delete o.jar[pair.slice(0, i)]; }
   return out;
@@ -1204,6 +1204,40 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("DELETE /api/camp/desk/people/:id", {}, { id });
   });
 
+  it("gives each contact button its own field, keeps the buttons of a camp from before, and says a wrong one so", async () => {
+    const words = (await call("GET /api/camp/desk", { as: HOST })).body.words;
+    const set = (w: object) => host("PUT /api/camp/desk/settings", { words: w });
+    const jar = await enter(gale);
+    const reach = async () => (await call("GET /api/camp/me", { jar })).body.reach;
+    const id = (await repo.currentCamp(pool))!.id;
+    // As a camp stands in the row from before the two fields.
+    await pool.query("UPDATE camps SET words = JSON_REMOVE(JSON_SET(words, '$.contact', 'Nia on WhatsApp: +000 0000 0000, or camp@example.test'), '$.whatsapp', '$.email') WHERE id = ?", [id]); // module-review-ok: this suite's own scratch schema, a row from an older release
+    expect(await reach()).toEqual({ whatsapp: "+000 0000 0000", emails: ["camp@example.test"], call: "" });
+    expect((await call("GET /api/camp/desk", { as: HOST })).body.words).toMatchObject({ whatsapp: "+000 0000 0000", email: "camp@example.test" });
+    expect((await set({ whatsapp: "" })).status).toBe(200);
+    expect(await reach(), "emptied, and it stays gone").toEqual({ whatsapp: "", emails: ["camp@example.test"], call: "" });
+    expect(await set({ whatsapp: "0000 0000" })).toMatchObject({ status: 400, body: { code: "camp.badWhatsapp" } });
+    expect(await set({ email: "camp@example" })).toMatchObject({ status: 400, body: { code: "camp.badAddress" } });
+    expect((await call("GET /api/camp/me", { jar })).body.words, "the fields themselves stay on the desk").toMatchObject({ whatsapp: "", email: "" });
+    // A line changed by itself, as the page's own translation tool does, takes the button read out of it along.
+    await set({ contact: "Nia on WhatsApp: +000 0000 0000", whatsapp: "+000 0000 0000", email: "" });
+    await set({ contact: "Nia on WhatsApp: +333 3333 3333" });
+    expect(await reach()).toEqual({ whatsapp: "+333 3333 3333", emails: [], call: "" });
+    // Where guests write is a person's to say: an agent's camp file fills neither field.
+    await set({ contact: "Ask Nia at the gate", whatsapp: "", email: "" });
+    const file = { words: { whatsapp: "+111 1111 1111", email: "agent@example.test" } };
+    expect((await call("POST /api/camp/desk/import", { as: HOST, agent: true, body: { file } })).body, "nothing in it is an agent's to bring").toMatchObject({ code: "camp.emptyList" });
+    expect(await reach()).toEqual({ whatsapp: "", emails: [], call: "" });
+    // Nor does the line it may bring into an empty camp. The same line from a host fills both.
+    const lineFile = { words: { contact: "Nia on WhatsApp: +111 1111 1111, or agent@example.test" } };
+    for (const [agent, there] of [[true, { whatsapp: "", emails: [], call: "" }], [false, { whatsapp: "+111 1111 1111", emails: ["agent@example.test"], call: "" }]] as const) {
+      await set({ contact: "", whatsapp: "", email: "" });
+      expect((await call("POST /api/camp/desk/import", { as: HOST, agent, body: { file: lineFile } })).status).toBe(200);
+      expect(await reach(), agent ? "an agent's" : "a host's").toEqual(there);
+    }
+    await set(words);
+  });
+
   it("shows a guest the hosts' pictures by day, and drops a line that is none", async () => {
     const words = (await call("GET /api/camp/desk", { as: HOST })).body.words;
     expect((await host("PUT /api/camp/desk/settings", { words: { pictures: `${DAYS[0]} | https://example.test/a.webp | Walk the land | Caminar\n| javascript:alert(1) | No\n | /uploads/tent.webp | The tent` } })).status).toBe(200);
@@ -1219,7 +1253,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await host("PUT /api/camp/desk/settings", { desk: { notice: "SECRET NOTICE" }, words: { host: "Nia holds the camp." } });
     const jar = await enter(gale);
     const v = (await call("GET /api/camp/me", { jar })).body;
-    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "pictures", "plan", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
+    expect(Object.keys(v).sort()).toEqual(["answers", "blocks", "confirmed", "coreFrom", "days", "desk", "endsOn", "feedback", "guests", "harvest", "host", "me", "mineDays", "offers", "onList", "perDay", "pictures", "plan", "reach", "rev", "runs", "startsOn", "timezone", "title", "words"].sort());
     expect(Object.keys(v.me)).toEqual(["name", "seats", "hasEmail", "rsvp", "calendar"]);
     expect(v.answers.map((a: any) => a.text)).toEqual(["What do I bring?"]);
     expect([v.host, v.desk]).toEqual([false, false]);
@@ -1518,7 +1552,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await call("POST /api/camp/feedback", { jar, body: { text: "For everyone", open: true } });
     await call("POST /api/camp/offers", { jar, body: { title: "Bread at dawn" } });
     const endedDaysAgo = (n: number) => pool.query("UPDATE camps SET starts_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY), ends_on = DATE_SUB(CURRENT_DATE, INTERVAL ? DAY) WHERE id = ?", [n + 4, n, camp.id]); // module-review-ok: moving a camp into the past in the scratch schema this suite provisioned
-    await repo.updateCamp(pool, camp.id, { ...camp, desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000" } });
+    await repo.updateCamp(pool, camp.id, { ...camp, desk: { ...camp.desk, replyTo: "hosts@example.test", leads: ["Nia"] }, words: { ...camp.words, contact: "Nia, +000", whatsapp: "+000 0000 0000", email: "nia@example.test" } });
     await endedDaysAgo(90);
     await sweepCamp(pool);
     expect(await repo.personById(pool, camp.id, id), "day 90 itself is still kept").not.toBeNull();
@@ -1528,7 +1562,7 @@ describe.skipIf(!DB)("the camp's routes", () => {
     expect(await repo.votesOf(pool, camp.id)).toEqual([]);
     expect((await call("GET /api/camp/me", { jar })).status, "their device is out with them").toBe(401);
     const after = (await repo.currentCamp(pool))!;
-    expect([after.desk.replyTo, after.desk.leads, after.words.contact], "and the hosts' own details").toEqual(["", [], ""]);
+    expect([after.desk.replyTo, after.desk.leads, after.words.contact, after.words.whatsapp, after.words.email], "and the hosts' own details").toEqual(["", [], "", "", ""]);
     const left = (await call("GET /api/camp/desk", { as: HOST })).body;
     expect(left.feedback.map((f: any) => f.text)).toContain("For everyone");
     expect(JSON.stringify(left)).not.toMatch(/For the hosts alone|Last Guest|A note/);
@@ -1573,6 +1607,12 @@ describe.skipIf(!DB)("the camp's routes", () => {
     await sweepCamp(pool);
     const after = (await repo.currentCamp(pool))!;
     expect([after.desk.replyTo, after.desk.leads, after.words.contact, after.words.purpose]).toEqual(["", [], "", "To plan."]);
+    // One button's address is a host's own detail too, and is enough to be cleared for.
+    for (const k of ["whatsapp", "email"] as const) {
+      await repo.updateCamp(pool, camp.id, { ...after, words: { ...after.words, [k]: k === "email" ? "nia@example.test" : "+000 0000 0000" } });
+      await sweepCamp(pool);
+      expect((await repo.currentCamp(pool))!.words[k], k).toBe("");
+    }
     expect(await repo.campsToClear(pool, 90), "and there is nothing left to clear").toEqual([]);
     await repo.openJoin(pool, camp.id, "left-open");
     expect(await repo.campsToClear(pool, 90), "but for a link that was left open").toEqual([camp.id]);

@@ -1,7 +1,7 @@
 /** The list: a row a person, in rounds, with the controls the chosen step needs. */
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isCore, type CampPerson, type DeskStep } from "@shared/camp";
+import { isCore, owedKindly, type CampPerson, type DeskStep } from "@shared/camp";
 import { CARD, H2, HINT, LABEL } from "@/components/journey/look";
 import { About, Mark, heldBack, usePart, type Desk, type Part } from "./deskParts";
 import { GROUP_ORDER, GROUP_WORDS, say } from "./deskWords";
@@ -28,7 +28,7 @@ function Row({ p, step, desk, onOpen }: { p: CampPerson; step: DeskStep; desk: D
           return <div key={k} className={k === "days" ? "sm:col-span-2" : ""}><p className={`${LABEL} mb-1`}>{label}</p>{control}</div>;
         })}
         {!aside && at("invite") ? <><Mark p={p} desk={desk} what="invited" /><Mark p={p} desk={desk} what="emailed" /></> : null}
-        {aside && at("kind") ? <Mark p={p} desk={desk} what="kind" /> : null}
+        {owedKindly(p) && at("kind") ? <Mark p={p} desk={desk} what="kind" /> : null}
       </div>
     </li>
   );

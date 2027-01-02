@@ -31,7 +31,7 @@ export function useNames(view: DeskView): (ids: readonly string[]) => string {
 /** The day something was marked, short: "5 Jan". */
 export const markedOn = (when: string): string => new Intl.DateTimeFormat(displayLocale(), { day: "numeric", month: "short" }).format(new Date(when));
 
-/** Somebody who is not being invited this time, and is owed a kind reply. The core team hold their place whatever is marked. */
+/** Somebody who is not being invited this time. The core team hold their place whatever is marked. */
 export const heldBack = (p: CampPerson): boolean => !isCore(p) && (p.decision === "no" || p.decision === "wait");
 
 const TONE = { good: "text-open", warn: "text-destructive", "": "text-muted-foreground" };
@@ -49,7 +49,7 @@ export function NextLine({ p, view }: { p: CampPerson; view: DeskView }) {
     const total = core.length;
     if (!total) words = p.days.length === view.days.length ? t({ message: "Can come any day", context: "camp desk" }) : t({ message: `Can come ${dayList(p.days)}`, context: "camp desk" });
     else words = n === total ? t({ message: "Can come for all the core days", context: "camp desk" }) : n ? t({ message: `Can come for ${n} of the ${total} core days`, context: "camp desk" }) : t({ message: "Coming, on other days than the core", context: "camp desk" });
-  } else if (p.emailUnsure) {
+  } else if (p.emailUnsure && !heldBack(p)) {
     tone = "warn";
     words = t({ message: "An email was started and never confirmed. Ask them, then tick Email sent or send it again.", context: "camp desk" });
   } else {
