@@ -169,8 +169,20 @@ describe("Delete, when the removal did not go through", () => {
     await waitFor(() => expect(said()).toEqual([DRAFT]));
   });
 
-  it.each([["still on the calendar", { events: [LIVE] }], ["gone from the list", { events: [] }]])("a gathering that is %s: the list is read again, and the words are the plain ones", async (_how, after) => {
-    await pressDelete(after, 500);
+  it("a gathering that is still on the calendar: the list is read again, and the words are the plain ones", async () => {
+    await pressDelete({ events: [LIVE] }, 500);
+    await waitFor(() => expect(said()).toEqual(["That did not work"]));
+  });
+
+  it.each([["the server answered with an error", 500], ["no answer came", null], ["somebody else deleted it first", 404]])("%s, and the gathering is gone from the list: it says Deleted", async (_how, removal) => {
+    await pressDelete({ events: [] }, removal);
+    expect(said()).toEqual([]);
+    expect(vi.mocked(toast.success).mock.calls).toEqual([["Deleted"]]);
+    await waitFor(() => expect(screen.queryByText(/Harvest work party/)).toBeNull());
+  });
+
+  it.each([403, 409])("a draft whose removal the server refused (%i): the words are the plain ones", async (refusal) => {
+    await pressDelete({ events: [GATHERING] }, refusal, { events: [GATHERING] });
     await waitFor(() => expect(said()).toEqual(["That did not work"]));
   });
 
