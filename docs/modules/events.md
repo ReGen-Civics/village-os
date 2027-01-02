@@ -333,9 +333,10 @@ job keeps a fee only when its own pay leg is in the ledger, and only while the
 charge has not gone back to its member. It also ends a charge still held at a
 gathering that has been removed, and returns the fee when it arrived. And it
 finishes every refund that stopped part way: a charge that says `released`, whose
-pay leg is in the ledger and whose refund leg is not. Those charges are read in
-pages of 200 by primary key, one pass over the table for each run, and each page
-asks the ledger once, by key. A refund that does not go through is counted in the
+pay leg is in the ledger and whose refund and keep legs are not. Those charges are
+read in pages of 200 by primary key, one pass over the table for each run, and each
+page asks the ledger once, by key. No exit refunds a charge whose keep leg is in
+the ledger (`refundPlace`). A refund that does not go through is counted in the
 job's result.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar

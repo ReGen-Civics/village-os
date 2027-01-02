@@ -44,7 +44,7 @@ import { joinWaitlist, joinWaitlistInTurn, leaveWaitlist, leaveWaitlistInTurn, r
 import { cantMakeItAction } from "./comms/cantMakeIt";
 import { takeSeatOrQueue } from "./comms/guests";
 import { commsSink } from "./commsSink";
-import { chargeForPlace, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, refundAllPlaces, refundPlace, seatPriceSent, seatPriceShown, settleFinishedSeats, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { deleteGathering, rsvp, rsvpInTurn, withdrawRsvp, withdrawRsvpInTurn } from "./gatherings";
 import { loadTokenRegistry } from "./ledger";
 import { confirmRsvpDraft } from "./rsvpDraftPrice";
@@ -971,6 +971,8 @@ describe("a refund that stopped part way is finished by the settlement", () => {
   const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
   const stopsAtTheRefund = () => { purse.back = () => { throw new Error("the connection dropped"); }; };
   const balances = () => [purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]];
+  /** How many keys each question to the ledger named, in order. */
+  const asked = () => v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).map((s) => s.split("?").length - 1);
 
   it("at a gathering that was removed: the charge was ended, and its fee goes back on the next run, once", async () => {
     await going();
@@ -1033,7 +1035,8 @@ describe("a refund that stopped part way is finished by the settlement", () => {
     expect(purse.left["mem:u1"]).toBe(12);
     expect(purse.posts).toHaveLength(1);
     expect(v.said.filter((s) => s.startsWith("SELECT * FROM event_seat_charges WHERE status = 'released'"))).toHaveLength(3);
-    expect(v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger"))).toHaveLength(3);
+    // One question for each page, for the three legs of each charge on it, and one for the refund that was due.
+    expect(asked()).toEqual([600, 600, 150, 2]);
     // Only the one that was due is marked again.
     expect(v.said.filter((s) => s.startsWith("UPDATE event_seat_charges"))).toHaveLength(1);
   });
@@ -1059,6 +1062,80 @@ describe("a refund that stopped part way is finished by the settlement", () => {
   });
 });
 
+describe("a charge whose keep leg is in the ledger is settled, and no refund is posted for it", () => {
+  const ESCROW = "sys:event-escrow";
+  const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
+  /** A charge that says released, with its fee and its keep leg in the ledger, beside another person's fee in escrow. */
+  const settled = async (): Promise<SeatChargeRow> => {
+    await going();
+    await going(undefined, "ben");
+    Object.assign(v.charges[0], { status: "released" });
+    purse.keys.add("seat:ev:-:ana:1:keep");
+    v.said = [];
+    return { id: v.charges[0].id, eventId: "ev", userId: "ana", occurrenceKey: "", tokenType: "credits", amount: 12, status: "released", chargeSeq: 1 };
+  };
+  const nothingMoved = () => {
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 88, 24]);
+    expect(purse.posts).toHaveLength(2);
+  };
+  const questions = () => v.said.filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).length;
+
+  it("the settlement leaves its row alone, with the page's one question", async () => {
+    await settled();
+    for (let run = 1; run <= 2; run++) {
+      expect(await settle()).toEqual({ settled: 0, amount: 0, returned: 0 });
+      expect(questions()).toBe(run);
+    }
+    expect(v.said.filter((s) => s.startsWith("UPDATE event_seat_charges"))).toEqual([]);
+    nothingMoved();
+  });
+
+  it("finishing it is done with one question", async () => {
+    const charge = await settled();
+    expect(await finishRefund(v.pool, charge, "You took your answer back")).toBe(true);
+    expect([questions(), v.said.length]).toEqual([1, 1]);
+    nothingMoved();
+  });
+
+  it.each([
+    ["by its stored row", () => undefined],
+    ["by the charge its caller holds, held", (c: SeatChargeRow) => ({ ...c, status: "held" as const })],
+    ["by the charge its caller holds, released", (c: SeatChargeRow) => c],
+  ])("a refund asked for %s posts nothing and says it is settled", async (_how, own) => {
+    const charge = await settled();
+    expect(await refundPlace(v.pool, "ev", "ana", "", "You changed your answer", own(charge))).toEqual({ refunded: 0, tokenType: "credits", alreadySettled: true });
+    nothingMoved();
+  });
+
+  it.each([
+    ["taking the answer back", () => withdrawRsvp(v.pool, "ev", "ana")],
+    ["answering maybe", () => rsvp(v.pool, "ev", "ana", "maybe")],
+    ["leaving the line", () => leaveWaitlist(v.pool, "ev", "ana")],
+    ["leaving the village", () => releasePlacesOf(v.pool, "ana", { now: new Date("2027-01-05T12:00:00Z"), timeZone: "UTC" })],
+  ] as const)("%s posts nothing", async (_how, press) => {
+    await settled();
+    await press();
+    nothingMoved();
+  });
+
+  it("the next yes takes the next number, with a fee of its own", async () => {
+    await settled();
+    v.rsvps = v.rsvps.filter((r) => r.user_id !== "ana");
+    expect(await going(shown(12))).toMatchObject({ ok: true, charged: 12 });
+    expect(v.charges[0]).toMatchObject({ user_id: "ana", status: "held", charge_seq: 2 });
+    expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([76, 36]);
+    expect(purse.posts.filter((p) => p.to === "mem:ana")).toEqual([]);
+  });
+
+  it("calling the gathering off returns the other fees, and a removal drops the row with the finished ones", async () => {
+    const charge = await settled();
+    expect(await refundAllPlaces(v.pool, "ev", "The gathering was cancelled")).toMatchObject({ refunded: 12, people: 1, over: [{ id: charge.id, chargeSeq: 1 }, { chargeSeq: 1 }] });
+    expect(await deleteGathering(v.pool, "ev")).toBe(true);
+    expect(v.charges).toEqual([]);
+    expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 100, 12]);
+  });
+});
+
 describe("a refund the ledger refuses keeps its charge row", () => {
   const ESCROW = "sys:event-escrow";
   const settle = () => settleFinishedSeats(v.pool, { now: new Date("2027-01-05T12:00:00Z"), timezone: "UTC" });
@@ -1077,7 +1154,8 @@ describe("a refund the ledger refuses keeps its charge row", () => {
     expect(await deleteGathering(v.pool, "ev")).toBe(true);
     // Jo's fee has no keep leg yet, and Cai's has no pay leg.
     expect(v.charges.map((c) => [c.user_id, c.status])).toEqual([["ana", "released"], ["jo", "kept"], ["cai", "released"]]);
-    expect(v.said.slice(from).filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")), "the kept ones are asked about together").toHaveLength(1);
+    // The three that are not held are asked about together, and then each refund asks for its own two.
+    expect(v.said.slice(from).filter((s) => s.startsWith("SELECT idempotency_key FROM token_ledger")).map((s) => s.split("?").length - 1)).toEqual([3, 2, 2, 2]);
     expect([purse.left["mem:ana"], purse.left["mem:ben"], purse.left[ESCROW]]).toEqual([88, 100, 12]);
 
     // Refused again, and then not.
