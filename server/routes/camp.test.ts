@@ -1228,6 +1228,13 @@ describe.skipIf(!DB)("the camp's routes", () => {
     const file = { words: { whatsapp: "+111 1111 1111", email: "agent@example.test" } };
     expect((await call("POST /api/camp/desk/import", { as: HOST, agent: true, body: { file } })).body, "nothing in it is an agent's to bring").toMatchObject({ code: "camp.emptyList" });
     expect(await reach()).toEqual({ whatsapp: "", emails: [], call: "" });
+    // Nor does the line it may bring into an empty camp. The same line from a host fills both.
+    const lineFile = { words: { contact: "Nia on WhatsApp: +111 1111 1111, or agent@example.test" } };
+    for (const [agent, there] of [[true, { whatsapp: "", emails: [], call: "" }], [false, { whatsapp: "+111 1111 1111", emails: ["agent@example.test"], call: "" }]] as const) {
+      await set({ contact: "", whatsapp: "", email: "" });
+      expect((await call("POST /api/camp/desk/import", { as: HOST, agent, body: { file: lineFile } })).status).toBe(200);
+      expect(await reach(), agent ? "an agent's" : "a host's").toEqual(there);
+    }
     await set(words);
   });
 

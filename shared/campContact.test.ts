@@ -24,6 +24,7 @@ describe("a button each for WhatsApp and email (the lead, 31 Dec 2026)", () => {
     expect(withButtons(old, { contact: line("111"), whatsapp: "" })).toEqual({ contact: line("111"), whatsapp: "" });
     expect(withButtons({ contact: "", whatsapp: "", email: "" }, { contact: line("111") }), "the first line of a camp").toMatchObject({ whatsapp: "+111 0000 0000" });
     expect(withButtons({ contact: "Ask Nia", whatsapp: "", email: "" }, { whatsapp: "+111 1111 1111", email: "a@village.example", about: "Days" }, true), "an agent").toEqual({ about: "Days" });
+    expect(withButtons({ contact: "", whatsapp: "", email: "" }, { contact: line("111") }, true), "a line an agent brings in fills neither").toEqual({ contact: line("111") });
   });
 
   it("says when a number has no country in front, or an address is none", () => {
@@ -32,6 +33,10 @@ describe("a button each for WhatsApp and email (the lead, 31 Dec 2026)", () => {
     for (const whatsapp of ["+000 0000 0000 24/7", "+000 0000 0000 10 to 5", "+44 7700 900\u2013123", "+33 1 23 45 67 8 9", "+000 0000 0000 or +111 1111 1111"]) expect(contactProblem({ whatsapp }), whatsapp).toBe("whatsapp");
     for (const whatsapp of ["0000 0000", "Nia", "+000"]) expect(contactProblem({ whatsapp })).toBe("whatsapp");
     for (const email of ["camp@village", "Nia", "a@village.example, b", "maps.example/@camp.example", "a@village.example, https://video.example/@camp.example"]) expect(contactProblem({ email })).toBe("email");
+  });
+
+  it("writes to the whole number and the plain address, whatever unseen marks came along when they were copied", () => {
+    expect(reachOf({ contact: "", whatsapp: "\u202a+000 0000 0000\u2060 1111\u202c", email: "\u200ecamp@village.example\u2069" })).toEqual({ whatsapp: "+000 0000 0000 1111", emails: ["camp@village.example"], call: "" });
   });
 
   it("finds every address in the hosts' own words, once, however they stand", () => {

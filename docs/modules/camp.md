@@ -39,8 +39,9 @@ where the camp is, since a calendar may be shared.
 WhatsApp with the number there, one opens a letter in the guest's own mail to the addresses there, both with the camp's
 name in them. An empty field is no button (`shared/campContact.ts`). The WhatsApp button shows the number it uses, so a
 host sees it is the right one. A number in the line itself, when the line says nothing of WhatsApp, is one to ring. A camp
-from before it had the two fields reads them out of its line until a host saves its settings. An agent changes none of it:
-where guests write is a person's to say.
+from before it had the two fields reads them out of its line until a host saves its settings. An agent
+fills neither field: where guests write is a person's to say. It may bring the line itself into a camp that has none, and
+the two fields stay empty until a host fills them.
 
 ## Setting it up through the connector
 

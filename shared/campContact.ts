@@ -13,6 +13,9 @@ export interface CampReach {
   call: string;
 }
 
+/** The marks a phone puts around a number or an address when it is copied. Nobody sees them, so they are no part of either. */
+const MARKS = /[\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+
 /**
  * The first phone number in the hosts' own words, as they wrote it: its country in front, then groups of digits. It ends
  * where the number does, so hours written after it ("8 to 5", "08:00", "10am", "(24 h)", a new line) never join it and send a guest's
@@ -20,14 +23,14 @@ export interface CampReach {
  * Whoever draws a button with it shows it, so a host sees at once if it is wrong.
  */
 export function phoneIn(words: string): string {
-  const found = /\+\d{1,3}[ \u00a0-]?(?:\(\d{1,4}\)[ \u00a0-]?)?\d+(?:[ \u00a0.-]\d{2,}(?![\d:a-z]))*(?!\d)/i.exec(words.replace(/[ \u00a0]?\(0\)[ \u00a0]?/g, " "))?.[0] ?? "";
+  const found = /\+\d{1,3}[ \u00a0-]?(?:\(\d{1,4}\)[ \u00a0-]?)?\d+(?:[ \u00a0.-]\d{2,}(?![\d:a-z]))*(?!\d)/i.exec(words.replace(MARKS, "").replace(/[ \u00a0]?\(0\)[ \u00a0]?/g, " "))?.[0] ?? "";
   const digits = found.replace(/\D/g, "").length;
   return digits >= 8 && digits <= 15 ? found : "";
 }
 
 /** The email addresses in the hosts' own words, in the order they wrote them, each once. What only looks like one is left out, and so is a web link: a map or a profile may hold an "@". */
 export function emailsIn(words: string): string[] {
-  const found = words.replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ").split(/[\s<>",;:()[\]\\]+/).map((w) => cleanAddress(w.replace(/^[.'\u2018\u201c]+|[.!?'\u2019\u201d]+$/g, "")));
+  const found = words.replace(MARKS, "").replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ").split(/[\s<>",;:()[\]\\]+/).map((w) => cleanAddress(w.replace(/^[.'\u2018\u201c]+|[.!?'\u2019\u201d]+$/g, "")));
   return found.filter((a, i) => a && !a.includes("/") && found.indexOf(a) === i);
 }
 
@@ -37,9 +40,6 @@ const namesWhatsapp = (words: string): boolean => /whatsapp/i.test(words);
 export const contactFields = (contact: string): Pick<CampWords, "whatsapp" | "email"> => ({ whatsapp: namesWhatsapp(contact) ? phoneIn(contact) : "", email: emailsIn(contact).join(", ") });
 
 export const reachOf = (w: Pick<CampWords, "contact" | "whatsapp" | "email">): CampReach => ({ whatsapp: phoneIn(w.whatsapp), emails: emailsIn(w.email), call: namesWhatsapp(w.contact) ? "" : phoneIn(w.contact) });
-
-/** The marks a phone puts around a number when it is copied. Nobody sees them. */
-const MARKS = /[\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 
 /** What is wrong with a field as it was typed: anything but one number with its country in front, or an address that is none. */
 export function contactProblem(words: unknown): "whatsapp" | "email" | null {
@@ -54,7 +54,7 @@ export function contactProblem(words: unknown): "whatsapp" | "email" | null {
 
 /**
  * What a save of the camp's words says about its two buttons. Where guests write is a person's to say, so an agent's two
- * fields are left out. A save that changes the line alone takes along a button that was read out of the old line, and
+ * fields are left out, and a line an agent brings in fills neither. A person's save that changes the line alone takes along a button that was read out of the old line, and
  * fills the first line's buttons from it. A field a host emptied stays empty.
  */
 export function withButtons(before: Pick<CampWords, "contact" | "whatsapp" | "email">, patch: unknown, byAgent = false): Record<string, unknown> {
@@ -62,6 +62,7 @@ export function withButtons(before: Pick<CampWords, "contact" | "whatsapp" | "em
   if (byAgent) {
     delete p.whatsapp;
     delete p.email;
+    return p;
   }
   if (typeof p.contact !== "string" || "whatsapp" in p || "email" in p) return p;
   const [was, is] = [contactFields(before.contact), contactFields(p.contact)];
