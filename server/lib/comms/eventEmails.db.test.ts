@@ -425,8 +425,13 @@ describe.skipIf(!configured)("event emails", () => {
     const voted = await gathering({ title, startsAt: inDays(from), endsAt: inDays(from, 2) });
     const [ada, bo] = [await member("Ada Active"), await member("Bo Finished")];
     for (const m of [ada, bo]) expect((await rsvp(pool, voted, m.id, "going")).ok).toBe(true);
+    // One of them is going to another gathering too.
+    const other = await gathering({ title: "Barley supper" });
+    expect((await rsvp(pool, other, ada.id, "going")).ok).toBe(true);
     await deliver();
-    const journeys = () => rows("SELECT id, facts FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ? ORDER BY id", [`event:${voted}:`]);
+    const journeys = (of = voted) => rows("SELECT id, facts FROM comms_enrollments WHERE journey_key = 'gathering.going' AND subject_ref = ? ORDER BY id", [`event:${of}:`]);
+    const beside = await journeys(other);
+    expect(beside).toHaveLength(1);
     await pool.query("UPDATE comms_enrollments SET state = 'finished', next_check_at = NULL WHERE id = ?", [(await journeys())[0].id]); // module-review-ok: every step has gone for one of the two, in the scratch schema this suite provisioned
     await drain(office());
     const before = sent.length;
@@ -439,6 +444,7 @@ describe.skipIf(!configured)("event emails", () => {
       const { told } = typeof j.facts === "string" ? JSON.parse(j.facts) : j.facts;
       expect(told).toMatchObject({ title, startsAt: new Date(now.starts_at).toISOString(), endsAt: new Date(now.ends_at).toISOString(), where: "The common house" });
     }
+    expect(await journeys(other)).toEqual(beside);
     await deleteGathering(pool, voted);
     expect((await deliver()).at(-1)).toMatchObject({ notices });
     await drain(office());

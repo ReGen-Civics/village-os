@@ -1214,6 +1214,14 @@ describe("a charge whose keep leg is in the ledger is settled, and no refund is 
     expect(v.charges[0]).toMatchObject({ user_id: "ana", status: "held", charge_seq: 2 });
     expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([76, 36]);
     expect(purse.posts.filter((p) => p.to === "mem:ana")).toEqual([]);
+    // That fee has no keep leg, so it goes back with the place, once.
+    await withdrawRsvp(v.pool, "ev", "ana");
+    expect(v.charges[0]).toMatchObject({ user_id: "ana", status: "released", charge_seq: 2 });
+    for (let run = 0; run < 2; run++) {
+      expect([purse.left["mem:ana"], purse.left[ESCROW]]).toEqual([88, 24]);
+      await settle();
+    }
+    expect(purse.posts.filter((p) => p.to === "mem:ana")).toHaveLength(1);
   });
 
   it("calling the gathering off returns the other fees, and a removal drops the row with the finished ones", async () => {

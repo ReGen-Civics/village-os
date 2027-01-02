@@ -37,8 +37,8 @@ let now: Date;
 const T = (day: number, hour = 19) => `2027-01-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const told = (startsAt: string, endsAt: string | null): Told => ({ title: "Long supper", startsAt, endsAt, where: "The old barn", sequence: 3 });
 
-function enrolled(who: string, state: string, was: Told | null, evening = "", stop_reason: string | null = null) {
-  people.push({ id: `e-${who}`, contact_id: who, state, stop_reason, subject_ref: `event:ev-1:${evening}`, facts: { eventId: "ev-1", occurrenceKey: evening, personKey: `guest:${who}`, told: was } });
+function enrolled(who: string, state: string, was: Told | null, evening = "", stop_reason: string | null = null, eventId = "ev-1") {
+  people.push({ id: `e-${who}`, contact_id: who, state, stop_reason, subject_ref: `event:${eventId}:${evening}`, facts: { eventId, occurrenceKey: evening, personKey: `guest:${who}`, told: was } });
 }
 /** The gathering as it stands on the calendar. */
 function gathering(startsAt: string, endsAt: string | null, over: Record<string, unknown> = {}) {
@@ -54,7 +54,9 @@ const query = async (sql: string, p: unknown[] = []): Promise<unknown> => {
     // One person's journey, whatever its state, or everybody's in the states the statement names.
     const one = sql.includes("contact_id = ?");
     const states = /state IN \(([^)]*)\)/.exec(sql)?.[1] ?? "'active'";
-    return [people.filter((e) => p.includes("gathering.going") && (one ? p.includes(e.contact_id) : states.includes(`'${e.state}'`))).map((e) => ({ ...e, journey_key: "gathering.going", facts: JSON.stringify(e.facts) }))];
+    // The gathering, when the statement names one: everybody's journeys on it, every evening.
+    const on = p.find((x) => typeof x === "string" && x.startsWith("event:")) as string | undefined;
+    return [people.filter((e) => p.includes("gathering.going") && (!on || e.subject_ref.startsWith(on)) && (one ? p.includes(e.contact_id) : states.includes(`'${e.state}'`))).map((e) => ({ ...e, journey_key: "gathering.going", facts: JSON.stringify(e.facts) }))];
   }
   if (sql.startsWith("SELECT facts FROM comms_enrollments")) return [people.filter((e) => e.id === p[1]).map((e) => ({ facts: JSON.stringify(e.facts) }))];
   if (sql.startsWith("UPDATE comms_enrollments SET facts = ?")) {
@@ -102,6 +104,25 @@ describe("a time vote moves a gathering", () => {
     gathering(T(9), T(9, 21));
     await voted();
     expect(people[0].facts).toEqual({ eventId: "ev-1", occurrenceKey: "", personKey: "guest:una", told: { title: "Long supper", startsAt: T(9), endsAt: T(9, 21), where: "The old barn", sequence: 3 } });
+  });
+
+  it("the journeys of another gathering stay as they are", async () => {
+    enrolled("una", "active", told(T(8), T(8, 21)));
+    enrolled("ola", "active", told(T(15), T(15, 21)), "", null, "ev-2");
+    gathering(T(9), T(9, 21));
+    await voted();
+    expect([timeOf("una"), timeOf("ola")]).toEqual([[T(9), T(9, 21)], [T(15), T(15, 21)]]);
+    expect(saves).toEqual(["e-una"]);
+  });
+
+  it("once the vote is removed, a host's own change is told from the time the vote set, also back to the one before it", async () => {
+    enrolled("una", "active", told(T(8), T(8, 21)));
+    gathering(T(9), T(9, 21));
+    await voted();
+    // The place as she was told it, so that the time alone has changed.
+    gathering(T(8), T(8, 21), { locationText: "The old barn" });
+    expect(await handleGatheringTrigger(deps, { type: "gathering_changed", eventId: "ev-1", fields: ["time"] })).toMatchObject({ changed: 1 });
+    expect(office.posted).toEqual([`gathering.changed una@example.test ${T(8)}`]);
   });
 
   it("a journey that has the time already is not written again, and one that was told nothing stays so", async () => {
