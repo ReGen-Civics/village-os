@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   RELOAD_MARKER,
   RELOAD_WINDOW_MS,
+  STOPPED_MS,
   installStaleChunkRecovery,
   LEAVING_MS,
   brokenPageLeft,
@@ -161,6 +162,22 @@ describe("never over somebody who is leaving: a file that did not arrive is aske
         // The marker stands, so the next one shows its card at once; never a quiet page that waits for nothing.
         expect(reloadOnceForStaleChunk(e)).toBe(false);
       }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a reload that was stopped leaves no empty page: the card comes, and a later failure is heard", async () => {
+    vi.useFakeTimers();
+    try {
+      const e = { ...env(memoryStore()), outlived: async () => true };
+      const gone = vi.fn();
+      reloadOnceForStaleChunk(e, gone);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(e.reload).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(STOPPED_MS);
+      expect(gone).toHaveBeenCalledTimes(1);
+      expect(reloadOnceForStaleChunk(e)).toBe(false);
     } finally {
       vi.useRealTimers();
     }

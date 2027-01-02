@@ -135,6 +135,21 @@ let reloadPending = false;
 /** The broken pages that wait for the reload, by what tells them it will not come. */
 const waiting = new Set<() => void>();
 
+/** A reload that has not replaced the page by then was stopped: the page is not left empty for it. */
+export const STOPPED_MS = 10_000;
+
+/** No reload after all: later failures may ask again, and every page that waits shows its card. */
+function noReload(): void {
+  reloadPending = false;
+  waiting.forEach((tell) => tell());
+  waiting.clear();
+}
+
+function reloadNow(env: RecoveryEnv): void {
+  env.reload();
+  setTimeout(noReload, STOPPED_MS);
+}
+
 /** True once this page has asked for a reload, so the boundary can stay quiet while it happens. */
 export function isReloadPending(): boolean {
   return reloadPending;
@@ -173,10 +188,8 @@ export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv, giveUp: (
   if (coming) return true;
   const go = () => {
     clearTimeout(timer);
-    if (waiting.size && env.online?.() !== false && !env.typing?.()) return env.reload();
-    reloadPending = false;
-    waiting.forEach((tell) => tell());
-    waiting.clear();
+    if (waiting.size && env.online?.() !== false && !env.typing?.()) return reloadNow(env);
+    noReload();
   };
   const timer = setTimeout(go, LEAVING_MS);
   if (env.outlived) void env.outlived().then((old) => old && go());
@@ -206,6 +219,6 @@ export function installStaleChunkRecovery(target: Pick<Window, "addEventListener
   // Every preload error is a chunk or a file it needs failing to arrive, so
   // the message is not consulted here; the boundary matches on it instead.
   target.addEventListener("vite:preloadError", () => {
-    void Promise.resolve(env.outlived?.() ?? true).then((old) => old && !reloadPending && claimReload(env) && env.reload());
+    void Promise.resolve(env.outlived?.() ?? true).then((old) => old && !reloadPending && claimReload(env) && reloadNow(env));
   });
 }
