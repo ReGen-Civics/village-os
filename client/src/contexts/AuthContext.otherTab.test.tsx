@@ -39,6 +39,8 @@ const asAna = async () => {
   window.localStorage.setItem(TOKEN_KEY, ANA);
   render(<AuthProvider><Who /></AuthProvider>);
   await screen.findByText(`Ana ${ANA}`);
+  // The name is on the page a moment before the page listens (an effect): act lets the effect run first.
+  await act(async () => {});
 };
 
 describe("a session changed in another tab", () => {

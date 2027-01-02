@@ -39,17 +39,27 @@ beforeEach(() => {
   resetStaleChunkStateForTests();
 });
 
+/** The village serves another build than the page's own: what a release leaves behind for a page that stood open. */
+function newerBuildOut() {
+  document.head.innerHTML = '<script type="module" src="/assets/index-AAAA.js"></script>';
+  vi.stubGlobal("fetch", vi.fn(async () => new Response('<script type="module" src="/assets/index-BBBB.js"></script>')));
+}
+const reloaded = () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.head.innerHTML = "";
 });
 
 const stale = () => new TypeError("Importing a module script failed.");
 
 describe("ErrorBoundary and a page that outlived a deploy", () => {
-  it("reloads once for a missing chunk and shows no card while it does", () => {
+  it("reloads once for a missing chunk and shows no card while it does", async () => {
+    newerBuildOut();
     mount(stale());
-    expect(reload).toHaveBeenCalledTimes(1);
+    await reloaded();
     expect(window.sessionStorage.getItem(RELOAD_MARKER)).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -86,11 +96,12 @@ describe("a page that broke while a field holds words", () => {
     expect(screen.getByLabelText<HTMLInputElement>("elsewhere").value).toBe("a line to the guide");
   });
 
-  it("reloads when the only words went with the page that broke", () => {
+  it("reloads when the only words went with the page that broke", async () => {
+    newerBuildOut();
     const { rerender } = render(page(false));
     fireEvent.change(screen.getByLabelText("on the page"), { target: { value: "a search" } });
     rerender(page(true));
-    expect(reload).toHaveBeenCalledTimes(1);
+    await reloaded();
   });
 });
 

@@ -42,9 +42,18 @@ beforeEach(() => {
   resetStaleChunkStateForTests();
 });
 
+/** The village serves another build than the page's own: what a release leaves behind for a page that stood open. */
+function newerBuildOut() {
+  document.head.innerHTML = '<script type="module" src="/assets/index-AAAA.js"></script>';
+  vi.stubGlobal("fetch", vi.fn(async () => new Response('<script type="module" src="/assets/index-BBBB.js"></script>')));
+}
+const reloaded = () => vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.head.innerHTML = "";
 });
 
 describe("ErrorBoundary crash reports", () => {
@@ -67,9 +76,10 @@ describe("ErrorBoundary crash reports", () => {
     expect(JSON.stringify(report)).not.toContain("example.org");
   });
 
-  it("sends nothing for a stale chunk it reloads", () => {
+  it("sends nothing for a stale chunk it reloads", async () => {
+    newerBuildOut();
     mount(new TypeError("Importing a module script failed."));
-    expect(reload).toHaveBeenCalledTimes(1);
+    await reloaded();
     expect(beacon).not.toHaveBeenCalled();
   });
 });
