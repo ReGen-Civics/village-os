@@ -533,11 +533,12 @@ describe.skipIf(!configured)("the member companion", () => {
     });
 
     it("hands her what members may read, even when an administrator asks", async () => {
-      // "How many members" is a question for a reader kept for administrators.
-      const asked = "how many members do we have, and is that enough?";
+      // Members are counted by a reader kept for administrators. It asks for advice, because a plain count is
+      // answered from the record and no guide is asked at all.
+      const asked = "how should we welcome new members?";
       await prefsOf("admin", { guide: "village" });
       await agree("admin", VILLAGE_YES);
-      await ask("admin", asked);
+      expect((await ask("admin", asked)).body.reply).toBe("MODEL-REPLY");
       expect(JSON.stringify(upstream[0]?.body), "the control: the village guide is handed it").toContain('reader=\\"members.summary\\"');
       await switchTo("admin", "saberra");
       await agree("admin", SERA_YES);
