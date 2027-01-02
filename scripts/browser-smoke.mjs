@@ -180,6 +180,12 @@ async function checkPage(context, url, timeoutMs) {
     if (!res) problems.push("no response");
     else if (res.status() >= 400) problems.push(`HTTP ${res.status()}`);
     await page.waitForLoadState("networkidle", { timeout: Math.min(15000, timeoutMs) }).catch(() => {});
+    // Outside the portal entrance a visitor is given the entrance's files, and the shell's later pieces wait for a first
+    // touch (client/src/lib/afterFirstView.ts). So the address is asked for its own files, and a key is pressed: a file
+    // the build never wrote, and an error in a later piece, still show on every address.
+    await page.evaluate(() => window.__routePreload?.(location.pathname));
+    await page.keyboard.press("Shift");
+    await page.waitForLoadState("networkidle", { timeout: Math.min(15000, timeoutMs) }).catch(() => {});
     // Lazy pages draw after their chunk arrives; give them a moment beyond the network going quiet.
     await page.waitForTimeout(750);
     const body = (await page.locator("body").innerText({ timeout: 5000 }).catch(() => "")) ?? "";
@@ -575,8 +581,8 @@ export function entranceDoorProblems(m) {
   return out;
 }
 
-/** Read the door, the bars and, after Come in, the focused field, inside the page. `after` measures the field. */
-function measureEntranceDoor(page, after = false) {
+/** Read the door, the bars and, after Come in, the focused field, inside the page. `after` measures the field. The nightly rehearsal reads it too (scripts/rehearsal/entrance.mjs). */
+export function measureEntranceDoor(page, after = false) {
   return page.evaluate((after) => {
     const name = (n) => (n ? `<${n.tagName.toLowerCase()}${n.getAttribute("class") ? ` class="${String(n.getAttribute("class")).slice(0, 60)}"` : ""}>` : "nothing");
     const r = (x) => Math.round(x);
@@ -637,10 +643,10 @@ async function checkEntranceDoor(context, opts) {
   }
 }
 
-/** shared/gardenArt.ts's text, or null when this checkout does not carry it. */
-function readGardenArt() {
+/** One of shared/'s own files as text, or null when this checkout does not carry it. */
+function readShared(name) {
   try {
-    return fs.readFileSync(new URL("../shared/gardenArt.ts", import.meta.url), "utf8");
+    return fs.readFileSync(new URL(`../shared/${name}`, import.meta.url), "utf8");
   } catch {
     return null;
   }
@@ -650,7 +656,7 @@ function readGardenArt() {
  * The garden's places, read from shared/gardenArt.ts's own GARDEN_PLACE_KEYS so the count follows the list
  * (twelve on 30 Nov 2026, the Watchtower the newest). The smoke runs as plain node and cannot import the .ts.
  */
-export function gardenPlaceKeys(src = readGardenArt()) {
+export function gardenPlaceKeys(src = readShared("gardenArt.ts")) {
   // A checkout that carries only the scripts (a village's deploy runs the smoke from one) has no shared/: no list, no count.
   if (src === null) return null;
   const m = /GARDEN_PLACE_KEYS\s*=\s*\[([^\]]*)\]/.exec(src);
@@ -683,6 +689,22 @@ export async function settledAddress(page, { quietMs = 750, capMs = 10000 } = {}
     if ((now !== null && now === last) || Date.now() >= until) return now ?? last;
     last = now;
   }
+}
+
+/**
+ * A locator's box once it has stopped moving: two readings 150 ms apart that agree within a pixel, read for at most
+ * about three seconds (then the last reading). A layout that is still settling moves a target between the reading and
+ * the press, so a press aimed at the first reading can land beside the target.
+ */
+async function settledBox(page, locator) {
+  let last = await locator.boundingBox();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(150);
+    const now = await locator.boundingBox();
+    if (last && now && Math.abs(now.x - last.x) < 1 && Math.abs(now.y - last.y) < 1 && Math.abs(now.width - last.width) < 1 && Math.abs(now.height - last.height) < 1) return now;
+    last = now ?? last;
+  }
+  return last;
 }
 
 /** The two window sizes the garden's painted places are laid out at on a desk. */
@@ -754,20 +776,42 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
           continue;
         }
         await sprite.scrollIntoViewIfNeeded();
-        const box = await sprite.boundingBox();
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
+        // Aim where the door IS when the press lands, the way a person does. The grounds can still be settling (the strip
+        // under the map fills in after its read, and the map resizes), and a press aimed at an earlier box lands in the gap
+        // between places: on main that read as a door that would not open (8 to 10 Dec 2026, a different place each time).
+        const box = await settledBox(page, sprite);
+        let x = box.x + box.width / 2;
+        let y = box.y + box.height / 2;
         if (x < 0 || y < 0 || x > vp.width || y > vp.height) {
           rows.push({ width: vp.width, place: key, ok: false, why: `the painting's middle (${x.toFixed(0)}, ${y.toFixed(0)}) is outside the ${vp.width}x${vp.height} window` });
           continue;
         }
         await page.mouse.move(x, y);
         await page.waitForTimeout(250);
-        const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".gd-place")?.getAttribute("data-place") ?? null, { x, y });
+        // Hovering opens the place's quick row. If the painting moved under the pointer, aim again at its new middle once.
+        const hovered = await settledBox(page, sprite);
+        if (Math.abs(hovered.x + hovered.width / 2 - x) > 2 || Math.abs(hovered.y + hovered.height / 2 - y) > 2) {
+          x = hovered.x + hovered.width / 2;
+          y = hovered.y + hovered.height / 2;
+          await page.mouse.move(x, y);
+          await page.waitForTimeout(250);
+        }
+        // What stood at the press: the place it belongs to, and when it is no place's door, the element and its parents, so a
+        // failure in CI names what covered the door (a font or a dated line can move the layout there and not here).
+        const { top, hit } = await page.evaluate(({ x, y }) => {
+          const n = document.elementFromPoint(x, y);
+          const chain = [];
+          for (let e = n; e && chain.length < 5; e = e.parentElement) {
+            const cls = String(e.getAttribute("class") ?? "").slice(0, 60);
+            const data = [...e.attributes].filter((a) => a.name.startsWith("data-")).map((a) => a.name).join(" ");
+            chain.push(`<${e.tagName.toLowerCase()}${cls ? ` class="${cls}"` : ""}${data ? ` ${data}` : ""}>`);
+          }
+          return { top: n?.closest(".gd-place")?.getAttribute("data-place") ?? null, hit: chain.join(" in ") || "nothing" };
+        }, { x, y });
         await page.mouse.down();
         await page.mouse.up();
         const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
-        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
+        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : `no place's door: ${hit}`}` });
         // Recorded where the place finished going, so the next goto never races its redirect (settledAddress).
         else rows.push({ width: vp.width, place: key, ok: true, to: await settledAddress(page) });
       }
@@ -784,6 +828,85 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
     detail: bad.length
       ? bad.map((r) => `${r.width} ${r.place}: ${r.why}`).join("; ")
       : `${expected ? `all ${expected.length}` : "every"} places drawn at each width; ${pressed} presses opened their place, at ${GARDEN_WIDTHS.map((v) => v.width).join(" and ")} wide`,
+    rows,
+  };
+}
+
+/** A phone, and the least share of its first screen a room must have (the coordinator, 23 Dec 2026). */
+export const GARDEN_PHONE = { width: 390, height: 844 };
+export const GARDEN_ROOM_SHARE = 0.65;
+/** The places whose every room is measured: the two that were worst, 5% and 12% of the first screen (23 Dec 2026). */
+export const GARDEN_PHONE_PLACES = ["hall", "tower"];
+
+/** The old rooms a place holds, from Admin's own table of tabs (shared/adminTabs.ts). Null where a checkout has no shared/. */
+export function gardenRoomsOf(place, src = readShared("adminTabs.ts")) {
+  if (src === null) return null;
+  const tabs = [...src.matchAll(/entry\("([a-z0-9-]+)", "[a-z]+", "([a-z]+)"/g)].filter((m) => m[2] === place).map((m) => m[1]);
+  if (!tabs.length) throw new Error(`browser-smoke: no room of the ${place} was found in shared/adminTabs.ts`);
+  return tabs;
+}
+
+/** The share of the first screen a room has: what is left of it under the room's top and above the bar at the foot. PURE. */
+export function roomShare({ top, foot, height }) {
+  return Math.max(0, height - foot - Math.max(0, top)) / height;
+}
+
+/**
+ * ON A PHONE A ROOM IS THE ROOM. Signed in as the village's admin at 390 by 844, every place is opened by its address and
+ * every room of the Hall and the Tower, and where the open room begins on the first screen is read: what stands over it
+ * (the header, the row of rooms, the place's side tools) and the bar at the foot are what it does not have. A room with
+ * less than GARDEN_ROOM_SHARE of the screen fails by name, and so does one that arrives already scrolled.
+ *
+ * Returns { status, detail, rows: [{ address, ok, share, top, foot | why }] }.
+ */
+export async function checkGardenPhone(browser, opts, profile = { viewport: GARDEN_PHONE, hasTouch: true, isMobile: true }, addresses = undefined) {
+  if (!opts.gardenAdmin) return { status: opts.requireGarden ? "failed" : "skipped", detail: "no admin was given (SMOKE_GARDEN_EMAIL, SMOKE_GARDEN_PASSWORD), so there is no garden to sign in to", rows: [] };
+  const rooms = addresses ?? [
+    ...(gardenPlaceKeys() ?? []).map((k) => `/admin?place=${k}`),
+    ...GARDEN_PHONE_PLACES.flatMap((p) => (gardenRoomsOf(p) ?? []).map((tab) => `/admin?tab=${tab}`)),
+  ];
+  const rows = [];
+  const context = await browser.newContext(profile);
+  try {
+    const entered = await enterPortal(context, opts);
+    if (entered.status === "failed") return { status: "failed", detail: entered.detail, rows };
+    const page = await context.newPage();
+    page.setDefaultTimeout(Math.max(20000, opts.timeoutMs));
+    await page.goto(`${opts.baseUrl}/admin`, { waitUntil: "load" });
+    await page.locator('input[autocomplete="username"]').fill(opts.gardenAdmin.email);
+    await page.locator('input[autocomplete="current-password"]').fill(opts.gardenAdmin.password);
+    await page.locator('form button[type="submit"]').click();
+    await page.waitForSelector("[data-garden-home]", { state: "visible" });
+    for (const address of rooms) {
+      await page.goto(`${opts.baseUrl}${address}`, { waitUntil: "load" });
+      const drawn = await page.waitForSelector("[data-place-page], [data-garden-pages]", { state: "visible" }).then(() => true, () => false);
+      if (!drawn) {
+        rows.push({ address, ok: false, why: "no room was drawn there" });
+        continue;
+      }
+      await settledAddress(page, { quietMs: 400, capMs: 6000 });
+      const at = await page.evaluate(() => {
+        const room = document.querySelector("[data-place-page], [data-garden-pages]").getBoundingClientRect();
+        const bar = document.querySelector("[data-kit-foot]")?.getBoundingClientRect();
+        return { top: Math.round(room.top + window.scrollY), foot: bar && bar.height > 0 ? Math.round(window.innerHeight - bar.top) : 0, height: window.innerHeight, scrolled: Math.round(window.scrollY) };
+      });
+      const share = roomShare(at);
+      const why = [
+        ...(share < GARDEN_ROOM_SHARE ? [`the room has ${Math.round(share * 100)}% of the first screen (it starts at ${at.top} px and ${at.foot} px stand at the foot), and it must have ${GARDEN_ROOM_SHARE * 100}%`] : []),
+        ...(at.scrolled > 0 ? [`the page arrived ${at.scrolled} px down`] : []),
+      ].join("; ");
+      rows.push({ address, ok: !why, share, top: at.top, foot: at.foot, ...(why ? { why } : {}) });
+    }
+  } catch (e) {
+    rows.push({ address: "(page)", ok: false, why: String(e?.message ?? e).split("\n")[0].slice(0, 300) });
+  } finally {
+    await context.close();
+  }
+  const bad = rows.filter((r) => !r.ok);
+  const least = rows.filter((r) => typeof r.share === "number").sort((a, b) => a.share - b.share)[0];
+  return {
+    status: bad.length || !rows.length ? "failed" : "passed",
+    detail: bad.length ? bad.map((r) => `${r.address}: ${r.why}`).join("; ") : `${rows.length} rooms at ${GARDEN_PHONE.width} by ${GARDEN_PHONE.height}; the least has ${Math.round((least?.share ?? 0) * 100)}% of the first screen (${least?.address})`,
     rows,
   };
 }
@@ -808,7 +931,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     return EXIT.missing;
   }
 
-  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [], dictation: [] };
+  const results = { baseUrl: opts.baseUrl, startedAt: new Date().toISOString(), engines: [], pages: [], entrance: [], apply: [], rolePage: [], entranceDoor: [], gardenDoors: [], gardenPhone: [], dictation: [] };
   let failed = false;
   let ran = 0;
   for (const engine of opts.browsers) {
@@ -924,6 +1047,14 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       if (g.status === "failed") failed = true;
       for (const r of g.rows) log(`garden door (${engine}, ${r.width}) ${r.place.padEnd(10)} ${r.ok ? "ok  " : "FAIL"} ${r.ok ? r.to : r.why}`);
       log(`garden doors (${engine}): ${g.status === "passed" ? "ok" : g.status.toUpperCase()}, ${g.detail}`);
+    }
+    if (engine === "chromium") {
+      // On a phone a room is the room: one engine, since what is measured is the layout and not the press.
+      const p = await checkGardenPhone(browser, opts, { viewport: GARDEN_PHONE, hasTouch: true, isMobile: true, ...passHeaders });
+      results.gardenPhone.push({ engine, ...p });
+      if (p.status === "failed") failed = true;
+      for (const r of p.rows) log(`garden room on a phone ${r.address.padEnd(34)} ${r.ok ? "ok  " : "FAIL"} ${typeof r.share === "number" ? `${Math.round(r.share * 100)}% of the first screen` : ""}${r.why ? ` ${r.why}` : ""}`);
+      log(`garden on a phone (${engine}): ${p.status === "passed" ? "ok" : p.status.toUpperCase()}, ${p.detail}`);
     }
     await browser.close();
   }

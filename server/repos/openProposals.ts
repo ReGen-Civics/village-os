@@ -16,13 +16,15 @@
  * body's reader (`openBodyOf`) never sees them, and they name nobody, so the
  * tidy job's anonymising leaves them as they are.
  */
+import { emailKeyOf } from "../../shared/comms/address";
 import { overLimitOf, type OverLimitStamp } from "../../shared/commitmentLimit";
 import { heldSplitsOf, type HeldSplit } from "../../shared/proposalCompare";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { openBodyOf, OPEN_PROPOSAL_STATUSES, type OpenProposalBody, type OpenProposalStatus } from "../../shared/openProposals";
 import { OPEN_INVITE_PREFIX, type OpenDecision } from "../../shared/openProposalDecide";
-import type { WrittenWords } from "../../shared/voiceNotes";
+import type { EnglishWords, WrittenWords } from "../../shared/voiceNotes";
 import { deleteReferencesOf } from "./applicantOnboarding";
+import { EMAIL_KEY_IS, twice } from "./exactAddress";
 
 type Db = Pool | PoolConnection;
 
@@ -237,29 +239,44 @@ export async function rewriteTerm(db: Db, id: string, term: { startsOn: string; 
 
 /**
  * Confirm the proposal a token's hash names: only an unconfirmed one made after
- * `notBefore`, and only once, because the hash is cleared as it is used. The
- * proposal it confirmed, or null.
+ * `notBefore`, and only once, because its status moves as it is used. The
+ * proposal it confirmed, or null. The hash stays, so the same link pressed again
+ * is known for what it is (`proposalOfLink`).
+ *
+ * TWO PRESSES AT ONCE (a phone that tries again by itself): the row is locked as
+ * it is read, so the second waits for the first and then finds it confirmed.
  *
  * `addressUnconfirmed`: the server confirms it itself because its confirmation
  * email did not go, and the note that says so is written in the same UPDATE,
- * so the proposal is never confirmed without it.
+ * so the proposal is never confirmed without it. Nobody holds that link, so its
+ * hash goes.
  */
 export async function confirmOpenProposal(db: Db, confirmHash: string, notBefore: Date, now: Date, opts: { addressUnconfirmed?: boolean } = {}): Promise<StoredOpenProposal | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT id FROM open_role_proposals WHERE confirm_hash = ? AND status = 'unconfirmed' AND created_at > ? LIMIT 1",
+    "SELECT id FROM open_role_proposals WHERE confirm_hash = ? AND status = 'unconfirmed' AND created_at > ? LIMIT 1 FOR UPDATE",
     [confirmHash, notBefore],
   );
   const id = rows[0]?.id ? String(rows[0].id) : null;
   if (!id) return null;
   const note = opts.addressUnconfirmed
-    ? ", body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.addressUnconfirmed', JSON_OBJECT('since', ?))"
+    ? ", confirm_hash = NULL, body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.addressUnconfirmed', JSON_OBJECT('since', ?))"
     : "";
   const [result] = await db.query<ResultSetHeader>(
-    `UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ?, confirm_hash = NULL${note} WHERE id = ? AND status = 'unconfirmed' AND confirm_hash = ?`,
+    `UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ?${note} WHERE id = ? AND status = 'unconfirmed' AND confirm_hash = ?`,
     opts.addressUnconfirmed ? [now, now.toISOString(), id, confirmHash] : [now, id, confirmHash],
   );
   if (Number(result.affectedRows ?? 0) !== 1) return null;
   return readOpenProposal(db, id);
+}
+
+/**
+ * The proposal a confirmation link was sent for, whatever has become of it since, or null when none knows the link. It only
+ * reads. On a weak connection our answer can be lost after the work is done, and people press the link in the email again
+ * to find their way back: the route tells both what is true now. `cleared`: its details were removed.
+ */
+export async function proposalOfLink(db: Db, confirmHash: string): Promise<{ proposal: StoredOpenProposal; cleared: boolean } | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS}, anonymised_at IS NOT NULL AS cleared FROM open_role_proposals WHERE confirm_hash = ? LIMIT 1`, [confirmHash]);
+  return rows[0] ? { proposal: rowOf(rows[0]), cleared: Number(rows[0].cleared) === 1 } : null;
 }
 
 /**
@@ -308,8 +325,8 @@ export async function proposalsForAgent(db: Db, agentUserId: string, statuses: r
 /** Every adopted proposal from one address (its folded key), oldest decision first. */
 export async function adoptedForAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND email_key = ? ORDER BY decided_at, id`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND ${EMAIL_KEY_IS} ORDER BY decided_at, id`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -340,8 +357,8 @@ export async function buddyOf(db: Db, id: string): Promise<string | null> {
 export async function adoptedFromAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND email_key = ? AND anonymised_at IS NULL ORDER BY decided_at DESC, id LIMIT 5`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY decided_at DESC, id LIMIT 5`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -356,8 +373,8 @@ export async function isAnonymised(db: Db, id: string): Promise<boolean> {
 export async function pagesAtAddress(db: Db, emailKey: string, limit = 3): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status <> 'unconfirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
-    [emailKey, limit],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status <> 'unconfirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
+    [...twice(emailKey), limit],
   );
   return rows.map(rowOf);
 }
@@ -365,8 +382,8 @@ export async function pagesAtAddress(db: Db, emailKey: string, limit = 3): Promi
 export async function waitingAllFromAddress(db: Db, emailKey: string): Promise<StoredOpenProposal[]> {
   if (!emailKey) return [];
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT 20`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at DESC, id LIMIT 20`,
+    twice(emailKey),
   );
   return rows.map(rowOf);
 }
@@ -374,8 +391,8 @@ export async function waitingAllFromAddress(db: Db, emailKey: string): Promise<S
 export async function waitingFromAddress(db: Db, emailKey: string, roleIds: readonly string[]): Promise<StoredOpenProposal | null> {
   if (!emailKey || roleIds.length === 0) return null;
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND email_key = ? AND anonymised_at IS NULL ORDER BY created_at, id LIMIT 50`,
-    [emailKey],
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'confirmed' AND ${EMAIL_KEY_IS} AND anonymised_at IS NULL ORDER BY created_at, id LIMIT 50`,
+    twice(emailKey),
   );
   return rows.map(rowOf).find((p) => p.body.roles.some((r) => roleIds.includes(r.roleId))) ?? null;
 }
@@ -413,6 +430,10 @@ export const ANONYMISE_REMOVES = [
   "$.card.earliestStart",
   "$.links",
   "$.files",
+  "$.photo",
+  "$.socials",
+  "$.facesDeclined",
+  "$.aiNotes",
   "$.references",
   "$.backgroundCheck",
   "$.about",
@@ -431,12 +452,30 @@ export const ANONYMISE_REMOVES = [
   "$.roles[1].paySplit",
   "$.roles[2].payAsk",
   "$.roles[2].paySplit",
+  // The record of the applicant's edits (shared/proposalEdits.ts) keeps what their answers said before, so it goes too.
+  "$.edits",
 ] as const;
 
 /** What anonymising leaves: the application's substance, with nothing that names or reaches the person. */
 export const ANONYMISE_KEEPS = ["kind", "roles", "why", "aim", "term", "card", "membership", "locale", "counterOffer", "agent", "knowUs", "rampUp"] as const;
 
 const REMOVE_PERSONAL = `JSON_REMOVE(COALESCE(body_json, JSON_OBJECT()), ${ANONYMISE_REMOVES.map((path) => `'${path}'`).join(", ")})`;
+
+/** The address each of these proposals came from, as its key. One whose address is gone is left out. */
+export async function addressesOfProposals(db: Db, ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, email FROM open_role_proposals WHERE id IN (?) AND email IS NOT NULL", [[...ids]]);
+  return new Map(rows.map((r) => [String(r.id), emailKeyOf(String(r.email))]));
+}
+
+/** The versions of the membership letter that applications from this address aligned with, once the address was confirmed. */
+export async function letterVersionsFrom(db: Db, emailKey: string): Promise<Set<string>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(body_json, '$.membership.letterVersion')) AS version FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND confirmed_at IS NOT NULL AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NULL`,
+    twice(emailKey),
+  );
+  return new Set(rows.map((r) => String(r.version ?? "")).filter(Boolean));
+}
 
 /**
  * A MEMBER'S OWN PUBLIC APPLICATIONS, for their erasure (security sweep, 14 Nov
@@ -446,7 +485,7 @@ const REMOVE_PERSONAL = `JSON_REMOVE(COALESCE(body_json, JSON_OBJECT()), ${ANONY
 export async function openProposalsOfMember(db: Db, who: { emailKey: string; userId: string }): Promise<string[]> {
   const ids = new Set<string>();
   if (who.emailKey) {
-    const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM open_role_proposals WHERE email_key = ? AND anonymised_at IS NULL", [who.emailKey]);
+    const [rows] = await db.query<RowDataPacket[]>(`SELECT id FROM open_role_proposals WHERE ${EMAIL_KEY_IS} AND anonymised_at IS NULL`, twice(who.emailKey));
     for (const r of rows) ids.add(String(r.id));
   }
   if (who.userId) {
@@ -459,10 +498,13 @@ export async function openProposalsOfMember(db: Db, who: { emailKey: string; use
   return Array.from(ids).sort();
 }
 
-/** An application still waiting (unconfirmed or confirmed) is closed as withdrawn, before it is anonymised. True when this call closed it. */
+/**
+ * An application still waiting (unconfirmed or confirmed) is closed as withdrawn, before it is anonymised. True when this
+ * call closed it. Its link confirms nothing from then on, and says that it was withdrawn (`proposalOfLink`).
+ */
 export async function withdrawForErasure(db: Db, id: string, now: Date): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ?, confirm_hash = NULL WHERE id = ? AND status IN ('unconfirmed', 'confirmed')",
+    "UPDATE open_role_proposals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status IN ('unconfirmed', 'confirmed')",
     [now, id],
   );
   return Number(result.affectedRows ?? 0) === 1;
@@ -533,20 +575,20 @@ export async function noteKeptConfirmationSent(db: Db, id: string, at: Date): Pr
   );
 }
 
-/** The kept proposal a confirmation link's hash names, whatever its status, or null. */
+/** The kept proposal a confirmation link's hash names, unless it was withdrawn, or null. */
 export async function keptByConfirmHash(db: Db, confirmHash: string): Promise<StoredOpenProposal | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM open_role_proposals WHERE confirm_hash = ? AND status <> 'unconfirmed' AND anonymised_at IS NULL ` +
+    `SELECT ${COLUMNS} FROM open_role_proposals WHERE confirm_hash = ? AND status NOT IN ('unconfirmed', 'withdrawn') AND anonymised_at IS NULL ` +
       "AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL LIMIT 1",
     [confirmHash],
   );
   return rows[0] ? rowOf(rows[0]) : null;
 }
 
-/** The address of a kept proposal opened its link: the note goes, and the hash with it, once. True when this call did. */
+/** The address of a kept proposal opened its link: the note goes, once. True when this call did. The hash stays (`proposalOfLink`). */
 export async function confirmKeptAddress(db: Db, id: string, confirmHash: string): Promise<boolean> {
   const [result] = await db.query<ResultSetHeader>(
-    "UPDATE open_role_proposals SET confirm_hash = NULL, body_json = JSON_REMOVE(body_json, '$.addressUnconfirmed') WHERE id = ? AND confirm_hash = ? AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL",
+    "UPDATE open_role_proposals SET body_json = JSON_REMOVE(body_json, '$.addressUnconfirmed') WHERE id = ? AND confirm_hash = ? AND JSON_EXTRACT(body_json, '$.addressUnconfirmed') IS NOT NULL",
     [id, confirmHash],
   );
   return Number(result.affectedRows ?? 0) === 1;
@@ -698,6 +740,41 @@ export async function setVoiceWritten(pool: Pool, id: string, noteId: string, wo
   }
 }
 
+/**
+ * Keep an English version beside one recording's written words (shared/voiceNotes.ts `english`), only while those are
+ * still the words written down at `writtenAt`: "gone" when the proposal, its voice or the recording is not there,
+ * "moved" when the words were written down again or taken away meanwhile.
+ */
+export async function setVoiceEnglish(pool: Pool, id: string, noteId: string, writtenAt: string, english: EnglishWords): Promise<"kept" | "gone" | "moved"> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const p = await readOpenProposal(conn, id, true);
+    const voice = p?.body.voice;
+    if (!voice || ![...voice.notes, ...(voice.clips ?? [])].some((n) => n.id === noteId)) {
+      await conn.rollback();
+      return "gone";
+    }
+    const now = voice.written?.[noteId];
+    if (!now || now.at !== writtenAt) {
+      await conn.rollback();
+      return "moved";
+    }
+    const written = { ...(voice.written ?? {}), [noteId]: { ...now, english } };
+    const [result] = await conn.query<ResultSetHeader>(
+      "UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.voice.written', JSON_EXTRACT(?, '$')) WHERE id = ? AND JSON_EXTRACT(body_json, '$.voice') IS NOT NULL",
+      [JSON.stringify(written), id],
+    );
+    await conn.commit();
+    return Number(result.affectedRows ?? 0) === 1 ? "kept" : "gone";
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
 /** Which of these proposals still keep their links and files: rows that exist and are not anonymised (Rye, 10 Nov 2026). */
 export async function proposalsKeepingFiles(db: Db, ids: readonly string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
@@ -716,6 +793,37 @@ export async function setCounterOffer(db: Db, id: string, counterOffer: unknown)
     "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ? AND status = 'confirmed'",
     [JSON.stringify(counterOffer), id],
   );
+  return Number(result.affectedRows ?? 0) === 1;
+}
+
+/** The record of the applicant's edits (shared/proposalEdits.ts), as stored. Never read by an AI. */
+export async function proposalEditsOf(db: Db, id: string): Promise<unknown> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT JSON_EXTRACT(body_json, '$.edits') AS v FROM open_role_proposals WHERE id = ?", [id]);
+  return rows.length ? json(rows[0].v) : null;
+}
+
+/**
+ * THE APPLICANT EDITS THEIR APPLICATION (shared/proposalEdits.ts): each changed answer set or removed in place, so
+ * everything the village keeps on the application (its term, the letter, the counter-offer, the decision's words)
+ * stays exactly as it was. The record of edits is written with them, and the why and aim versions when those changed.
+ * Guarded on `confirmed`, so a decided application never changes under its decision. The caller holds the row lock
+ * and has checked the stage and the freeze.
+ */
+export async function editOpenProposal(
+  db: Db,
+  id: string,
+  p: { set: Record<string, unknown>; remove: readonly string[]; edits: unknown[]; versions: unknown[] | null; name?: string },
+): Promise<boolean> {
+  const SAFE = /^[A-Za-z]+$/;
+  const setKeys = Object.keys(p.set).filter((k) => SAFE.test(k));
+  const removeKeys = p.remove.filter((k) => SAFE.test(k) && !setKeys.includes(k));
+  let expr = "COALESCE(body_json, JSON_OBJECT())";
+  if (removeKeys.length) expr = `JSON_REMOVE(${expr}, ${removeKeys.map((k) => `'$.${k}'`).join(", ")})`;
+  const pairs = [...setKeys.map((k) => `'$.${k}', JSON_EXTRACT(?, '$')`), "'$.edits', JSON_EXTRACT(?, '$')", ...(p.versions ? ["'$.proposalVersions', JSON_EXTRACT(?, '$')"] : [])];
+  const values = [...setKeys.map((k) => JSON.stringify(p.set[k])), JSON.stringify(p.edits), ...(p.versions ? [JSON.stringify(p.versions)] : [])];
+  // JSON_EXTRACT(?, '$') makes each a JSON value on MySQL and MariaDB alike (MariaDB has no CAST AS JSON).
+  const named = typeof p.name === "string" && p.name.trim() ? ", name = ?" : "";
+  const [result] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(${expr}, ${pairs.join(", ")})${named} WHERE id = ? AND status = 'confirmed'`, [...values, ...(named ? [p.name as string] : []), id]);
   return Number(result.affectedRows ?? 0) === 1;
 }
 
@@ -738,4 +846,68 @@ export async function refineOpenProposal(db: Db, id: string, why: string, aim: s
     [why, aim, JSON.stringify(versions), id],
   );
   return Number(result.affectedRows ?? 0) === 1;
+}
+
+/*
+ * THE APPLICANT ADDS THEIR LINKS OR PHOTO LATER, OR DECLINES (the lead, 8 Dec 2026; shared/applicantPhoto.ts). Each is
+ * one JSON_SET on a proposal that is still live and not anonymised: confirmed, or adopted and in its first week. A
+ * proposal that no longer qualifies changes nothing and the caller is told so.
+ */
+const FACES_LIVE = "WHERE id = ? AND status IN ('confirmed', 'adopted') AND anonymised_at IS NULL";
+
+/** Keep the social links the applicant gave. True when the proposal took them. */
+export async function setOpenProposalSocials(db: Db, id: string, socials: readonly string[]): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.socials', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(socials), id]);
+  return r.affectedRows > 0;
+}
+
+/** Keep the photo the applicant sent (its bytes are already in the proposal's folder). True when the proposal took it. */
+export async function setOpenProposalPhoto(pool: Pool, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<{ before: { id: string; kind: string } | null } | null> {
+  // One transaction on the row (Technical Operations' privacy review of #2414): the photo it replaces is read under the
+  // row's lock, so two uploads at the same moment queue, and each learns exactly which photo it took the place of.
+  // The caller deletes that one, so no file is left behind that nothing records.
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(`SELECT JSON_EXTRACT(body_json, '$.photo') AS photo FROM open_role_proposals ${FACES_LIVE} FOR UPDATE`, [id]);
+    if (!rows.length) {
+      await conn.rollback();
+      return null;
+    }
+    const raw = rows[0].photo;
+    const was = typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw;
+    const before = was && typeof was === "object" && typeof (was as { id?: unknown }).id === "string" && typeof (was as { kind?: unknown }).kind === "string"
+      ? { id: (was as { id: string }).id, kind: (was as { kind: string }).kind }
+      : null;
+    await conn.query(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
+    await conn.commit();
+    return { before };
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+
+/** Record that the applicant declined one ask, so the page stops asking. True when the proposal took it. */
+export async function declineOpenProposalFace(db: Db, id: string, which: "socials" | "photo", at: Date): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    `UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.facesDeclined', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.facesDeclined'), JSON_OBJECT()), JSON_OBJECT(?, ?))) ${FACES_LIVE}`,
+    [which, at.toISOString(), id],
+  );
+  return r.affectedRows > 0;
+}
+
+/**
+ * Keep the neutral AI note for one role of a live, unanonymised proposal (shared/applicantNote.ts). The note goes with
+ * the rest when the proposal is anonymised (`$.aiNotes` in ANONYMISE_REMOVES). True when the proposal took it.
+ */
+export async function setOpenProposalAiNote(db: Db, id: string, roleId: string, kept: { note: unknown; version: string; at: string }): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.aiNotes', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.aiNotes'), JSON_OBJECT()), JSON_OBJECT(?, JSON_EXTRACT(?, '$')))) " +
+      "WHERE id = ? AND status IN ('confirmed', 'adopted') AND anonymised_at IS NULL",
+    [roleId, JSON.stringify(kept), id],
+  );
+  return r.affectedRows > 0;
 }

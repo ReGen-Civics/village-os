@@ -2,7 +2,7 @@
 /**
  * ONE ROLE'S OWN PAGE, `/roles/<slug>` (the lead, 20 Nov 2026; the roles lane's idea 3): the role's card at the
  * top with a way back to every role and its share link, by the name's slug or the id, the bar settling on the
- * role's own address, and one line when no role answers.
+ * role's own address, and a kind way on when no role answers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -22,8 +22,11 @@ const ORG = {
   ],
 };
 let founding: Record<string, unknown>;
+/** What /api/org answers; null is a read that failed. */
+let org: unknown;
 
 beforeEach(() => {
+  org = ORG;
   founding = { on: true, roleIds: ["role1a"], sections: {}, villagePay: null, showPayRanges: false };
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
@@ -31,7 +34,7 @@ beforeEach(() => {
     vi.fn(async (url: unknown) => {
       const u = String(url);
       const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body });
-      if (u === "/api/org") return reply(ORG);
+      if (u === "/api/org") return org ? reply(org) : reply({}, 503);
       if (u === "/api/org/founding-team") return reply(founding);
       return reply({}, 404);
     }),
@@ -78,16 +81,47 @@ describe("a role's own page", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/roles/garden-steward"));
   });
 
-  it("says so in one line when no role answers, and leads back to every role", async () => {
+  it("says kindly when no role answers, with one door to the open roles and the roles open now, the founding team's first", async () => {
+    const row = (id: string, over: Record<string, unknown> = {}) => ({ id, name: `Role ${id}`, aim: `Aim ${id}.`, circleId: "c1", state: "open", archetypes: [], card: {}, ...over });
+    org = {
+      ...ORG,
+      roles: [row("other"), ...ORG.roles, row("held", { state: "filled" }), row("soon", { comingSoon: true }), row("venture", { futureVenture: true }), row("hidden", { listed: false }), row("demo", { isExample: true })],
+    };
     at("/roles/nobody");
     const missing = await waitFor(() => {
       const el = document.querySelector("[data-role-page-missing]") as HTMLElement | null;
       if (!el) throw new Error("not yet");
       return el;
     });
-    expect(within(missing).getByRole("heading", { level: 1 }).textContent).toBe("That role is not on this page anymore.");
+    expect(within(missing).getByRole("heading", { level: 1 }).textContent).toBe("We can't find that role");
     expect(document.querySelector("[data-full-role-card]")).toBeNull();
-    expect((document.querySelector("[data-role-page-back]") as HTMLAnchorElement).getAttribute("href")).toBe("/roles");
+    // One door on, and it is the only link to /roles in the page's own words.
+    const door = within(missing).getByRole("link", { name: "See the open roles" });
+    expect(Array.from(document.querySelectorAll('a[href="/roles"]'))).toEqual([door]);
+    // Only what a stranger may propose for today: never held, coming soon, a venture, unlisted or a demonstration.
+    expect(Array.from(missing.querySelectorAll("[data-open-role]")).map((a) => a.getAttribute("data-open-role"))).toEqual(["role1a", "other", "garden"]);
+    expect((missing.querySelector('[data-open-role="role1a"]') as HTMLAnchorElement).getAttribute("href")).toBe("/roles/lead-finance-steward");
+  });
+
+  it("names at most six open roles, and with none open leads to every role", async () => {
+    org = { ...ORG, roles: Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, name: `Role ${i}`, aim: "", circleId: "c1", state: "open", archetypes: [], card: {} })) };
+    const { unmount } = at("/roles/nobody");
+    await waitFor(() => expect(document.querySelectorAll("[data-open-role]")).toHaveLength(6));
+    unmount();
+    org = { ...ORG, roles: [{ ...ORG.roles[0], state: "filled" }] };
+    at("/roles/nobody");
+    expect((await screen.findByRole("link", { name: "See every role" })).getAttribute("href")).toBe("/roles");
+    expect(screen.queryByRole("heading", { name: "Open now" })).toBeNull();
+  });
+
+  it("never says a role is gone when the read failed, and reads again when asked", async () => {
+    org = null;
+    at("/roles/garden-steward");
+    await screen.findByRole("heading", { level: 1, name: "The role could not be read just now" });
+    expect(document.querySelector("[data-role-page-missing]")).toBeNull();
+    org = ORG;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(document.querySelector('[data-full-role-card="garden"]')).toBeTruthy());
   });
 
   it("lists the roles this steward will build in full under its card, each opening that role's page (the /roles index has one line of them)", async () => {

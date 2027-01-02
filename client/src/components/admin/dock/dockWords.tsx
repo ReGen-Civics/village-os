@@ -30,12 +30,7 @@
  *
  * ONE PLACE EACH, easy to swap: her "nothing needs you" is `nothingNeeds`
  * below (the band's own all-clear is the garden's, ../garden/speaking.tsx).
- * WHAT SHE SAYS SHE READS is `reads`, true to the code as it stands (the
- * helper's readers and its refusals, server/routes/adminHelper.ts). When what
- * she may read changes, it changes here, once. Under the dock's wide rules
- * (`GuideRules`, shared/adminHelper.ts; the status sends them while the
- * village's dock is on) it is `readsWide`, with `moneyOpen` or `moneyClosed`
- * after it by the village's money dial: each true of one rule set.
+ * WHAT SHE READS AND MAY PREPARE is ./WhatICanSee.tsx, folded under her first words.
  *
  * The off states (no key yet, switched off) are the helper panel's own steps
  * (../helperPieces.tsx) and are not rewritten here: they are setup steps for
@@ -80,13 +75,6 @@ export interface DockWords {
   whoAnswers: (provider: HelperProvider, name: string, lent: boolean) => string;
   /** Her first words in Admin, before anything is said back. */
   helperFirst: (input: FirstWordsInput) => string;
-  /** What she reads and never reads. */
-  reads: string;
-  /** The same under the wide rules: she reads money and selection settings too. */
-  readsWide: string;
-  /** After `readsWide`: what she may do about money while the village's money dial is on, and while it is closed. */
-  moneyOpen: string;
-  moneyClosed: string;
   /** Her first words on the road to launch: what blocks. `blocking` is null when the page has not said. */
   launchFirst: (input: { dayPart: DayPart; firstName: string; blocking: number | null }) => string;
   organizeFirst: (input: { dayPart: DayPart; firstName: string }) => string;
@@ -263,48 +251,6 @@ export function useDockWords(quiet: boolean): DockWords {
         t({ message: "Ask, or name a change.", context: "guide dock, after her greeting, what she can do, brief" }),
       );
     },
-
-    reads: say(
-      t({
-        message: "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
-        context: "guide dock, what she reads and never reads",
-      }),
-      t({
-        message: "Reads settings, help text and the org chart's shape. Never proposals, interviews, terms or pay. No part in choosing people for roles. Moves no money.",
-        context: "guide dock, what she reads and never reads, brief",
-      }),
-    ),
-
-    readsWide: say(
-      t({
-        message: "I read settings, the money ones and the ones about choosing people among them, help text and the shape of the org chart. I don't read proposals, interviews, or a role's terms or pay, and I take no part in choosing people for roles.",
-        context: "guide dock, what she reads and never reads under the wide rules",
-      }),
-      t({
-        message: "Reads settings, money and selection ones included, help text and the org chart's shape. Never proposals, interviews, or a role's terms or pay. No part in choosing people for roles.",
-        context: "guide dock, what she reads and never reads under the wide rules, brief",
-      }),
-    ),
-    moneyOpen: say(
-      t({
-        message: "On money, pay, votes and signatures I can say what I would do and why. I can also prepare a change to a village-wide money setting, and nothing changes until you save it. A person makes every change.",
-        context: "guide dock, what she may do about money, the village's money dial on",
-      }),
-      t({
-        message: "Advises on money, pay, votes and signatures. Prepares village-wide money settings, and nothing changes until you save. A person makes every change.",
-        context: "guide dock, what she may do about money, the village's money dial on, brief",
-      }),
-    ),
-    moneyClosed: say(
-      t({
-        message: "On money, pay, votes and signatures I can say what I would do and why. Your village keeps money settings for people to set, so I prepare none of them. A person makes every change.",
-        context: "guide dock, what she may do about money, the village's money dial off",
-      }),
-      t({
-        message: "Advises on money, pay, votes and signatures. Prepares no money setting: your village keeps those for people. A person makes every change.",
-        context: "guide dock, what she may do about money, the village's money dial off, brief",
-      }),
-    ),
 
     launchFirst: ({ dayPart, firstName, blocking }) => {
       if (blocking === null) {

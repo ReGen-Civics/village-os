@@ -166,8 +166,30 @@ export function volunteerLine(i18n: I18n, kind: FrontKind | null): string | null
 }
 
 /** The status pill's kind: "Open paid role" for a paid track, "Open role" for every other (the lead, 23 Nov 2026). */
-export type PillKind = "open" | "openPaid" | "upcomingPaid";
-export const pillKind = (kind: FrontKind | null): PillKind => (kind === "paid" ? "openPaid" : "open");
+export type PillKind = "open" | "openPaid" | "upcoming" | "upcomingPaid" | "filled";
+/**
+ * `soon`: the role is coming soon, so its pill never says open (Nikita's QA, 9 Dec 2026: "Open role" beside "Join the
+ * waitlist"). `filled`: its holders cover it and it asks for nobody more (`filledSeat`), so the pill says so.
+ */
+export const pillKind = (kind: FrontKind | null, soon = false, filled = false): PillKind =>
+  filled ? "filled" : soon ? (kind === "paid" ? "upcomingPaid" : "upcoming") : kind === "paid" ? "openPaid" : "open";
+
+/**
+ * A featured role its holders cover now, asking for nobody more (the roles e2e pass, 9 Dec 2026: a held founding role
+ * read "Open paid role" with "Make a proposal by 17 December" above its own "Covered"). Its row stops saying open, gives
+ * no last day to apply, and counts as filled. The fill decides where the village sent one, because a shared role stays
+ * open below its target (Rye, 14 Nov 2026, ruling 4); the seat's state decides where it did not. A role still
+ * recruiting ("More players welcome") stays open whatever it holds.
+ */
+export const filledSeat = (seat: { state?: unknown; recruiting?: unknown } | null | undefined, fill?: { covered?: boolean } | null): boolean =>
+  seat?.recruiting !== true && (fill ? fill.covered === true : seat?.state === "filled");
+
+/**
+ * A role that is coming soon, read the way the full card's act reads it (FullRoleCard.tsx `soon`): its act is the
+ * waitlist, so its pill and its apply-by date must not say it is open.
+ */
+export const comingSoonSeat = (seat: { comingSoon?: unknown; futureVenture?: unknown; state?: unknown } | null | undefined): boolean =>
+  seat?.comingSoon === true && seat?.futureVenture !== true && seat?.state !== "filled";
 
 /** Today as a civil day on this device, YYYY-MM-DD. */
 export function todayDay(now: Date = new Date()): string {
@@ -202,6 +224,26 @@ export interface ApplyByParts {
   soon: string | null;
 }
 
+/** "30 November" in English; other languages take their own day and month ("30 de noviembre"). "" when it does not read. */
+function dayMonthWords(locale: string, at: Date): string {
+  try {
+    return new Intl.DateTimeFormat(locale.startsWith("en") ? "en-GB" : locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The last day to apply, in words, once it has gone by ("30 November"); null for no day, one that does not read, or one
+ * still to come. The ribbon goes the day after (`applyByParts`) and the role stays open, so this is what tells the people
+ * who may edit the card (NoCeilingNote.tsx `ApplyByPassedNote`, 22 Dec 2026). It closes nothing.
+ */
+export function applyByPassed(i18n: I18n, day: string | null | undefined, today: string = todayDay()): string | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day >= today) return null;
+  const at = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(at.getTime()) ? null : dayMonthWords(i18n.locale || "en", at) || day;
+}
+
 /** The days that count as closing soon: the last week. */
 export const CLOSING_SOON_DAYS = 7;
 
@@ -230,13 +272,7 @@ export function applyByParts(i18n: I18n = appI18n, day: string | null | undefine
     whenLong = when;
   }
   const whenKept = when.replace(/ /g, "\u00a0");
-  // "30 November" in English; other languages take their own day and month ("30 de noviembre").
-  let dayMonth: string;
-  try {
-    dayMonth = locale.startsWith("en") ? [dayNum, long("month")].filter(Boolean).join(" ") : new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
-  } catch {
-    dayMonth = day;
-  }
+  const dayMonth = dayMonthWords(locale, at) || day;
   const daysLeft = Math.round((at.getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86400000);
   const soon =
     daysLeft > CLOSING_SOON_DAYS

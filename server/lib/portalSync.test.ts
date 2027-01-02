@@ -67,6 +67,20 @@ describe("the village's email list", () => {
     expect(r.calls[0].body).toEqual({ emails: ["ana@example.org"] });
   });
 
+  it("counts somebody who is off the list already as off it, and nobody else", async () => {
+    const refusing = async () => { throw new Error("400"); };
+    const asked: string[] = [];
+    const off = (get: (url: string) => Promise<unknown>) =>
+      removeFromBrevo(deps({ post: refusing, get: async (url) => { asked.push(url); return get(url); } }), ["ana+camp@example.org"]);
+    expect(await off(async () => ({ listIds: [3] })), "she left it herself").toBeNull();
+    expect(await off(async () => { throw new Error("404"); }), "nobody there by that address").toBeNull();
+    expect(await off(async () => ({ listIds: [3, 7] }))).toMatch(/did not take them off/);
+    for (const unclear of [async () => { throw new Error("401"); }, async () => { throw new Error("timeout"); }, async () => ({}), async () => null]) expect(await off(unclear)).toMatch(/did not take them off/);
+    expect(new Set(asked)).toEqual(new Set(["https://api.brevo.com/v3/contacts/ana%2Bcamp%40example.org"]));
+    const both = await removeFromBrevo(deps({ post: refusing, get: async (url) => ({ listIds: url.includes("bo") ? [7] : [] }) }), ["ana@example.org", "bo@example.org"]);
+    expect(both, "one of the two is still on it").toMatch(/did not take them off/);
+  });
+
   it("splits a name the way Brevo's two name fields hold one", () => {
     expect(splitName("  Ana  ")).toEqual({ first: "Ana", last: "" });
     expect(splitName("Ana María Solís")).toEqual({ first: "Ana", last: "María Solís" });

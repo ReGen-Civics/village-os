@@ -72,6 +72,7 @@ import { recordEvent } from "./events";
 import { launchedByBallotIdOf } from "./launch";
 import type { WeightModeSnapshot } from "./governanceWeights";
 import type { BallotSetup } from "./ballotSetup";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   blockedLinesOf,
   draftChangeCap,
@@ -449,6 +450,7 @@ export interface PublishDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
   seasonState(): { current: any; seasons: any[]; timezone: string };
 }
@@ -583,6 +585,7 @@ export async function publishOrgDraft(
         link: "/map/circles",
         actorUserId,
         dedupeKey: `org-seat:${st.assignmentId}`,
+        words: { key: "role.tookUpRole", params: { name: st.seatName } },
       });
     } catch (e) {
       console.error("[org] a published draft could not tell a member about their role:", draftId, st.userId, st.seatName, e);
@@ -624,9 +627,9 @@ export async function publishOrgDraft(
  * withdrawn, reverted or gone is held with the reason, never thrown.
  */
 export function orgDraftCloser(deps: PublishDeps): SubjectCloser {
-  const told = async (b: BallotRow, title: string, body: string, key: string, actorId: string) => {
+  const told = async (b: BallotRow, title: string, body: string, key: string, actorId: string, words?: NoticeWordsRef | null) => {
     try {
-      await deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });
+      await deps.notify({ userId: b.openedBy, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}`, words });
     } catch (e) {
       console.error("[org] could not tell the opener how an org draft vote ended:", b.id, e);
     }
@@ -642,6 +645,7 @@ export function orgDraftCloser(deps: PublishDeps): SubjectCloser {
         "Nothing on the chart changed. The draft is still open, and it can go to the village again.",
         "org-draft-not-carried",
         actorId,
+        outcome === "no_quorum" ? { key: "governance.orgDraftTooFew", params: { title: b.title } } : { key: "governance.orgDraftNotCarried", params: { title: b.title } },
       );
       return out;
     },
@@ -665,7 +669,7 @@ export function orgDraftCloser(deps: PublishDeps): SubjectCloser {
         return out;
       }
       out.applied = [`org_draft:${draft.id}`];
-      await told(b, `The village carried this: ${b.title}`, "The change is on the chart now.", "org-draft-published", actorId);
+      await told(b, `The village carried this: ${b.title}`, "The change is on the chart now.", "org-draft-published", actorId, { key: "governance.orgDraftCarried", params: { title: b.title } });
       return out;
     },
   };

@@ -149,10 +149,36 @@ export async function markOutboxSent(db: Queryable, id: number): Promise<void> {
  */
 export const OUTBOX_GIVE_UP_AT = "2037-12-31 00:00:00";
 
+/** After this many tries a row is left alone until a person asks again. */
+export const OUTBOX_MAX_TRIES = 20;
+
+/** How long a row waits when the service does not offer its tool to this connection. */
+export const OUTBOX_NOT_OFFERED_HOURS = 6;
+
+/**
+ * The service does not offer the tool this row needs, so nothing was tried: the count stands, and the row looks again
+ * later in case somebody has given the connection fuller access. It stays `failed` with its reason for a steward to see.
+ */
+export async function markOutboxNotOffered(db: Queryable, id: number, error: string): Promise<void> {
+  await db.query(
+    "UPDATE `member_task_outbox` SET `status` = 'failed', `last_error` = ?, `next_at` = (NOW() + INTERVAL ? HOUR) WHERE `id` = ?",
+    [error.slice(0, 300), OUTBOX_NOT_OFFERED_HOURS, id],
+  );
+}
+
+/** A person asked for every record of one kind that did not land to be tried again, with a fresh count. Answers how many. */
+export async function requeueFailed(db: Queryable, kind: OutboxKind): Promise<number> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `member_task_outbox` SET `status` = 'queued', `attempts` = 0, `last_error` = NULL, `next_at` = NOW() WHERE `kind` = ? AND `status` = 'failed'",
+    [kind],
+  );
+  return r.affectedRows;
+}
+
 /** Backs off 5, 10, 20... minutes up to a day. After 20 tries it stays failed for a steward to see. */
 export async function markOutboxFailed(db: Queryable, id: number, attempts: number, error: string): Promise<void> {
   const minutes = Math.min(24 * 60, 5 * 2 ** Math.min(attempts, 9));
-  const giveUp = attempts + 1 >= 20;
+  const giveUp = attempts + 1 >= OUTBOX_MAX_TRIES;
   await db.query(
     `UPDATE \`member_task_outbox\` SET \`status\` = 'failed', \`attempts\` = \`attempts\` + 1, \`last_error\` = ?, \`next_at\` = ${giveUp ? `'${OUTBOX_GIVE_UP_AT}'` : "(NOW() + INTERVAL ? MINUTE)"} WHERE \`id\` = ?`,
     giveUp ? [error.slice(0, 300), id] : [error.slice(0, 300), minutes, id],

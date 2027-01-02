@@ -153,7 +153,7 @@ function heroSection(hero: HeroDefault, targetHelp: string): SectionSpec {
   return {
     id: "hero",
     label: "Top of the page",
-    shows: "The first thing a visitor sees, over this page's picture (set in Make This Yours, Pictures).",
+    shows: "The first thing a visitor sees, over this page's picture (set in Admin, the Library, Look and names).",
     fields: [
       text("eyebrow", "Small label beside the icon", 30, hero.eyebrow),
       text("headline", "Headline", 36, hero.headline, {

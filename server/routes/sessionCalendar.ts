@@ -37,6 +37,7 @@ import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import type { Outcome } from "../lib/liveSessions";
 import { requireModule } from "../lib/modules";
+import { requestScheme } from "../lib/requestScheme";
 import { registerJob } from "../lib/scheduler";
 import { feedFor, feedKeyBucket, followFor, makeAddress, mirrorRhythms, setFollow, stopAddress } from "../lib/sessionCalendar";
 import { liveCircles } from "./sessionRhythm";
@@ -57,10 +58,9 @@ const DAY_MS = 24 * HOUR_MS;
 function originOf(req: Request): string {
   const configured = String(process.env.FRONTEND_URL ?? "").trim().replace(/\/$/, "");
   if (configured) return configured;
-  const proto = String(req.headers?.["x-forwarded-proto"] ?? req.protocol ?? "https").split(",")[0].trim();
   // The Host header, never X-Forwarded-Host, which the caller writes (R108).
   const host = String(req.headers?.host ?? "").split(",")[0].trim();
-  return host ? `${proto}://${host}` : "";
+  return host ? `${requestScheme(req)}://${host}` : "";
 }
 
 /** The mirror's job: every circle's rhythm into the village calendar, hourly. */

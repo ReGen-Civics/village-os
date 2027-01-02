@@ -76,7 +76,7 @@ export default function CircleWall({
 
   return (
     <section aria-label={t({ message: "Every circle, as cards", context: "CircleWall, aria-label" })} data-power-wall className={className}>
-      <div role="group" aria-label={t({ message: "Order the circles", context: "CircleWall, aria-label" })} className="flex flex-wrap gap-1.5 mb-3">
+      <div role="group" aria-label={t({ message: "Order the circles", context: "CircleWall, aria-label" })} className="flex flex-wrap gap-x-1.5 gap-y-3 mb-3">
         {SORTS.map((s) => (
           <button
             key={s.id}

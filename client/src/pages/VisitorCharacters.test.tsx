@@ -13,6 +13,7 @@ vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: Reac
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 
 import { VisitorCharacters } from "./Characters";
+import { forgetEntranceStatusRead } from "@/lib/entranceStatus";
 
 const archetypes = [
   { key: "building", name: "The Builder", subtitle: "Makes things stand", blurb: "", examples: [] },
@@ -29,11 +30,15 @@ beforeEach(() => {
   visitor = true;
   party = [{ id: "vr-building", archetypeKey: "building", presentation: "f", tone: "deep", avatar: "/images/avatars/building-f-deep.webp", stockAvatar: "/images/avatars/building-f-deep.webp", portrait: null, isPrimary: true, chosenAt: null }];
   window.history.pushState({}, "", "/visitor/characters?first=1");
+  // Whether this device is a verified visitor is the entrance's own answer (lib/useVisitorSignedIn.ts).
+  forgetEntranceStatusRead();
+  document.cookie = "vos_gate=1; path=/";
   vi.stubGlobal(
     "fetch",
     vi.fn(async (p: string, init?: RequestInit) => {
       const path = String(p);
       calls.push({ path, method: init?.method ?? "GET" });
+      if (path === "/api/entrance") return ok({ required: true, entered: true, verifiedVisitor: visitor });
       if (path === "/api/visitor/me") return visitor ? ok({ profile: { name: "TEST Rowan" } }) : ok({ error: "visitor_required" }, 401);
       if (path === "/api/archetypes") return ok(archetypes);
       if (path.includes("/paths")) return ok({ roles: [], questCount: 0 });
@@ -49,6 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  document.cookie = "vos_gate=; path=/; max-age=0";
 });
 
 describe("/visitor/characters", () => {
@@ -72,5 +78,7 @@ describe("/visitor/characters", () => {
     const link = await screen.findByRole("link", { name: "Sign in with your email" });
     expect(link.getAttribute("href")).toBe("/visitor/sign-in");
     expect(calls.some((c) => c.path.includes("/characters"))).toBe(false);
+    // And no refused read to find out (QA, 9 Dec 2026): the entrance's status said so.
+    expect(calls.some((c) => c.path === "/api/visitor/me")).toBe(false);
   });
 });

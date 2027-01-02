@@ -14,8 +14,12 @@
  * `?type=role_application&seat=<id>` opens "Apply for a seat" with that seat
  * picked (`roleApplicationStart`), the door a seat card's raised hand opens for
  * a member who reads terms.
+ *
+ * `?type=role_seat&role=<id>&member=me` opens a vote to seat somebody with the
+ * reader and that role picked, the door of the notice before a place ends
+ * (shared/seatAgain.ts).
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, Redirect } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import Layout from "@/components/Layout";
@@ -23,10 +27,12 @@ import ModuleGate, { SignInDoors } from "@/components/modules/ModuleGate";
 import { PAGE_GATE_LINES } from "@/components/modules/gateCopy";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { useAuth } from "@/contexts/AuthContext";
-import ProposalWizard from "@/components/governance/ProposalWizard";
+import ProposalWizard, { type WizardStart } from "@/components/governance/ProposalWizard";
 import { WORLD } from "@/components/journey/look";
 import { askedModuleId } from "@/components/modules/switchDoor";
 import { roleApplicationStart } from "@/components/governance/roleApplicationType";
+import { rememberMember } from "@/components/governance/pickSources";
+import { seatAgainRole } from "@shared/seatAgain";
 import { isDoor } from "@/components/governance/wizardDoor";
 import { doorBackOf } from "@shared/seatApplyLinks";
 import { useLingui, Trans } from "@lingui/react/macro";
@@ -48,6 +54,12 @@ export default function Propose() {
   // `?type=role_application&seat=<id>`: a seat card's door, opening "Apply for a
   // seat" with that seat picked. Read once, for the reason the ask is.
   const [start] = useState(() => roleApplicationStart(window.location.search));
+  const [againRole] = useState(() => seatAgainRole(window.location.search));
+  const again = useMemo((): WizardStart | null => {
+    if (!againRole || !user) return null;
+    rememberMember(String(user.id), String(user.name));
+    return { type: "role_seat", answers: { userId: String(user.id), roleId: againRole } };
+  }, [againRole, user]);
 
   if (askModuleId) return <Redirect to={`/modules/${encodeURIComponent(askModuleId)}#propose`} replace />;
 
@@ -104,7 +116,7 @@ export default function Propose() {
 
         <div className="mt-8">
           {user ? (
-            <ProposalWizard start={start} leaveTo={from?.href ?? "/governance/decisions"} />
+            <ProposalWizard start={start ?? again} leaveTo={from?.href ?? "/governance/decisions"} />
           ) : (
             <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
               <h2 className="font-display text-2xl font-bold text-card-foreground"><Trans context="Propose, h2">Sign in to write a proposal</Trans></h2>
@@ -116,7 +128,7 @@ export default function Propose() {
                   decision is this page's shape and a visitor who is not ready
                   to write a proposal should still be able to go and read one. */}
               <div className="mt-5">
-                <SignInDoors next={`/propose${start ? window.location.search : ""}`} />
+                <SignInDoors next={`/propose${start || againRole ? window.location.search : ""}`} />
               </div>
             </div>
           )}

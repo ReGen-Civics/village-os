@@ -52,7 +52,7 @@ async function fillAndSend() {
   fireEvent.click(await screen.findByLabelText(LETTER.intent));
   fireEvent.click(screen.getByLabelText(/confidentiality agreement before I see/));
   // About you: no references, so the background-check consent is ticked (joining lane PR 2).
-  fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+  fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
   fillGoals();
   sendNow();
   await screen.findByRole("heading", { name: "Check your email" });

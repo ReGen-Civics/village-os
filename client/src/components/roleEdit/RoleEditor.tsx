@@ -31,7 +31,7 @@ import BringInCard from "./BringInCard";
 import SeraPanel from "./SeraPanel";
 import HistoryPanel from "./HistoryPanel";
 import RootPicker from "@/components/roots/RootPicker";
-import SectionsFields, { sectionsFormOf, sectionsOf, type SectionsForm } from "./SectionsFields";
+import SectionsFields, { sectionsFormOf, sectionsOf, type FocusField, type SectionsForm } from "./SectionsFields";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 
@@ -175,8 +175,8 @@ function Frame({ changed, posted, label, children }: { changed: boolean; posted?
 
 const AREA = `${INPUT} min-h-[96px] resize-y`;
 
-/** `focusCeiling`: opened from an admin's "No pay ceiling set yet" note, so the ceiling field takes the focus (SectionsFields). */
-export default function RoleEditor({ roleId, onClose, onSaved, focusCeiling = false }: { roleId: string; onClose: () => void; onSaved?: () => void; focusCeiling?: boolean }) {
+/** `focusField`: opened from a note on the card (NoCeilingNote.tsx), so the field it names takes the focus (SectionsFields). */
+export default function RoleEditor({ roleId, onClose, onSaved, focusField }: { roleId: string; onClose: () => void; onSaved?: () => void; focusField?: FocusField }) {
   const { t, i18n } = useLingui();
   const [open, setOpen] = useState<EditorOpen | null>(null);
   const [base, setBase] = useState<EditorState | null>(null);
@@ -537,14 +537,14 @@ export default function RoleEditor({ roleId, onClose, onSaved, focusCeiling = fa
           </Frame>
         </section>
 
-        {base.sections && <SectionsFields value={form.sections} start={start.sections} onChange={(v) => set("sections", v)} roles={open.roles} focusCeiling={focusCeiling} />}
+        {base.sections && <SectionsFields value={form.sections} start={start.sections} onChange={(v) => set("sections", v)} roles={open.roles} focusField={focusField} />}
 
         {/* The roots it grows from: one to three, saved with the rest by the person's save. */}
         <section className={`${PANEL} ${!same([...form.tags].sort(), [...start.tags].sort()) ? "border-dash-gold" : ""}`.trim()} data-changed={same([...form.tags].sort(), [...start.tags].sort()) ? "false" : "true"}>
           <RootPicker value={form.tags} onChange={(v) => set("tags", v)} />
         </section>
 
-        {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+        {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
         <div className="sticky bottom-0 flex flex-wrap gap-2 bg-card py-2">
           <button type="button" className={PRIMARY} disabled={!dirty || saving} onClick={() => void save()}>
             {saving ? <Trans context="role editor">Saving</Trans> : <Trans context="role editor">Save and update the role</Trans>}

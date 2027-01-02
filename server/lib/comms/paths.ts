@@ -51,6 +51,7 @@ import { saveJourneyVersion } from "../../repos/commsJourneys";
 import { submissionPerson } from "../../repos/commsPathFacts";
 import { activePathRows, joinPathRow, leavePathRow, markPathDone, type PathEnrollmentRow } from "../../repos/pathEnrollments";
 import { usersRepo } from "../../repos/users";
+import { ownsItsAddress } from "../applicantAccount";
 import { isExampleUser } from "../examples";
 import { isTombstone } from "../oauthAccounts";
 import { ensureContact } from "./contacts";
@@ -124,6 +125,12 @@ function realMember(m: any): any | null {
   return m;
 }
 
+/** The member who owns this address, or null: see `resolvePerson`. */
+async function ownerOf(deps: PathDeps, email: string): Promise<any | null> {
+  const m = realMember(await membersOf(deps).byEmail(email));
+  return m && (await ownsItsAddress(m, deps.getPool())) ? m : null;
+}
+
 const newPathRowId = (): string => `pe_${crypto.randomBytes(12).toString("hex")}`;
 
 /** Somebody a trigger names, made concrete: their contact, their key on the path, their account. */
@@ -140,7 +147,9 @@ export interface PathPersonRef {
  * Who a trigger is about. An account named by id wins; else an address that
  * belongs to an account answers as that account, so one person never walks
  * the same path twice under two keys; else they are a guest of the address
- * book.
+ * book. "Belongs to" is the one rule an application uses (`ownsItsAddress`,
+ * server/lib/applicantAccount.ts): a form names an address, and an account
+ * that only typed the same one at sign-up is not that person.
  */
 export async function resolvePerson(
   deps: PathDeps,
@@ -148,7 +157,7 @@ export async function resolvePerson(
 ): Promise<PathPersonRef> {
   const members = membersOf(deps);
   let member = input.userId ? realMember(await members.byId(input.userId)) : null;
-  if (!member && input.email) member = realMember(await members.byEmail(input.email));
+  if (!member && input.email) member = await ownerOf(deps, input.email);
   const email = (input.email && input.email.trim()) || (member?.email ? String(member.email) : null);
   const name = (input.name && input.name.trim()) || (member?.name ? String(member.name) : null);
   const userId = member ? String(member.id) : null;
@@ -317,7 +326,7 @@ export async function handlePathTrigger(deps: PathDeps, t: PathTrigger): Promise
       }
       if (t.status === "reserved" && t.email) {
         const contact = await contactByEmailKey(deps.getPool(), emailKeyOf(t.email));
-        const member = realMember(await membersOf(deps).byEmail(t.email));
+        const member = await ownerOf(deps, t.email);
         const person: PathPersonRef = {
           contactId: contact?.id ?? null,
           personKey: member ? String(member.id) : contact ? guestPersonKey(contact.id) : null,

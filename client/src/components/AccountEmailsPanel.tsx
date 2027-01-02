@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { Mail } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
-import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, H2, HINT, LABEL, LINK_DOOR, NOTE, QUIET, TICK } from "@/components/journey/look";
 import { deliveryAddresses, type AccountEmails, type EmailDelivery } from "@shared/memberEmails";
 
 /** Only a whole answer is drawn: anything else (an older server, a proxy's page, a test's stub) leaves the panel hidden. */
@@ -31,7 +31,7 @@ export default function AccountEmailsPanel() {
   const [adding, setAdding] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ tone: "ok" | "wrong"; text: string } | null>(null);
+  const [note, setNote] = useState<{ tone: "ok" | "wrong"; text: string; signIn?: boolean } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -51,6 +51,11 @@ export default function AccountEmailsPanel() {
     try {
       const r = await fetch(path, { method, headers: headers(), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       const d = await r.json().catch(() => null);
+      if (r.status === 401) {
+        // The session ended elsewhere. The server answers a code here, never a sentence (server/routes/memberEmails.ts).
+        setNote({ tone: "wrong", signIn: true, text: t({ message: "Your session has ended. Sign in again to carry on.", context: "journal, a request refused because the session ended" }) });
+        return null;
+      }
       if (!r.ok) {
         setNote({ tone: "wrong", text: d?.error ?? t({ message: "That did not save. Try again.", context: "account emails: generic failure" }) });
         return null;
@@ -270,7 +275,8 @@ export default function AccountEmailsPanel() {
 
       {note && (
         <p role="status" className={`mt-4 text-sm ${note.tone === "wrong" ? "text-destructive" : "text-muted-foreground"}`}>
-          {note.text}
+          {note.text}{" "}
+          {note.signIn && <a href="/login?next=/profile/settings" className={LINK_DOOR}>{t({ message: "Sign in", context: "sign in: the button" })}</a>}
         </p>
       )}
     </section>

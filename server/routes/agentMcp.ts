@@ -29,13 +29,17 @@
  * ── RECORDED ──────────────────────────────────────────────────────────────
  * Every `tools/call` of a write tool writes one admin-audience event naming
  * the token prefix, the tool and whether it wrote, and a read writes none, as
- * the read map writes none.
+ * the read map writes none. The one read that keeps its line is `admin_read`
+ * (`keepsLine`): a read of an admin path left one while it went through
+ * `admin_request`, and it still does, worded "read", "read (open)" or "refused".
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
+import { ownAddress } from "../lib/requestOrigin";
 import { type AgentScope, type AgentTokenRow, CONFIRM_REASON_SENTENCE, createConfirmSpendBook, echoHash, mintConfirmToken, verifyConfirmToken } from "../lib/agentTokens";
-import { callsWriteTool, handleMcpMessage, MCP_TOOLS, RPC, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
+import { callsWriteTool, handleMcpMessage, leavesAuditLine, MCP_TOOLS, RPC, toolCallOutcome, toolsFor, type RouteAnswer, type ToolContext } from "../lib/agentMcp";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { effectiveLifecycle } from "../lib/modules";
 import { recordEvent } from "../lib/events";
@@ -43,6 +47,7 @@ import { recordAgentAction } from "../repos/agentAccounts";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { AGENT_ADMIN_PATHS_DOC, effectiveAgentAdminPaths, LEAD_APPROVED_WRITES_VARIABLE } from "../../shared/agentAdmin";
 import { boolVar } from "../lib/variables";
+import { createKeptLetterRows } from "../lib/agentLetterRows";
 import { readLeadSeatFacts, recordLeadApproval, settleLeadApproval, type PowerGroupFacts } from "../lib/agentLeadApproval";
 import { PLATFORM_VERSION } from "../lib/identity";
 import { AI_APPROVAL_DOC, parseAiApproval } from "../../shared/agentProposals";
@@ -50,6 +55,7 @@ import { runSeraTool, undoSeraAction } from "../lib/seraAgent";
 import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { readOnlyHeaders, writeWasRefused } from "../lib/readOnlyMark";
 import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
@@ -80,23 +86,21 @@ type Deps = Pick<AppDeps, "getPool"> & {
   /** Whether the request's holder is an admin, the same answer the token mint reads. */
   isAdmin: (req: express.Request) => Promise<boolean>;
   /** One notice to every admin and founder (server/index.ts `notifyAdmins`), for a lead-approved seating. */
-  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
+  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<void>;
   /** The power groups on the roles plane, to read what a seat carries before an agent seats anybody in it. */
   powerGroups?: () => readonly PowerGroupFacts[];
   /** The bell, for the holder's yes waiting in Your work (shared/agentWriteConfirm.ts). Without it the yes still waits, untold. */
   notify?: AppDeps["notify"];
 };
 
-/** The origin this server answers at, from the configured address or the request's own host. */
-const ownOrigin = (req: express.Request) => (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
-
 /** True when an Origin header names some other site. No Origin is a server-side client, and passes. */
 function foreignOrigin(req: express.Request): boolean {
   const origin = req.get("origin");
   if (!origin) return false;
   try {
-    const want = new URL(ownOrigin(req)).origin;
-    const self = new URL(`${req.protocol}://${req.get("host")}`).origin;
+    const want = new URL(ownAddress(req)).origin;
+    // With no FRONTEND_URL the two are one address. With it, the address asked counts as well, as the connection names it.
+    const self = process.env.FRONTEND_URL ? new URL(`${req.protocol}://${req.get("host")}`).origin : want;
     const got = new URL(origin).origin;
     return got !== want && got !== self;
   } catch {
@@ -115,7 +119,7 @@ async function asHolder(
   method: "GET" | "HEAD" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
-  opts: { asMember?: boolean } = {},
+  opts: { asMember?: boolean; readOnly?: boolean } = {},
 ): Promise<RouteAnswer> {
   if (loopbackPathRefused(path)) return { status: 400, body: { ...refusalWords("agent.notRouteToolMayCall", "not a route a tool may call") } };
   const r = await fetch(`${loopback(port)}${path}`, {
@@ -127,6 +131,8 @@ async function asHolder(
       "x-village-connector": "1",
       // An open read outside /api/admin/ is answered as a plain member would be (server/lib/readAsMember.ts).
       ...(opts.asMember ? asPlainMemberHeaders() : {}),
+      // A read made for admin_read writes nothing, whatever the handler does (server/lib/readOnlyMark.ts).
+      ...(opts.readOnly ? readOnlyHeaders() : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
     },
@@ -134,6 +140,10 @@ async function asHolder(
     redirect: "manual",
     signal: AbortSignal.timeout(20_000),
   });
+  if (opts.readOnly && writeWasRefused(r.headers)) {
+    await r.body?.cancel().catch(() => undefined);
+    return { status: 409, body: null, writeRefused: true };
+  }
   const text = method === "HEAD" ? "" : await r.text();
   let parsed: unknown = null;
   try {
@@ -147,6 +157,7 @@ async function asHolder(
 export function register(app: Express, deps: Deps): void {
   const { resolveAgent, confirmSecret, getPool, villageName, port, listDefault, today, clientIp, isAdmin, notifyAdmins, powerGroups, notify } = deps;
   const spendBook = createConfirmSpendBook();
+  const letterRows = createKeptLetterRows();
 
   app.get("/api/agent/v1/mcp", (_req, res) => {
     refuse(res.set("Allow", "POST"), 405, "agent.connectorOpensNoStreamSend", "This connector opens no stream. Send each message with POST.");
@@ -162,7 +173,7 @@ export function register(app: Express, deps: Deps): void {
       // The bucket follows the message: a write tool spends the write bucket.
       // A 401 says where the sign-in metadata is, so a connector client can start OAuth (RFC 9728),
       // with error="invalid_token" when a token was sent and failed, and a 403 says insufficient_scope (RFC 6750).
-      const meta = wwwAuthenticate(ownOrigin(req));
+      const meta = wwwAuthenticate(ownAddress(req));
       const sentToken = !!req.get("authorization");
       const status = res.status.bind(res);
       res.status = ((code: number) => {
@@ -189,6 +200,8 @@ export function register(app: Express, deps: Deps): void {
         dispatch: (method, path, body, opts) => asHolder(port(), session, forwardedFor, method, path, body, opts),
         mintConfirm: (tool, echo) => mintConfirmToken(confirmSecret, { action: `mcp:${tool}`, userId, echo }),
         holderId: userId,
+        scopes: row.scopes,
+        letterRows: { keep: (t, rows) => letterRows.keep(userId, t, rows), take: (t) => letterRows.take(userId, t), drop: (t) => letterRows.drop(userId, t) },
         // The scope was checked when the token was minted; the account is checked again on every call,
         // so a token outlives neither an agent flag taken off nor an admin flag put on.
         sera: {
@@ -236,7 +249,7 @@ export function register(app: Express, deps: Deps): void {
             const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: YES_GOOD_FOR_MS });
             if (asked.fresh && notify) {
               // The bell names no change: the holder reads it in Your work, where only they can.
-              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}` }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
+              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}`, words: { key: "agent.asksYes", params: {} } }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
             }
             return { id: asked.row.id, status: asked.row.status, expiresAt: asked.row.expiresAt };
           },
@@ -249,10 +262,10 @@ export function register(app: Express, deps: Deps): void {
         recordAction: async (a) => {
           await recordAgentAction(getPool(), { ...a, tokenId: row.id, actorUserId: userId });
         },
-        verifyConfirm: (tool, token, echo) => {
+        verifyConfirm: (tool, token, echo, opts) => {
           const check = verifyConfirmToken(confirmSecret, token, { action: `mcp:${tool}`, userId, echo });
           if (check.ok) {
-            if (!spendBook.spend(String(token))) return { ok: false, reason: "spent", sentence: CONFIRM_REASON_SENTENCE.spent };
+            if (opts?.again !== true && !spendBook.spend(String(token))) return { ok: false, reason: "spent", sentence: CONFIRM_REASON_SENTENCE.spent };
             return { ok: true };
           }
           // The echo is rebuilt from the arguments and fresh state, so a mismatch means something moved since the first call.
@@ -267,13 +280,11 @@ export function register(app: Express, deps: Deps): void {
         info: { name: villageName(), version: PLATFORM_VERSION },
         ctx,
         onToolCall: async (tool, outcome, args) => {
-          if (tool.kind !== "write") return;
-          const confirming = args.confirmToken !== undefined || !!tool.writesAtOnce;
-          const wrote = outcome.ok && (outcome.result as any)?.written === true;
+          if (!leavesAuditLine(tool)) return;
           await recordEvent(getPool(), {
             kind: "agent_mcp",
             // An open read keeps this line, marked "read (open)" (the lead, 25 Nov 2026).
-            text: `${tool.name} through the connector (${row.prefix}...): ${outcome.ok && outcome.mark ? outcome.mark : wrote ? "written" : confirming ? "refused" : "asked"}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
+            text: `${tool.name} through the connector (${row.prefix}...): ${toolCallOutcome(tool, outcome, args)}, echo ${echoHash((outcome.ok ? (outcome.result as any)?.echo : null) ?? null).slice(0, 12)}`,
             actorUserId: userId,
             actorKind: "agent",
             entityType: "agent_token",

@@ -17,6 +17,8 @@
  * NO AI IN SELECTION. Nothing here scores, ranks or summarises a candidate.
  */
 
+import { isFormRef } from "./formLetter";
+
 export const AI_APPROVAL_DOC = "ai-agents-approval";
 
 /** The village setting for AI agents touching applicant data. It starts OFF. */
@@ -74,6 +76,7 @@ export const TIER_C_PATHS: ReadonlyArray<{ act: (typeof TIER_C)[number]; method:
   { act: "send", method: "POST", path: "/api/governance/applications/a1/first-reply" },
   { act: "send", method: "POST", path: "/api/admin/letters/send" },
   { act: "send", method: "POST", path: "/api/admin/letter-drafts/l1/send" },
+  { act: "send", method: "POST", path: "/api/admin/submissions/s1/write" },
   { act: "set pay or terms", method: "PUT", path: "/api/admin/org/roles/r1" },
   { act: "set pay or terms", method: "PUT", path: "/api/admin/role-pay/r1" },
   { act: "invite", method: "POST", path: "/api/admin/invites" },
@@ -173,7 +176,8 @@ export function parseSeating(args: Record<string, unknown>, holderId: string | n
 
 // ── draft_letter ─────────────────────────────────────────────────────────────
 
-export const LETTER_KINDS = ["first_reply", "decision"] as const;
+/** `reply` is to somebody who sent a form (`sub-`, shared/formLetter.ts); the other two are to an application. */
+export const LETTER_KINDS = ["first_reply", "decision", "reply"] as const;
 export type LetterKind = (typeof LETTER_KINDS)[number];
 
 export interface LetterDraft {
@@ -187,6 +191,7 @@ export function parseLetter(args: Record<string, unknown>): { ok: true; value: L
   const applicationRef = clip(args.applicationRef, 64);
   if (!applicationRef) return { ok: false, error: "Name the application: applicationRef." };
   if (!(LETTER_KINDS as readonly unknown[]).includes(args.kind)) return { ok: false, error: `kind is one of ${LETTER_KINDS.join(", ")}.` };
+  if (isFormRef(applicationRef) !== (args.kind === "reply")) return { ok: false, error: "A letter about a form (sub-) is a reply. A letter about an application is a first_reply or a decision." };
   const subject = clip(args.subject, 160);
   const body = clip(args.body, 6000);
   if (!subject || body.length < 20) return { ok: false, error: "Give a subject and a letter of at least a few sentences." };
@@ -275,7 +280,7 @@ export function projectChart(body: unknown): { roles: ChartRole[]; circles: Arra
 
 // ── The letters screen: a person reads, edits and sends ─────────────────────
 
-export const LETTER_PREFIX: Record<LetterKind, string> = { first_reply: "First reply: ", decision: "Decision letter: " };
+export const LETTER_PREFIX: Record<LetterKind, string> = { first_reply: "First reply: ", decision: "Decision letter: ", reply: "Reply to a form: " };
 
 /** The title a queued letter carries, so the screen can show its kind and give its subject back. */
 export const letterTitle = (kind: LetterKind, subject: string) => `${LETTER_PREFIX[kind]}${subject}`.slice(0, 200);

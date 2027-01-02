@@ -67,7 +67,7 @@ const wrap = (ui: React.ReactNode) => render(<I18nProvider i18n={i18n}>{ui}</I18
 const puts = () => calls.filter((c) => c.method === "PUT");
 const clickSave = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save( all)?$/ }));
   });
 };
 
@@ -86,7 +86,7 @@ describe("Make this yours on the one save bar", () => {
     const groupBox = screen.getAllByLabelText(/^The name for the .* group$/)[0];
     fireEvent.change(groupBox, { target: { value: "Ours" } });
     expect(await screen.findByText("2 changes not saved yet")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Save all" })).toHaveLength(1);
     await clickSave();
     const urls = puts().map((c) => c.url);
     expect(urls.some((u) => u.endsWith("/admin/content/app-vocabulary"))).toBe(true);
@@ -118,6 +118,7 @@ describe("Make this yours on the one save bar", () => {
 
     fireEvent.change(screen.getAllByLabelText("Name")[0], { target: { value: "Something else" } });
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     expect((screen.getAllByLabelText("Name")[0] as HTMLInputElement).value).toBe("Maker");
   });
 

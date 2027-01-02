@@ -77,7 +77,7 @@ export const GATE_ACTS = inPlace("gate", [
   },
 
   {
-    id: "gate.power-affinity.set", tab: "setup", power: "org.declare", parity: ["F30"],
+    id: "gate.power-affinity.set", tab: "setup", setting: "look.characters", power: "org.declare", parity: ["F30"],
     title: "Set which characters a power suits",
     help: "The kinds of character each power is linked with, beside the characters themselves.",
     synonyms: ["power affinity", "characters and powers", "affinity"],

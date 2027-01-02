@@ -108,6 +108,11 @@ export function signLink(
   return `${body}.${sign(opts.key ?? linkKey(), body)}`;
 }
 
+/** When a verified link was signed, in epoch seconds, by the days it was given. */
+export function linkSignedAt(token: string, ttlDays: number): number {
+  return Number(JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString("utf8")).e) - Math.round(ttlDays * 86_400);
+}
+
 /**
  * The payload of a link signed for this purpose, or null.
  *

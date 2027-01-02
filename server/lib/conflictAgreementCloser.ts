@@ -37,6 +37,7 @@ import type { CloseRouting } from "./applyDue";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { DEFAULT_EXIT_POLICY } from "./exitPolicy";
 import { adoptedByBallot, agreementForAdoption, proposalKeyFor } from "./conflictAgreement";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface ConflictAgreementCloserDeps {
   getPool: () => Pool;
@@ -51,8 +52,9 @@ export interface ConflictAgreementCloserDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (kind: string, text: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -92,13 +94,14 @@ export function conflictAgreementCloser(deps: ConflictAgreementCloserDeps) {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:agreement-not-carried`,
+        words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedChange", params: { title: b.title } } : { key: "governance.villageDidNotCarryConflictAgreement", params: { title: b.title, outcomeNote } },
       });
       return out;
     }
 
     const hold = async (why: string) => {
       out.held = why;
-      await deps.notifyAdmins("governance", `A carried change to the conflict agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`);
+      await deps.notifyAdmins("governance", `A carried change to the conflict agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`, undefined, undefined, { words: { key: "alert.conflictAgreementNotLanded", params: { title: b.title } } });
       return out;
     };
 
@@ -131,6 +134,7 @@ export function conflictAgreementCloser(deps: ConflictAgreementCloserDeps) {
       link: deps.ballotLink(b),
       actorUserId: actorId,
       dedupeKey: `bal:${b.id}:agreement-carried`,
+      words: { key: "governance.villageCarriedConflictAgreement", params: { title: b.title } },
     });
     await deps.addActivity("governance", "The village adopted a new conflict agreement, by its own vote.", {
       actorUserId: actorId,

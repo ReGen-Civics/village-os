@@ -15,8 +15,6 @@
 import type { HelperAnswer, HelperFiled, HelperProposal, HelperProvider, HelperStatus, HelperTab } from "@shared/adminHelper";
 import type { GuideSpeaking } from "@shared/guideSpeaking";
 import { t } from "@lingui/core/macro";
-import type { NavGroup } from "./adminNavGroups";
-import { whatIsThis } from "./adminWords";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 
@@ -67,11 +65,6 @@ export async function fetchHelperStatus(password: string, signal?: AbortSignal):
       ? { dock: true, ...(d?.lent === true ? { lent: true } : {}), ...(d?.rules?.wide === true ? { rules: { wide: true, moneyDials: d.rules.moneyDials === true } } : {}) }
       : {}),
   };
-}
-
-/** The pages this admin can open, as the nav shows them, for the guide's map of Admin. */
-export function tabsFromGroups(groups: readonly NavGroup[]): HelperTab[] {
-  return groups.flatMap((g) => g.items.map((i) => ({ key: i.key, label: i.label, group: g.title, help: whatIsThis(i.key).help })));
 }
 
 export type AskOutcome = { ok: true; answer: HelperAnswer } | { ok: false; off: "switch" | "key" | null; error: string };
@@ -133,6 +126,26 @@ export async function fileForReview(password: string, ticket: string): Promise<{
     };
   } catch {
     return { ok: false, error: t({ message: "That change was not sent to review. Check your connection and try again.", context: "admin helper, a drafted change did not get through to review" }) };
+  }
+}
+
+/**
+ * APPROVE ONE ACT THE GUIDE PREPARED (Rye, 11 Dec 2026; POST /api/admin/helper/act): the ticket the server signed and
+ * the person's own edits to its words, nothing else. The server runs it as the person through the application page's
+ * own route and says back that route's answer.
+ */
+export async function approveAct(password: string, ticket: string, edit?: { text?: string; subject?: string }): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  try {
+    const r = await fetch(`${API_BASE}/admin/helper/act`, {
+      method: "POST",
+      headers: authHeaders(password, { "Content-Type": "application/json" }),
+      body: JSON.stringify(edit ? { ticket, edit } : { ticket }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, error: refusal(d, t({ message: "That was not done.", context: "guide dock, an act the person approved was refused with no reason given" })) };
+    return { ok: true, message: typeof d?.message === "string" ? d.message : "" };
+  } catch {
+    return { ok: false, error: t({ message: "That was not done. Check your connection and try again.", context: "guide dock, an approved act did not get through" }) };
   }
 }
 

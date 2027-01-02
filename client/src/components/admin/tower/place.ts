@@ -25,6 +25,7 @@ export const PLACE: PlaceMeta = {
   lights: ["letter"] satisfies InboxSource[],
   first: "desk",
   subtitle: msg({ message: "Messages: mail and the calendar", context: "the Tower, the line under its name" }),
+  rail: msg({ message: "Needs you", context: "admin garden, a phone: the button that opens what waits in the Tower" }),
 };
 
 /** The Tower's view keys, as the address names them. */

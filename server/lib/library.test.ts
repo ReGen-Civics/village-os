@@ -24,7 +24,7 @@
  * direction in both places cannot green this file.
  */
 import mysql from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import {
   balanceOf,
@@ -45,11 +45,64 @@ import {
   LIBRARY_ESCROW,
   LIBRARY_MINT,
   LIBRARY_POOL,
+  libraryToday,
+  markPickedUp,
+  overdueLoans,
   recordIntake,
   reserveItem,
   settleLoan,
   supplyVsBacking,
 } from "./library";
+import * as villageReaders from "./villageReaders";
+
+/** Run `fn` at one instant, in a village on Costa Rica time. */
+async function inVillageAt(at: string, fn: () => Promise<void>): Promise<void> {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(at));
+  villageReaders.wireReaders({ moduleIsOn: () => false, boolVar: () => false, timezone: () => "America/Costa_Rica" });
+  try {
+    await fn();
+  } finally {
+    villageReaders.wireReaders({ moduleIsOn: () => false, boolVar: () => false });
+    vi.useRealTimers();
+  }
+}
+
+describe("the village's own day, for due dates", () => {
+  /** A pool that records each statement and answers one reserved loan. */
+  const recording = () => {
+    const calls: Array<{ sql: string; params: unknown[] }> = [];
+    const pool = {
+      query: async (sql: string, params: unknown[] = []) => {
+        calls.push({ sql, params });
+        return [sql.startsWith("SELECT * FROM library_loans") ? [{ id: "l-1", item_id: "i-1", user_id: "u-1", status: "reserved" }] : []];
+      },
+    } as unknown as mysql.Pool;
+    return { calls, pool };
+  };
+
+  it("reads overdue against the village's date, not the database's", async () => {
+    // 19:00 on the 5th in the village, already the 6th in UTC.
+    await inVillageAt("2026-08-06T01:00:00Z", async () => {
+      expect(libraryToday()).toBe("2026-08-05");
+      const { calls, pool } = recording();
+      await overdueLoans(pool);
+      expect(calls[0]?.params).toEqual(["2026-08-05", "2026-08-05"]);
+      expect(calls[0]?.sql).not.toContain("CURDATE");
+    });
+  });
+
+  it("gives an evening pickup the same due date as an afternoon one", async () => {
+    const due: Array<string | undefined> = [];
+    for (const at of ["2026-08-05T20:00:00Z", "2026-08-06T01:00:00Z"]) {
+      await inVillageAt(at, async () => {
+        due.push((await markPickedUp(recording().pool, "l-1", null)).dueOn);
+      });
+    }
+    expect(due[0]).toMatch(/^2026-08-/);
+    expect(due[1]).toBe(due[0]);
+  });
+});
 
 const configured = testDbConfigured();
 

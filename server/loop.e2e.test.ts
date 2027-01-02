@@ -41,7 +41,7 @@ import { villageMoonLabel } from "../shared/villageMoon";
  * game variable reading 'hypha-mirror' in a schema where nothing had ever
  * set it. A shared fixed port is a shared mutable global with extra steps.
  */
-const PORT = 17900 + (process.pid % 2000);
+const PORT = 17900 + (process.pid % 1950);
 const BASE = `http://localhost:${PORT}`;
 const ADMIN = "loop-test-admin";
 

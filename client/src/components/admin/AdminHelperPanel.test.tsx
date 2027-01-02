@@ -10,6 +10,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import AdminHelperPanel from "./AdminHelperPanel";
+import "./dock/buildingNames";
 import AdminHelperHost, { isHelperShortcut } from "./AdminHelperHost";
 import AdminHeader from "./AdminHeader";
 import type { NavGroup } from "./adminNavGroups";
@@ -98,8 +99,9 @@ describe("the Admin helper panel", () => {
 
   it("READY: says what it never reads before the first question", () => {
     panel({ initialStatus: { on: true, guide: "Maia", off: null, provider: "anthropic", available: ["anthropic"], names: { anthropic: "Maia" } } });
-    expect(screen.getByText(/never read proposals, interviews, terms or pay/)).toBeTruthy();
-    expect(screen.getByText(/can't help with choosing people for roles/)).toBeTruthy();
+    // True with the dock off: her readers there are the settings, the org chart's shape and, on Claude, the proposals.
+    expect(screen.getByText(/When Claude answers, I also read the proposals you can open, never a score, a recording, terms or pay\./)).toBeTruthy();
+    expect(screen.getByText(/Choosing people and money stay with you\./)).toBeTruthy();
   });
 
   it("READY: sends the question with the Admin map, shows the answer, and opens the page it names", async () => {
@@ -112,7 +114,7 @@ describe("the Admin helper panel", () => {
     const sent = JSON.parse(calls[0].init.body);
     expect(sent.messages).toEqual([{ role: "user", content: "where are the rules?" }]);
     expect(sent.tab).toBe("home");
-    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["Today/home", "What your village runs/variables"]);
+    expect(sent.tabs.map((t: any) => `${t.group}/${t.key}`)).toEqual(["The Fire/home", "The Greenhouse/variables"]); // each page under its building, never the old menu's group
     await userEvent.click(screen.getByRole("button", { name: /Open Game Mechanics/ }));
     expect(onOpenTab).toHaveBeenCalledWith("variables");
   });
@@ -188,7 +190,7 @@ describe("opening the helper", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" night={false} onNight={vi.fn()} onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
+          <AdminHeader villageName="North Wind" siteUrl="" tab="home" userName="Rye" onSignOut={vi.fn()} onHelper={() => setOpen(true)} />
           <AdminHelperHost open={open} setOpen={setOpen} password="pw" groups={GROUPS} tab="home" onOpenTab={vi.fn()} />
         </>
       );

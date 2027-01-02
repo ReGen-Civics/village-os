@@ -66,7 +66,7 @@ export interface RoleCardRouteHelpers {
   known(pool: Pool): Promise<KnownLike>;
   targetFor(p: store.StoredProposal): Promise<TargetLike | null>;
   nextSeason(): TargetLike | null;
-  prefilled(pool: Pool, userId: string, k: KnownLike, target: TargetLike | null): Promise<ProposalBody>;
+  cardNow(pool: Pool, userId: string, k: KnownLike, target: TargetLike | null): Promise<ProposalBody>;
   limited(res: any, bucket: string, max: number): Promise<boolean>;
   draftOf(pool: Pool, userId: string): Promise<store.StoredProposal | null>;
   villageName(): string | null;
@@ -144,7 +144,7 @@ export function registerRoleCardRoutes(app: Express, h: RoleCardRouteHelpers): v
     const pool = h.getPool();
     const userId = String(user.id);
     const [draft, k] = await Promise.all([h.draftOf(pool, userId), h.known(pool)]);
-    const body = draft ? draft.body : await h.prefilled(pool, userId, k, h.nextSeason());
+    const body = draft ? draft.body : await h.cardNow(pool, userId, k, h.nextSeason());
     sendCard(res, write(body, k));
   });
 

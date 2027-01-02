@@ -11,7 +11,10 @@
  *
  * WHAT NEVER LEAVES. A secret's value. A village-secret handle answers whether
  * it is planted, where from, and its last four characters, exactly what
- * `GET /api/admin/integrations` already shows the same admin. An env handle
+ * `GET /api/admin/integrations` already shows the same admin. Through the
+ * connector an agent's answer holds whether it is planted and where from, and
+ * none of its characters: the connector leaves `last4` out of every result
+ * (server/lib/agentMcp.ts, `namesLastCharacters`). An env handle
  * answers whether the variable is set, never its value. Every sentence a seed
  * carries is platform copy from the catalog: the page writes no consent text of
  * its own, and no agent ever does (the setup game's first rule).

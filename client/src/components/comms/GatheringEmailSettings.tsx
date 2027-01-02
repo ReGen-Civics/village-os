@@ -15,6 +15,7 @@
 import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import {
   REMINDER_CHOICES,
@@ -63,12 +64,14 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
     return () => { live = false; };
   }, [manages]);
 
-  const take = (v: GatheringEmailSettingsView) => {
+  /** Show what the server holds. After a save (`saved`), what was changed while it ran stays as it is. */
+  const take = (v: GatheringEmailSettingsView, saved = false) => {
+    const fill = <T,>(set: (next: T | ((now: T) => T)) => void, sent: T, stored: T) => set(saved ? keepTyped(sent, stored) : () => stored);
     setView(v);
-    setMode(v.reminders.mode);
-    setMinutes(v.reminders.mode === "custom" ? v.reminders.minutes : v.effective.reminderMinutes);
-    setGuests(v.guests);
-    setHost(v.hostUserId ?? "");
+    fill(setMode, mode, v.reminders.mode);
+    fill(setMinutes, minutes, v.reminders.mode === "custom" ? v.reminders.minutes : v.effective.reminderMinutes);
+    fill(setGuests, guests, v.guests);
+    fill(setHost, host, v.hostUserId ?? "");
   };
 
   useEffect(() => {
@@ -114,7 +117,7 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d?.settings) {
-        take(d.settings);
+        take(d.settings, true);
         return { ok: true };
       }
       return { ok: false, reason: d?.error ?? t({ message: "That didn't save. Try again.", context: "gathering email settings, a save was refused" }) };

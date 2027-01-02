@@ -52,6 +52,33 @@ export function roleCardSharedFrom(get: (key: string) => string): RoleCardShared
   return { lines: textLines(get(SHARED_VARIABLES.lines)), rhythm: textLines(get(SHARED_VARIABLES.rhythm)), onboarding: textLines(get(SHARED_VARIABLES.onboarding)), ...(tips.length ? { tips } : {}) };
 }
 
+/** The two single lines every open card shares, read by the card projection (server/lib/roleCardProjection.ts). */
+export const NATIONALITY_VARIABLE = "org.role_card_nationality";
+export const FIRST_REVIEW_VARIABLE = "org.role_card_first_review";
+
+/**
+ * EVERY WORD THE CARDS SHARE, AS ONE DOCUMENT: the shape the "role-cards" translation addresses
+ * (shared/villageDocTranslation.ts), so a Spanish reader reads them in Spanish (9 Dec 2026). The word tips
+ * stay out: a tip is matched against the card's own words, so it is not a line to translate on its own.
+ */
+export interface RoleCardWordsDoc {
+  nationality: string;
+  firstReview: string;
+  lines: string[];
+  rhythm: string[];
+  onboarding: string[];
+}
+
+export function roleCardWordsDoc(get: (key: string) => string): RoleCardWordsDoc {
+  const shared = roleCardSharedFrom(get);
+  return { nationality: get(NATIONALITY_VARIABLE).trim(), firstReview: get(FIRST_REVIEW_VARIABLE).trim(), lines: shared.lines, rhythm: shared.rhythm, onboarding: shared.onboarding };
+}
+
+/** The shared words with a document's lines in their place (a translated copy of `roleCardWordsDoc`); the tips stay. */
+export function sharedWithWords(shared: RoleCardShared, doc: RoleCardWordsDoc): RoleCardShared {
+  return { ...shared, lines: doc.lines, rhythm: doc.rhythm, onboarding: doc.onboarding };
+}
+
 /** The shared words as the client reads them back, so a bad answer draws nothing. */
 export function readRoleCardShared(v: unknown): RoleCardShared {
   if (!v || typeof v !== "object") return NO_SHARED;

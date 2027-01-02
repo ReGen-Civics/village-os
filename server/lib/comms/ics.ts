@@ -34,6 +34,7 @@
  * Pure: nothing here reads a database or a clock it was not handed.
  */
 import type { MergeLink } from "../../../shared/comms/mergeFields";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import { civilParts } from "../../../shared/lunar";
 import { icsEscape, icsFold, icsUtc } from "../icsFeed";
 
@@ -70,6 +71,12 @@ export interface IcsInvite {
   attendee?: { name: string | null; email: string } | null;
   /** DTSTAMP. Tests pin it. */
   now?: Date;
+  /**
+   * The language of the email this file rides with: the language that email's render DECIDED (`RenderedEmail.lang`,
+   * server/lib/comms/render.ts), never the reader's preference. Absent is English. The file is a calendar entry, so only the
+   * line it writes for the online room is words; the host's own text, the title and the place are theirs and stay as written.
+   */
+  lang?: MailLanguage;
 }
 
 const CRLF = "\r\n";
@@ -124,12 +131,22 @@ function icsUrlValue(v: string | null | undefined): string | null {
   return /^https?:\/\//.test(t) ? t : null;
 }
 
+/**
+ * The one label this file writes itself, in the language of the email it rides with. The Spanish is the label the Spanish gathering emails
+ * already use for the same fact ("En línea:", shared/comms/defaults/esGatherings.ts). A typed table, so adding a language is a type error here.
+ */
+const ICS_WORDS: Record<MailLanguage, { joinOnline: string }> = {
+  // email-words-ok: the English side of this typed en/es table; `Record<MailLanguage, ...>` is a type error without the Spanish beside it
+  en: { joinOnline: "Join online:" },
+  es: { joinOnline: "En línea:" }, // needs-native-review
+};
+
 /** The description the file carries: the host's words, then the online room. */
-function descriptionOf(g: IcsGathering): string {
+function descriptionOf(g: IcsGathering, lang: MailLanguage): string {
   const parts: string[] = [];
   if (g.description && g.description.trim()) parts.push(g.description.trim());
   const join = icsUrlValue(g.joinUrl);
-  if (join) parts.push(`Join online: ${join}`);
+  if (join) parts.push(`${ICS_WORDS[lang].joinOnline} ${join}`);
   const page = icsUrlValue(g.url);
   if (page) parts.push(page);
   return parts.join("\n\n");
@@ -162,7 +179,7 @@ export function buildGatheringIcs(g: IcsGathering, inv: IcsInvite): string {
   if (g.location && g.location.trim()) lines.push(`LOCATION:${icsEscape(g.location.trim())}`);
   const url = icsUrlValue(g.url);
   if (url) lines.push(`URL:${url}`);
-  const description = descriptionOf(g);
+  const description = descriptionOf(g, inv.lang ?? "en");
   if (description) lines.push(`DESCRIPTION:${icsEscape(description)}`);
   const organizer = inv.organizer ? mailtoOf(inv.organizer.email) : null;
   if (organizer) lines.push(`ORGANIZER${cn(inv.organizer!.name)}:${organizer}`);
@@ -208,11 +225,14 @@ function fitted(build: (details: string) => string, details: string): string {
   return build("");
 }
 
-/** Google Calendar's and Outlook's own "add this event" pages, filled in. */
-export function calendarLinks(g: IcsGathering): MergeLink[] {
+/**
+ * Google Calendar's and Outlook's own "add this event" pages, filled in. The details they carry hold the same online-room label as the
+ * file does, so `lang` is the language of the email the links sit in (`gatheringValues` writes both and the render picks the decided one).
+ */
+export function calendarLinks(g: IcsGathering, lang: MailLanguage = "en"): MergeLink[] {
   const title = g.title.slice(0, 200);
   const location = (g.location ?? "").slice(0, 200);
-  const details = descriptionOf(g).slice(0, 600);
+  const details = descriptionOf(g, lang).slice(0, 600);
   const end = g.endsAt && g.endsAt.getTime() > g.startsAt.getTime() ? g.endsAt : g.startsAt;
 
   const googleDates = g.allDay
@@ -242,6 +262,7 @@ export function calendarLinks(g: IcsGathering): MergeLink[] {
   }, details);
 
   return [
+    // email-words-ok: a product name, the same in every language
     { label: "Google Calendar", href: google },
     { label: "Outlook", href: outlook },
   ];

@@ -32,7 +32,7 @@ import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
-import { askedRolesProblem, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "./proposalAskedRoles";
+import { askedRolesProblem, ROLE_ID_LIST_KEYS, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "./proposalAskedRoles";
 import { CRASH_ALERT_RECIPIENTS_KEY, crashAlertRecipientsProblem } from "./crashAlerts";
 import { GATHERING_LIMIT_DEFAULT, GATHERING_LIMIT_KEY, REVIEW_DAYS_DEFAULT, REVIEW_DAYS_KEY } from "./changeRequestLimits";
 
@@ -187,6 +187,12 @@ export interface VariableDef {
    */
   criticality?: Criticality;
   /**
+   * WHAT THE VALUE NAMES, when it is more than its type says. "roleIds": one role id from the org chart, or several
+   * separated by commas, so every card and page shows the roles' names in place of the ids (shared/roleIdsValue.ts; the
+   * lead, 8 Dec 2026). Marked here, never guessed from the description.
+   */
+  valueKind?: "roleIds";
+  /**
    * THIS DIAL'S VALUE CAN CARRY A CREDENTIAL, so the anonymous mechanics feed
    * (`GET /api/game/mechanics`) lists the dial and withholds the value.
    *
@@ -247,8 +253,29 @@ export function looksLikeCredential(value: unknown): boolean {
   return (
     /\/v[23]\/[A-Za-z0-9_-]{16,}/.test(value) ||
     /[?&#](?:api[-_]?key|apikey|key|token|access[-_]?token|secret|auth)=/i.test(value) ||
-    /^[a-z][a-z0-9+.-]*:\/\/[^/?#\s@]*:[^/?#\s@]*@/i.test(value)
+    passwordInAddress(value)
   );
+}
+
+/**
+ * `scheme://user:password@host`: a colon between the `//` and an `@`, with no
+ * slash, question mark, hash or space before that `@`.
+ *
+ * Read once from the left. Same answer as the single pattern it took over
+ * from, for every string (shared/gameVariables.withheld.test.ts holds the two
+ * side by side).
+ */
+function passwordInAddress(value: string): boolean {
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(value);
+  if (!scheme) return false;
+  let colon = false;
+  for (let i = scheme[0].length; i < value.length; i += 1) {
+    const c = value[i];
+    if (c === "@") return colon;
+    if (c === "/" || c === "?" || c === "#" || /\s/.test(c)) return false;
+    if (c === ":") colon = true;
+  }
+  return false;
 }
 
 /**
@@ -449,6 +476,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders are told the moment somebody joins. Greeting belongs to a role, so the village re-seats it each season and the message follows with nobody editing a setting. Leave it empty and the founders hear it, which is also what happens when the role is named and nobody is sitting in it: a village that has not built its org chart yet, and one whose greeter stepped down last week, both still find out that a person arrived. Paste the role id from the org chart.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -549,6 +577,17 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // 0465, credits lane: usage credits expire at a month's end for the person first given them
+    // (server/lib/usageCredits.ts). Ships off; whether expiry runs by itself is the lead's question 4.
+    key: "ledger.usage_expiry_on",
+    category: "Ledger",
+    label: "Credits marked to expire do expire at month end",
+    description:
+      "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     key: "ledger.org_service_routing",
     category: "Ledger",
     label: "A venture keeps the seat fees for its own gatherings",
@@ -573,6 +612,42 @@ export const VARIABLES: VariableDef[] = [
     type: "boolean",
     default: "false",
     ring: "founder",
+  },
+  /*
+   * THE CROWDPOOL'S CASH TOKENS (crowdpool program R5, R24; plan.md section 6). Cash a co-founder
+   * brings is recorded on the day it arrives, and the tokens it earns are counted from that day and
+   * held as owed until the village's legal review rules on them. Turning this on issues the held
+   * tokens, each dated to its receipt. Read by the crowdpool's delivery path (`routeFor`'s
+   * `cashTokensOn`, shared/crowdpool/tokens.ts). The village's highest vote decides it.
+   */
+  {
+    key: "crowdpool.cash_tokens_on",
+    category: "Ledger",
+    label: "Cash brought to the crowdpool earns its tokens",
+    description:
+      "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
+  /**
+   * K20 (d), K21: the village's raise of the crowdpool's per-part cap, in whole units of the campaign's currency.
+   * The contract's own cap is ten times the largest live place minimum (`partValueCapMinor`), and a figure below it
+   * changes nothing. A village-tier rule (`crowdpool.part_value_cap`), so the village governs it (ring open) and no
+   * steward route writes it. Blank keeps the formula; the campaign store reads it into `partValueCapWhole`.
+   */
+  {
+    key: "crowdpool.part_value_cap_whole",
+    category: "Ledger",
+    label: "Raise the most one crowdpool part may be worth",
+    description:
+      "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.",
+    type: "integer",
+    default: "",
+    min: 0,
+    max: 1000000000000,
+    blank: "ten times the largest place minimum",
+    ring: "open",
   },
   {
     key: "ledger.org_redemption_moon_cap",
@@ -601,7 +676,7 @@ export const VARIABLES: VariableDef[] = [
     unit: "per credit",
   },
   {
-    // 0467, credits lane: the cash-out fee. Ships at 0; the lead sets it (8 Dec 2026).
+    // Credits lane: the cash-out fee. Ships at 0; the lead sets it (8 Dec 2026).
     key: "ledger.org_redemption_fee_pct",
     category: "Ledger",
     label: "Fee taken from a venture's redemption payment",
@@ -756,7 +831,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Ledger",
     label: "Currencies a member may redeem into",
     description:
-      "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.",
+      "Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.",
     type: "text",
     default: "",
     ring: "founder",
@@ -985,6 +1060,24 @@ export const VARIABLES: VariableDef[] = [
     unit: "equity",
   },
   {
+    // R36 (Rye, 2026-12-12): "build a switch to set at what % voice is issued
+    // for cash". A percent of the village model's `voicePerUnit`, the same
+    // scale work Voice reads, so the two never drift. 10 is constitution
+    // II.18's "investment and dues 1/10" (`CASH_VOICE_PCT_DEFAULT`,
+    // shared/voiceFromMoney.ts). Read by server/lib/moneyIn.ts when a cash
+    // record's units issue.
+    key: "voice.cash_pct",
+    category: "The Mint",
+    label: "Voice for cash, as a share of the work rate",
+    description:
+      "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.",
+    type: "percentage",
+    default: "10",
+    min: 0,
+    max: 100,
+    unit: "% of the work rate",
+  },
+  {
     key: "economy.claims_week_days",
     category: "The Mint",
     label: "How many days Claims Week stays open",
@@ -1201,6 +1294,30 @@ export const VARIABLES: VariableDef[] = [
     default: "3",
     min: 1,
     max: 21,
+  },
+  {
+    key: "moon.invoice_due_days_after_review",
+    category: "Gratitude",
+    criticality: "routine",
+    label: "When a member's moon invoice is due",
+    description:
+      "How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets.",
+    type: "integer",
+    default: "0",
+    min: 0,
+    max: 14,
+  },
+  {
+    key: "season.review_window_days",
+    category: "Progression",
+    criticality: "routine",
+    label: "How long a member has for their season review",
+    description:
+      "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.",
+    type: "integer",
+    default: "7",
+    min: 1,
+    max: 30,
   },
 
   // ── The org chart and its seasons ─────────────────────────────────────────
@@ -3052,6 +3169,18 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 8 Dec 2026: a neutral, factual note on each application for the people reviewing it, in place of any
+    // AI vote (shared/applicantNote.ts). It ships off; a person turns it on after the privacy review.
+    key: "gate.ai_note",
+    category: "The village's people",
+    label: "A factual AI note on each application, for the people reviewing",
+    criticality: "structural",
+    description:
+      "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
     key: "proposals.letters_tick",
     category: "The village's people",
@@ -3068,6 +3197,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3077,6 +3207,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3086,6 +3217,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "When a shortlisted applicant sends their references, each one is given to this role first: its holders read how to reach the reference and write their follow-up notes. The team can then give any reference to another role or member, whoever is most aligned with that person. Usually the role that holds human relations and operations. Paste the role id from the org chart. Leave it empty and each reference waits for the team to pick who follows up.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3095,6 +3227,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders read everything gathered for an applicant (the reference follow-ups and every conversation's scorecard), hold the final conversation and then make the call. The adoption or decline itself goes through the usual doors, so this role should also carry the power to place people in roles. Paste the role id from the org chart. Leave it empty and the holders of that power make the final call.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3118,9 +3251,9 @@ export const VARIABLES: VariableDef[] = [
     key: "org.nudge_book_days",
     category: "The village's people",
     label: "Days before an applicant is reminded to book a conversation",
-    description: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.",
+    description: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.",
     type: "integer",
-    default: "5",
+    default: "3",
     min: 1,
     max: 60,
     unit: "days",
@@ -3235,6 +3368,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders receive each proposal sent through Become a partner, by email: someone who already runs a project or business and would like to work with the village. Usually the role that holds partnerships. Paste the role id from the org chart. Leave it empty and partner proposals go to the business inbox in the email settings.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3359,6 +3493,24 @@ export const VARIABLES: VariableDef[] = [
     default: "",
   },
   {
+    key: "org.letter_gathering",
+    category: "The village's people",
+    label: "A gathering to invite people to",
+    description:
+      "The gathering the not-invited and declined letters invite people to, said after \"Join\", such as \"our weekly Wednesday potluck\". Leave it empty and the letters say \"Come to one of our events\".",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.letter_events_link",
+    category: "The village's people",
+    label: "Where the letters point for events",
+    description:
+      "An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public.",
+    type: "text",
+    default: "",
+  },
+  {
     key: "org.sync_starts_unlisted",
     category: "The village's people",
     label: "Roles accepted from a sync start unlisted",
@@ -3392,6 +3544,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders hold the first conversation with somebody who applies for a role. The card names it as the first step, and its booking link is where the first conversation is booked. Leave it empty and the card names no first step. Paste the role id from the org chart.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3434,6 +3587,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3457,6 +3611,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3502,6 +3657,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles the founding team section features, in the order they show: paste each role id from the org chart, separated by commas or new lines. A role that is unlisted, ended or held as an example is left out of the section. Empty, the section shows nothing.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3917,6 +4073,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "Which roles give their holders a companion that speaks for the role. Write all for every role, leave it empty for none, or paste role ids from the org chart separated by commas. The personal companion is always there for every member, whatever this says.",
     type: "text",
+    valueKind: "roleIds",
     default: "all",
   },
   {
@@ -4705,7 +4862,7 @@ export const VARIABLES: VariableDef[] = [
     category: "Platform",
     label: "The guide's helper in Admin",
     description:
-      "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.",
+      "Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text, the shape of the org chart, and the proposals the admin asking may open, with the team's comments on them while the guide's dock is on. It never reads a voice recording, a score, a person's contact details, terms or pay, and it never ranks or chooses people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.",
     type: "boolean",
     default: "true",
   },
@@ -5554,6 +5711,19 @@ export const VARIABLES: VariableDef[] = [
     default: "true",
   },
 
+  // READ by server/routes/agentApplicantLetters.ts on every read and every send. ON by default, as the two quoted
+  // acts before it are (moving an application on, a conversation's notes): the Anchor's recorded approval of AI
+  // agents and the person's own grant both stand in front of it, so on opens nothing by itself.
+  {
+    key: "agents.send_applicant_letters",
+    category: "Connector",
+    label: "A person's agent may send the letters they approve to applicants and to people who sent a form",
+    description:
+      "When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form.",
+    type: "boolean",
+    default: "true",
+  },
+
   // ── Live Sessions: the room's own words and its usual length ──────────────
   //
   // READ by server/lib/liveSessions.ts: `placeLine` reads the first into the
@@ -5879,6 +6049,8 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     return null;
   }
   if (def.type === "text") {
+    // A list of role ids is held to its own rule and its own cap (shared/proposalAskedRoles.ts), never a line's 255.
+    if (ROLE_ID_LIST_KEYS.includes(def.key)) return askedRolesProblem(raw);
     if (raw.length > 255) return "Too long (255 characters maximum).";
     /*
      * A village's link dials (`org.*_link`) are read through `safeHref`
@@ -5918,11 +6090,6 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     // Who hears about a crash is a list of addresses or it is blank (shared/crashAlerts.ts).
     if (def.key === CRASH_ALERT_RECIPIENTS_KEY) {
       const problem = crashAlertRecipientsProblem(raw);
-      if (problem) return problem;
-    }
-    // The roles asked about a member's role proposal are role ids or nothing (shared/proposalAskedRoles.ts).
-    if (def.key === ROLE_PROPOSAL_CONSENT_ROLES_KEY || def.key === ROLE_PROPOSAL_ADVISE_ROLES_KEY) {
-      const problem = askedRolesProblem(raw);
       if (problem) return problem;
     }
     if (def.key === "calendar.seasons") {

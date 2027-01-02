@@ -272,6 +272,24 @@ describe("/decisions, the list", () => {
   });
 });
 
+/**
+ * The desk's groups start folded (the lead, 8 Dec 2026), so a test that reads inside one opens each as it appears.
+ */
+function openTheDesk(r: ReturnType<typeof render>) {
+  const opened = new Set<string>();
+  const open = () => {
+    for (const b of Array.from(r.container.querySelectorAll('[data-testid^="desk-toggle-"]'))) {
+      const id = b.getAttribute("data-testid")!;
+      if (opened.has(id)) continue;
+      opened.add(id);
+      if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+    }
+  };
+  open();
+  new MutationObserver(open).observe(r.container, { childList: true, subtree: true });
+  return r;
+}
+
 describe("/review", () => {
   const item = (id: string, batchId: string) => ({
     id,
@@ -310,10 +328,12 @@ describe("/review", () => {
   );
 
   it("stands in the night world and reads batches in the order they arrived", async () => {
-    const { container } = render(
-      <Router>
-        <Review />
-      </Router>,
+    const { container } = openTheDesk(
+      render(
+        <Router>
+          <Review />
+        </Router>,
+      ),
     );
     const first = await screen.findByRole("heading", { name: /from the earlier service/ });
     const second = screen.getByRole("heading", { name: /from the later service/ });
@@ -323,10 +343,12 @@ describe("/review", () => {
   });
 
   it("sends exactly the accept it always sent, edits included", async () => {
-    render(
-      <Router>
-        <Review />
-      </Router>,
+    openTheDesk(
+      render(
+        <Router>
+          <Review />
+        </Router>,
+      ),
     );
     const box = (await screen.findAllByLabelText(/Change anything before you accept it/i))[0];
     fireEvent.change(box, { target: { value: JSON.stringify({ name: "Circle renamed" }) } });

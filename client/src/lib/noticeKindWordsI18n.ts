@@ -147,6 +147,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "A member's role proposal is sent to your role to advise on. Your advice is read by the circle and the member, and does not count toward consent.", context: "the bell: why a notice of this kind matters, kind role_proposal_advice_ask" }),
     many: msg({ message: "{n} role proposals sent to you to advise on.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_advice_ask" }),
   },
+  "role_proposal_round_stuck": {
+    blurb: msg({ message: "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered.", context: "the bell: why a notice of this kind matters, kind role_proposal_round_stuck" }),
+    many: msg({ message: "{n} role proposal rounds that cannot pass as they stand.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_round_stuck" }),
+  },
   "consent_ask": {
     blurb: msg({ message: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.", context: "the bell: why a notice of this kind matters, kind consent_ask" }),
     many: msg({ message: "{n} proposals ask your circle to consent.", context: "the bell: several notices of one kind batched into a line, kind consent_ask" }),
@@ -175,6 +179,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "An applicant is waiting to talk with a role you hold. Book the conversation, then write your scorecard alone.", context: "the bell: why a notice of this kind matters, kind application_interview_turn" }),
     many: msg({ message: "{n} applicants wait to talk with you.", context: "the bell: several notices of one kind batched into a line, kind application_interview_turn" }),
   },
+  "application_unconfirmed": {
+    blurb: msg({ message: "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told.", context: "the bell: why a notice of this kind matters, kind application_unconfirmed" }),
+    many: msg({ message: "{n} applications' confirmation emails were lost.", context: "the bell: several notices of one kind batched into a line, kind application_unconfirmed" }),
+  },
   "application_arrived": {
     blurb: msg({ message: "An application arrived for a role in a circle you hold a role in. You are asked to consent after the conversations.", context: "the bell: why a notice of this kind matters, kind application_arrived" }),
     many: msg({ message: "{n} applications arrived in your circles.", context: "the bell: several notices of one kind batched into a line, kind application_arrived" }),
@@ -199,16 +207,20 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "Your application is for your first long-term role, so references are asked. Add them on your application's page.", context: "the bell: why a notice of this kind matters, kind application_references_asked" }),
     many: msg({ message: "{n} of your applications ask for references.", context: "the bell: several notices of one kind batched into a line, kind application_references_asked" }),
   },
+  "application_roles_changed": {
+    blurb: msg({ message: "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it.", context: "the bell: why a notice of this kind matters, kind application_roles_changed" }),
+    many: msg({ message: "{n} applications changed the roles they are for.", context: "the bell: several notices of one kind batched into a line, kind application_roles_changed" }),
+  },
   "application_new_invitation_asked": {
     blurb: msg({ message: "An applicant's invitation to join the team expired, and they asked for a new one. You can make it on their proposal's page.", context: "the bell: why a notice of this kind matters, kind application_new_invitation_asked" }),
     many: msg({ message: "{n} applicants asked for a new invitation.", context: "the bell: several notices of one kind batched into a line, kind application_new_invitation_asked" }),
   },
   "role_proposal_window_open": {
-    blurb: msg({ message: "Planning for next season is open. Propose the roles you will hold.", context: "the bell: why a notice of this kind matters, kind role_proposal_window_open" }),
+    blurb: msg({ message: "Planning is open. Propose the roles you will hold.", context: "the bell: why a notice of this kind matters, kind role_proposal_window_open" }),
     many: msg({ message: "{n} notices that you can propose your roles.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_window_open" }),
   },
   "role_proposal_review_due": {
-    blurb: msg({ message: "One of your roles is due its review. Propose how you will hold it next season.", context: "the bell: why a notice of this kind matters, kind role_proposal_review_due" }),
+    blurb: msg({ message: "One of your roles is due its review. Propose how you will hold it.", context: "the bell: why a notice of this kind matters, kind role_proposal_review_due" }),
     many: msg({ message: "{n} roles due their review.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_review_due" }),
   },
   "role_proposal_window_closing": {
@@ -282,6 +294,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
   "crash_alert": {
     blurb: msg({ message: "Something broke in the village's software, and the people who look after it are told.", context: "the bell: why a notice of this kind matters, kind crash_alert" }),
     many: msg({ message: "{n} things broke in the village's software.", context: "the bell: several notices of one kind batched into a line, kind crash_alert" }),
+  },
+  "emergency_password": {
+    blurb: msg({ message: "Whoever knows the server's emergency password can get into one founder account.", context: "the bell: why a notice of this kind matters, kind emergency_password" }),
+    many: msg({ message: "The server's emergency password was used {n} times.", context: "the bell: several notices of one kind batched into a line, kind emergency_password" }),
   },
   "failed_action": {
     blurb: msg({ message: "Something in the village keeps failing, and the report says what to do about it.", context: "the bell: why a notice of this kind matters, kind failed_action" }),

@@ -518,6 +518,32 @@ describe("particularsFor", () => {
     expect(inv.investor!.facts.map((f) => f.id)).toEqual(["ipf-1"]);
   });
 
+  /**
+   * THE DAY A ROLE WAS TAKEN UP (23 Dec 2026). Accepted on 23 December, in a moon that opened on the 9th, a holder read
+   * "Seated 9 Dec 2026 to 7 Jan 2027": two weeks they had not held it.
+   */
+  it("dates a role by its own days in village time: since when, and until when while the term is still ahead", () => {
+    // A village six hours behind UTC, where 03:00Z on the 24th is still the evening of the 23rd.
+    const day = (v: string | Date | null | undefined) => (v == null ? null : new Date(new Date(v).getTime() - 6 * 3_600_000).toISOString().slice(0, 10));
+    const now = new Date("2026-12-24T12:00:00Z");
+    const held = seating({ id: "a-1", startedAt: new Date("2026-12-24T03:00:00Z"), termEndsAt: new Date("2027-01-07T20:24:00Z") });
+    const lapsed = seating({ id: "a-2", startedAt: new Date("2026-09-01T12:00:00Z"), termEndsAt: new Date("2026-10-01T12:00:00Z") });
+    const over = seating({ id: "a-3", startedAt: new Date("2026-06-01T12:00:00Z"), termEndsAt: new Date("2027-01-07T20:24:00Z"), endedAt: new Date("2026-08-02T12:00:00Z") });
+    const seats = particularsFor(["steward"], { seatings: [held, lapsed, over] }, moon, day, now).steward!.seats;
+    expect(seats.map((s) => [s.startedOn, s.endsOn, s.endedOn])).toEqual([
+      ["2026-12-23", "2027-01-07", null],
+      // A term that has already run out is the mandate's to explain, in the ladder above the list.
+      ["2026-09-01", null, null],
+      ["2026-06-01", null, "2026-08-02"],
+    ]);
+
+    const ladder = stewardLadder([held], CTX, moon, day);
+    expect(rung(ladder, "seated").on).toBe("2026-12-23");
+    expect(rung(ladder, "mandate").on).toBe("2026-12-23");
+    // CONTROL: a caller with no calendar sends no day, and the moon stands as it did.
+    expect(rung(stewardLadder([held], CTX, moon), "seated").on).toBeUndefined();
+  });
+
   it("drops a real-looking seating whose ROLE is an example", () => {
     // The assignment row is not an example; the seat it names is scaffolding,
     // so printing it would tell a member they hold a role nobody holds.

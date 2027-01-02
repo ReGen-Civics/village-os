@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import mysql from "mysql2/promise";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
+import { notifyRollRows, decisionLink } from "./lib/ballotNotices";
 import { insertNotification, notificationsFor, type NotifyDeps } from "./lib/notify";
 import { presenceTest } from "./lib/memberPresence";
 import { DEPARTED_NOTICE_TITLE, forgetNoticesOf } from "./repos/noticesNaming";
@@ -117,5 +118,87 @@ describe.skipIf(!configured)("a notice's words, stored beside its English", () =
     const [n] = await bell("u-fay");
     expect(n.title).toBe(DEPARTED_NOTICE_TITLE);
     expect(n.words).toBeNull();
+  });
+
+  // A MOMENT (shared/noticeMoment.ts): the close time is stored beside the village's time zone, which the spine stamps when the notice is made.
+  describe("a notice that names a moment", () => {
+    const CLOSES = "2026-12-21T05:59:59.000Z";
+    const closing = (userId: string, dedupeKey: string, extra: Record<string, unknown> = {}) => ({
+      userId,
+      type: "ballot_opened",
+      title: "The village is asked: Plant the orchard",
+      body: "Voting is open until 20 December 2026.",
+      dedupeKey,
+      words: { key: "vote.badgeAsked" as const, params: { title: "Plant the orchard", closes: CLOSES } },
+      ...extra,
+    });
+
+    it("stores the instant with the village's zone, hands both back, and leaves the English as written", async () => {
+      await insertNotification(deps({ timezone: () => "America/Costa_Rica" }), closing("u-gus", "nm:1"));
+      const [n] = await bell("u-gus");
+      expect(n.title).toBe("The village is asked: Plant the orchard");
+      expect(n.body).toBe("Voting is open until 20 December 2026.");
+      expect(n.words).toEqual({ key: "vote.badgeAsked", params: { title: "Plant the orchard", closes: CLOSES }, own: [], zone: "America/Costa_Rica" });
+    });
+
+    it("a later change of the village's zone moves no notice already sent", async () => {
+      await insertNotification(deps({ timezone: () => "America/Costa_Rica" }), closing("u-hal", "nm:2"));
+      await insertNotification(deps({ timezone: () => "Pacific/Auckland" }), closing("u-hal", "nm:3"));
+      const rows = await bell("u-hal");
+      expect(rows.map((r) => r.words?.zone).sort()).toEqual(["America/Costa_Rica", "Pacific/Auckland"]);
+    });
+
+    it("stores the instant normalised, however the producer held it", async () => {
+      await insertNotification(deps({ timezone: () => "UTC" }), closing("u-ida", "nm:4", { words: { key: "vote.badgeAsked", params: { title: "T", closes: "2026-12-20T23:59:59-06:00" } } }));
+      expect((await bell("u-ida"))[0].words?.params.closes).toBe(CLOSES);
+    });
+
+    it("stores NO words, and the English lands whole, with no zone, an unknown zone, or a close time that is not an instant", async () => {
+      await insertNotification(deps(), closing("u-jon", "nm:5"));
+      await insertNotification(deps({ timezone: () => "Not/AZone" }), closing("u-jon", "nm:6"));
+      await insertNotification(deps({ timezone: () => "" }), closing("u-jon", "nm:7"));
+      await insertNotification(deps({ timezone: () => "UTC" }), closing("u-jon", "nm:8", { words: { key: "vote.badgeAsked", params: { title: "T", closes: "20 December 2026" } } }));
+      const rows = await bell("u-jon");
+      expect(rows).toHaveLength(4);
+      expect(rows.map((r) => r.words)).toEqual([null, null, null, null]);
+      expect(rows.every((r) => r.title === "The village is asked: Plant the orchard" && r.body === "Voting is open until 20 December 2026.")).toBe(true);
+    });
+
+    it("a zone that throws stores no words and never loses the notice", async () => {
+      const r = await insertNotification(deps({ timezone: () => { throw new Error("no clock"); } }), closing("u-kim", "nm:9"));
+      expect(r.fresh).toBe(true);
+      expect((await bell("u-kim"))[0].words).toBeNull();
+    });
+
+    it("a retried producer still inserts once", async () => {
+      expect((await insertNotification(deps({ timezone: () => "UTC" }), closing("u-lee", "nm:10"))).fresh).toBe(true);
+      expect((await insertNotification(deps({ timezone: () => "UTC" }), closing("u-lee", "nm:10"))).fresh).toBe(false);
+    });
+
+    it("a row stored with the zone cut out reads as having no words", async () => {
+      await insertNotification(deps({ timezone: () => "UTC" }), closing("u-mia", "nm:11"));
+      await pool.query("UPDATE notifications SET words = JSON_REMOVE(words, '$.zone') WHERE dedupe_key = 'nm:11'"); // module-review-ok: fixture SQL standing in for a damaged row, against the S5 scratch schema
+      expect((await bell("u-mia"))[0].words).toBeNull();
+    });
+
+    it("a whole-roll notice carries it end to end: every member of the roll gets the English as written and the words with the village's zone", async () => {
+      const send = (input: Parameters<typeof insertNotification>[1]) => insertNotification(deps({ timezone: () => "America/Costa_Rica" }), input);
+      const rung = await notifyRollRows({ pool, notify: send, link: decisionLink }, { id: "bal-moment" }, {
+        type: "ballot_opened",
+        title: "The village is asked: Plant the orchard",
+        body: "Voting is open until 20 December 2026.",
+        keySuffix: "open",
+        roll: ["u-nan", "u-ola"],
+        words: { key: "vote.badgeAsked", params: { title: "Plant the orchard", closes: CLOSES } },
+      });
+      expect(rung).toBe(2);
+      for (const u of ["u-nan", "u-ola"]) {
+        const [n] = await bell(u);
+        expect(n.body).toBe("Voting is open until 20 December 2026.");
+        expect(n.words).toEqual({ key: "vote.badgeAsked", params: { title: "Plant the orchard", closes: CLOSES }, own: [], zone: "America/Costa_Rica" });
+      }
+      const [[row]] = await pool.query<any[]>("SELECT dedupe_key FROM notifications WHERE user_id = 'u-nan' AND dedupe_key LIKE 'bal:bal-moment:%'"); // module-review-ok: a fixture read against the S5 scratch schema, never a production table
+      expect(row.dedupe_key).toBe("bal:bal-moment:open:uu-nan");
+    });
   });
 });

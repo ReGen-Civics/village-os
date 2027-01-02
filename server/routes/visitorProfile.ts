@@ -12,7 +12,7 @@
  *   DELETE /api/visitor/me                      { confirm: "DELETE" }
  *   POST   /api/visitor/me/sign-out
  *   POST   /api/visitor/me/applications/:id/withdraw
- *   POST   /api/visitor/me/applications/:id/edit           withdraws it and answers a draft to reopen the form with
+ *   (edit: in place on the application's own form, /propose-a-role?edit=<ref>, since 8 Dec 2026)
  *   POST   /api/visitor/me/invitation           { note? }   a request for an invitation to full membership
  *   GET    /api/admin/visitors/invitations                  the requests waiting (intake.moderate)
  *   POST   /api/admin/visitors/invitations/promote  { ids }  make each a member (member.superVouch)
@@ -24,6 +24,7 @@
  *
  * EMAIL. A sign-in code, and the promotion letter, both through the one mail door. Nothing else.
  */
+import { signLink } from "../lib/comms/links";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
@@ -32,10 +33,11 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { cleanCode, cleanLink, cleanWhatsapp, isInterest, isUpdatesAnswer, LINK_MAX } from "../../shared/entrance";
 import { askAgainFrom, DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type InviteRequest, type VisitorProfile } from "../../shared/visitorProfile";
 import { ipBucket } from "../../shared/openProposals";
-import { cookieValue, entryCookieHeader, readEntry, signEntry } from "../lib/entrance";
+import { cookieValue, endVisit, entryCookieHeader, readCodeStep, signCodeStep, signEntry } from "../lib/entrance";
 import { makeSetPasswordToken } from "../lib/memberTokens";
 import { commsSink } from "../lib/commsSink";
 import { removeFromBrevo, type BrevoDeps } from "../lib/portalSync";
+import { isAddressTaken } from "../repos/exactAddress";
 import { codesSentTo, deletePortalCodesFor } from "../repos/portalCodes";
 import { deletePortalEntriesFor, entryLook, journeysFor, portalEmailsFor, setUpdatesAnswer, viewsFor } from "../repos/portalEntries";
 import {
@@ -51,21 +53,25 @@ import {
   waitingRequests,
   withdrawAllWaiting,
   withdrawByApplicant,
-  type ApplicationRow, latestUpdatesAnswer } from "../repos/portalVisitors";
-import { insertDraft } from "../repos/applicationDrafts";
+  latestUpdatesAnswer } from "../repos/portalVisitors";
 import { stampDecided } from "../lib/applicationReview";
 import { recordVouch } from "../repos/vouches";
-import { resumePath } from "../../shared/applicationDrafts";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
 import { lookView, registerVisitorLook } from "./visitorLook";
+import { readerLocale } from "../lib/contentTranslationRead";
+import { roleNamesInLanguage } from "../lib/roleWords";
 import { lookAt } from "../repos/visitorLooks";
 import { carryLookToMember } from "../lib/carryVisitorLook";
+import { handToProvedVisitor } from "../lib/unprovedAccount";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 
 /** The cookie that holds a sign-in waiting on its code: the entry the code was sent for, signed, short. */
 export const SIGN_IN_COOKIE = "vos_visitor_signin";
 const SIGN_IN_MS = 15 * 60 * 1000;
+/** Every code that does not fit is answered this long after it was asked, so how long it took says nothing. */
+export const WRONG_CODE_MS = 250;
+const newEntryId = () => `pe-${crypto.randomBytes(10).toString("hex")}`;
 
 export interface VisitorContext {
   getPool(): Pool;
@@ -91,6 +97,9 @@ export interface VisitorContext {
     makeHandle?(name: string): Promise<string>;
     /** A new member arrived: the host records the join and greets, as every door in does. Never rejects. */
     joined?(member: any): void;
+    /** Ends what an agent holds for the account on both sides of the change, and the audit line (server/lib/unprovedAccount.ts). */
+    endReachAround?<T>(userId: string, change: () => Promise<T>): Promise<T>;
+    recordAudit?(text: string, userId: string): void;
   };
   /** The promotion letter, through the one mail door. */
   sendEmail(opts: { to: string[]; subject: string; html: string; text?: string; origin?: string }): Promise<{ sent: boolean; reason?: string }>;
@@ -118,8 +127,6 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
   // The profile they fill out, as a member does: character, photo, bio (server/routes/visitorLook.ts).
   if (ctx.uploadsDir) registerVisitorLook(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, uploadsDir: ctx.uploadsDir, visitorOf });
 
-  const clearEntryCookie = (req: Request) => entryCookieHeader("", ctx.secureOf(req)).replace(/Max-Age=\d+/, "Max-Age=0");
-
   // ── Signing back in ───────────────────────────────────────────────────────
 
   app.post("/api/visitor/sign-in", async (req, res) => {
@@ -129,28 +136,31 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (await ctx.overLimit(`visitor-sign-in:${ipBucket(ctx.clientIp(req))}`, 10, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
     }
-    // The same answer whether or not we know the address, so this door names nobody.
-    const answer = { ok: true, message: "If this address has a visitor profile here, a 6-digit code is on its way to it." };
-    const entry = await latestVerifiedEntry(pool(), key);
-    if (!entry || !ctx.mailReady()) return res.json(answer);
-    if ((await codesSentTo(pool(), key, new Date(ctx.now() - 60 * 60 * 1000))) >= 6) return res.json(answer);
-    await ctx.sendNewCode(entry.id, entry.email);
-    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signEntry(ctx.secret, entry.id, ctx.now()))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
-    res.json(answer);
+    // One answer for everybody, given before any letter is written: its words, its cookie and its time name nobody.
+    const [known, sent] = await Promise.all([latestVerifiedEntry(pool(), key), codesSentTo(pool(), key, new Date(ctx.now() - 60 * 60 * 1000))]);
+    const entry = ctx.mailReady() && sent < 6 ? known : null;
+    res.setHeader("Set-Cookie", `${SIGN_IN_COOKIE}=${encodeURIComponent(signCodeStep(ctx.secret, known?.id ?? newEntryId(), ctx.now(), SIGN_IN_MS))}; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=${SIGN_IN_MS / 1000}${ctx.secureOf(req) ? "; Secure" : ""}`);
+    res.json({ ok: true, message: "If this address has a visitor profile here, a 6-digit code is on its way to it." });
+    if (entry) await ctx.sendNewCode(entry.id, entry.email).catch((e) => console.error("[visitor] a sign-in code was not sent", e instanceof Error ? e.message : "unknown"));
   });
 
   app.post("/api/visitor/sign-in/code", async (req, res) => {
     if (await ctx.overLimit(`visitor-sign-in-code:${ipBucket(ctx.clientIp(req))}`, 30, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
     }
-    // The pending sign-in, signed by us; its own expiry is the code's, so the cookie's is checked against the sign-in window.
+    // The pending sign-in, signed by us for this step alone (server/lib/entrance.ts `signCodeStep`) and for as long as it stands.
     const raw = cookieValue(req, SIGN_IN_COOKIE);
-    const entryId = raw ? readEntry(ctx.secret, raw, ctx.now()) : null;
+    const entryId = raw ? readCodeStep(ctx.secret, raw, ctx.now()) : null;
     if (!entryId) return res.status(401).json({ error: "sign_in_expired", message: "Ask for a new code: the last one has run out or was for another device." });
     const typed = cleanCode(req.body?.code);
     if (!typed) return res.status(400).json({ error: "invalid", message: "The code is 6 digits." });
+    const asked = performance.now();
     const r = await ctx.redeemCode(entryId, typed);
-    if (!r.ok) return res.status(r.status).json(r.body);
+    // One answer again for a code that does not fit, whatever the reason, and after the same wait.
+    if (!r.ok) {
+      await new Promise((done) => setTimeout(done, Math.max(0, WRONG_CODE_MS - (performance.now() - asked))));
+      return res.status(400).json({ error: "wrong_code", message: "That code is not right, or it has run out. Check it, or ask for a new one." });
+    }
     res.setHeader("Set-Cookie", [
       entryCookieHeader(signEntry(ctx.secret, entryId, ctx.now()), ctx.secureOf(req)),
       `${SIGN_IN_COOKIE}=; Path=/api/visitor; HttpOnly; SameSite=Lax; Max-Age=0`,
@@ -160,13 +170,16 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
 
   // ── The profile ───────────────────────────────────────────────────────────
 
-  async function profileOf(v: { emailKey: string }): Promise<VisitorProfile | null> {
+  async function profileOf(v: { emailKey: string }, locale: string | null = null): Promise<VisitorProfile | null> {
     const db = pool();
     const entry = await latestVerifiedEntry(db, v.emailKey);
     if (!entry) return null;
     const { ids, firstSeen, viaGoogle } = await entriesAt(db, v.emailKey);
     const names = await ctx.roleNames().catch(() => new Map<string, string>());
     const apps = await applicationsAt(db, v.emailKey);
+    // Each role in the reader's language where the village accepted a translation of its name (the roles Spanish walk, 9 Dec 2026).
+    const asked = Array.from(new Set(apps.flatMap((a) => a.roleIds))).filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
+    const own = await roleNamesInLanguage(db, asked, locale).catch(() => new Map<string, string>());
     const journeys = await journeysFor(db, [v.emailKey]);
     const views = await viewsFor(db, ids, 200);
     const pages = Array.from(views.values())
@@ -190,11 +203,12 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       viaGoogle,
       applications: apps.map((a) => ({
         id: a.id,
-        roles: a.roleIds.map((id) => names.get(id) ?? "A role"),
+        roles: a.roleIds.map((id) => own.get(id) ?? names.get(id) ?? "A role"),
         status: a.status,
         sentAt: a.createdAt.toISOString(),
         decidedAt: a.decidedAt ? a.decidedAt.toISOString() : null,
         open: a.status === "unconfirmed" || a.status === "confirmed",
+        ...(a.status === "confirmed" && a.id.startsWith("op-") ? { statusToken: signLink("application_status", { ref: a.id }, 1) } : {}),
       })),
       forms: journeys.get(v.emailKey)?.forms ?? [],
       pages,
@@ -215,7 +229,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     res.setHeader("Cache-Control", "no-store");
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     res.json({ profile: p });
   });
@@ -250,13 +264,13 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       // A no takes the address off the village's email list too.
       else await removeFromBrevo(ctx.brevo, await portalEmailsFor(pool(), v.emailKey)).catch(() => null);
     }
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   app.get("/api/visitor/me/export", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     const day = new Date(ctx.now()).toISOString().slice(0, 10);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="my-visit-${day}.json"`);
@@ -279,19 +293,16 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     await deletePortalCodesFor(db, v.emailKey);
     await deleteVisitorAt(db, v.emailKey);
     const removed = await deletePortalEntriesFor(db, v.emailKey);
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true, removed, withdrawn });
   });
 
   app.post("/api/visitor/me/sign-out", async (req, res) => { // limit-ok: it only clears this browser's own cookie, no database or mail work
-    res.setHeader("Set-Cookie", clearEntryCookie(req));
+    endVisit(req, res);
     res.json({ ok: true });
   });
 
   // ── Applications ──────────────────────────────────────────────────────────
-
-  const ownApplication = async (v: { emailKey: string }, id: string): Promise<ApplicationRow | null> =>
-    (await applicationsAt(pool(), v.emailKey)).find((a) => a.id === id) ?? null;
 
   app.post("/api/visitor/me/applications/:id/withdraw", async (req, res) => {
     const v = await visitorOf(req);
@@ -300,55 +311,26 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!ok) return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be withdrawn here." });
     // The applicant's own act, said in their story as the status page's withdraw is (the lead, 30 Nov 2026).
     await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, String(req.params.id), "withdrawn", { byApplicant: true });
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
-  /**
-   * EDIT IS WITHDRAW AND SEND AGAIN (the lead, 25 Nov 2026). The application is withdrawn, its answers
-   * become a saved draft (shared/applicationDrafts.ts), and the visitor reopens the form on it. Files
-   * cannot be carried across and are attached again; the page says so before anything happens.
-   */
-  app.post("/api/visitor/me/applications/:id/edit", async (req, res) => {
-    const v = await visitorOf(req);
-    if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const a = await ownApplication(v, String(req.params.id));
-    if (!a || !(a.status === "unconfirmed" || a.status === "confirmed")) {
-      return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be edited here." });
-    }
-    const entry = await latestVerifiedEntry(pool(), v.emailKey);
-    const token = crypto.randomBytes(32).toString("base64url");
-    const draft = draftFromApplication(a.body, { name: entry?.name ?? "", email: v.email }, new Date(ctx.now()));
-    if (!(await withdrawByApplicant(pool(), a.id, v.emailKey, new Date(ctx.now())))) {
-      return res.status(409).json({ error: "not_open", message: "That application changed while you were looking. Reload and try again." });
-    }
-    await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, a.id, "withdrawn", { byApplicant: true });
-    await insertDraft(pool(), {
-      id: `ad-${crypto.randomBytes(10).toString("hex")}`,
-      tokenHash: crypto.createHash("sha256").update(token).digest("hex"),
-      roleId: a.roleIds[0] ?? "",
-      link: a.linkId,
-      email: v.email,
-      body: draft,
-      files: [],
-      step: 0,
-      at: new Date(ctx.now()),
-    });
-    res.json({ ok: true, resume: resumePath(token, null) });
-  });
+  // Changing an application happens in place on its own form since 8 Dec 2026 (the lead: "they can edit EVERYTHING"):
+  // /propose-a-role?edit=<ref>, through the application's own doors (server/routes/applicationReview.ts). The door
+  // that withdrew it into a draft ("EDIT IS WITHDRAW AND SEND AGAIN", 25 Nov 2026) is gone with that ruling.
 
   // ── An invitation to full membership ──────────────────────────────────────
 
   app.post("/api/visitor/me/invitation", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     if (!mayRequestInvite(p.invite, ctx.now())) {
       return res.status(409).json({ error: "already", message: p.invite?.status === "declined" ? "You can ask again after the date on your profile." : "Your request is already with us." });
     }
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, INVITE_NOTE_MAX) || null : null;
     await requestInvite(pool(), v.emailKey, note, new Date(ctx.now()));
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   // ── The admin half ────────────────────────────────────────────────────────
@@ -381,7 +363,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
    * PROMOTE: the act of joining, done by somebody the village lets admit members (`member.superVouch`,
    * the same key the super vouch asks). Each visitor's member account is made already verified (the
    * code or Google proved the address), or, when the address already has an account, that account is
-   * the one admitted. Admitted through a super vouch on the promoter's name, then one letter: a link to
+   * the one admitted, once it is theirs (server/lib/unprovedAccount.ts). Admitted through a super vouch on the promoter's name, then one letter: a link to
    * set a password and fill out their profile.
    */
   app.post("/api/admin/visitors/invitations/promote", async (req, res) => {
@@ -406,7 +388,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       member = {
         id: userId,
         name: entry.name,
-        email: entry.email,
+        email: emailKeyOf(entry.email),
         // No password yet: the letter carries a link to set one, as a Google member's account starts.
         passwordHash: "",
         handle: await ctx.accounts.makeHandle(entry.name),
@@ -420,8 +402,17 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
         // The visitor proved this address with a code or Google.
         emailVerifiedAt: entry.verifiedAt.toISOString(),
       };
-      await ctx.accounts.add(member);
+      try {
+        await ctx.accounts.add(member);
+      } catch (err) {
+        if (!isAddressTaken(err)) throw err;
+        return { ok: false, message: "An account cannot be made at that address here. Ask them for another address they read." };
+      }
       ctx.accounts.joined?.(member);
+    } else {
+      // An account that never proved this address passes to the visitor who did, before anybody is admitted on it.
+      member = await handToProvedVisitor(db, { ...ctx.accounts, uploadsDir: ctx.uploadsDir }, member, { name: entry.name, email: entry.email, verifiedAt: entry.verifiedAt });
+      if (!member) return { ok: false, message: "The account at that address changed just now. Try again." };
     }
     const memberId = String(member.id);
     await recordVouch(db, { id: `vch-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`, voucherUserId: actorId, vouchedUserId: memberId, kind: "super", note: "Promoted from a portal visitor's request" });
@@ -476,39 +467,4 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     for (const id of idsOf(req)) results.push({ id, ok: await decideInvite(pool(), id, { status: "declined", by: String(actor.id), at: new Date(ctx.now()), words }) });
     res.json({ results });
   });
-}
-
-/**
- * A sent application's answers as the form's saved draft (client/src/components/fireflyPath/applyDraft.ts
- * reads it back leniently: whatever is missing starts empty). The applicant's own words, the roles and
- * their terms; never references, consent, files or agreements, which the form asks again.
- */
-export function draftFromApplication(raw: unknown, who: { name: string; email: string }, now: Date): Record<string, unknown> {
-  const o = raw && typeof raw === "object" ? (raw as Record<string, any>) : {};
-  const roles: any[] = Array.isArray(o.roles) ? o.roles : [];
-  const termsOf = (r: any) => ({ answers: {}, commitmentPct: typeof r?.commitmentPct === "number" ? r.commitmentPct : null, payAsk: r?.payAsk ?? null });
-  const cardRoles: any[] = Array.isArray(o.card?.roles) ? o.card.roles : [];
-  const items = cardRoles.flatMap((cr) =>
-    (Array.isArray(cr?.firstMoon) ? cr.firstMoon : []).map((g: any) => ({ title: String(g?.title ?? g?.text ?? ""), doneWhen: String(g?.doneWhen ?? ""), serves: String(g?.serves ?? ""), roleId: String(cr?.roleId ?? "") })),
-  );
-  return {
-    savedAt: now.toISOString(),
-    step: 0,
-    reached: 0,
-    knowUs: Array.isArray(o.knowUs) ? o.knowUs : [],
-    why: typeof o.why === "string" ? o.why : "",
-    name: who.name,
-    email: who.email,
-    about: { based: o.about?.based ?? "", languages: o.about?.languages ?? "", story: o.about?.story ?? "" },
-    selfKnowledge: typeof o.selfKnowledge === "string" ? o.selfKnowledge : "",
-    links: Array.isArray(o.links) ? o.links.map((l: any) => ({ label: String(l?.label ?? ""), url: String(l?.url ?? "") })) : [],
-    aim: typeof o.aim === "string" ? o.aim : "",
-    items,
-    marks: {},
-    terms: termsOf(roles[0]),
-    rampUp: o.rampUp === true,
-    practical: { timeZone: "", windows: [], earliestStart: "" },
-    pieceSuggestions: Array.isArray(o.pieceSuggestions) ? o.pieceSuggestions : [],
-    ...(roles.length > 1 ? { extras: roles.slice(1, 3).map((r) => ({ roleId: String(r.roleId), terms: termsOf(r) })) } : {}),
-  };
 }

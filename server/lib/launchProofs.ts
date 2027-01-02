@@ -52,7 +52,7 @@ import { decodeToken, encodeToken } from "./memberTokens";
 import { secretStatus, secretValue, type SecretKey } from "./secrets";
 import { lastStripeDeliveries } from "../repos/stripeDeliveries";
 import { authTokenSecretTooShort, SHORT_AUTH_TOKEN_SECRET_SENTENCE } from "./secretFloors";
-import { ADMIN_PASSWORD_MIN_LENGTH, adminPasswordTooShort } from "./passwordDoors";
+import { ADMIN_PASSWORD_MIN_LENGTH, adminPasswordTooShort, emergencyAddress } from "./passwordDoors";
 
 export type ProofState = "ok" | "missing" | "partial";
 export interface Proof {
@@ -308,6 +308,14 @@ export function breakGlassEmailProof(email: string | undefined): Proof {
       detail:
         "BREAK_GLASS_ADMIN_EMAIL is not set, so a village that loses every admin has no way back in. " +
         "Set it to a founder's own address on your host",
+    };
+  }
+  if (!emergencyAddress(email)) {
+    return {
+      state: "missing",
+      detail:
+        "BREAK_GLASS_ADMIN_EMAIL does not hold one plain address, so it names nobody. " +
+        "Set it to one founder's own address on your host, and not to a list",
     };
   }
   return {

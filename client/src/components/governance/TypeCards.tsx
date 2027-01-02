@@ -56,6 +56,12 @@ import { TYPE_GROUPS, WIZARD_TYPE_CONFIGS, type WizardType } from "./wizardConfi
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useWizardWords } from "@/components/governance/wizardWords";
 
+/** Who puts a vote to the village that this member may not open: on its locked card, and first of all to somebody a notice led to it. */
+export function CarriedNote() {
+  const { t } = useLingui();
+  return <>{t({ message: "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it.", context: "proposal type cards, note on a kind of decision the village can only open through a member who holds the power" })}</>;
+}
+
 export default function TypeCards({
   chosen,
   conductable,
@@ -145,7 +151,7 @@ export default function TypeCards({
                       {!live && (
                         <span className="mt-1.5 block text-xs font-medium text-stone-500">
                           {carried
-                            ? t({ message: "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it.", context: "proposal type cards, note on a kind of decision the village can only open through a member who holds the power" })
+                            ? <CarriedNote />
                             : t({ message: "This village cannot open that kind of decision yet.", context: "proposal type cards, note on a kind of decision the village cannot open" })}
                         </span>
                       )}

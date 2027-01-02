@@ -150,6 +150,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "A member's role proposal is sent to your role to advise on. Your advice is read by the circle and the member, and does not count toward consent.",
     many: "{n} role proposals sent to you to advise on.",
   },
+  role_proposal_round_stuck: {
+    blurb: "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered.",
+    many: "{n} role proposal rounds that cannot pass as they stand.",
+  },
   consent_ask: {
     blurb: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.",
     many: "{n} proposals ask your circle to consent.",
@@ -178,6 +182,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "An applicant is waiting to talk with a role you hold. Book the conversation, then write your scorecard alone.",
     many: "{n} applicants wait to talk with you.",
   },
+  application_unconfirmed: {
+    blurb: "An application is still not confirmed, because the email that asks for it did not arrive or was marked as spam. You help decide applications, so you are told.",
+    many: "{n} applications' confirmation emails were lost.",
+  },
   application_arrived: {
     blurb: "An application arrived for a role in a circle you hold a role in. You are asked to consent after the conversations.",
     many: "{n} applications arrived in your circles.",
@@ -202,16 +210,20 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "Your application is for your first long-term role, so references are asked. Add them on your application's page.",
     many: "{n} of your applications ask for references.",
   },
+  application_roles_changed: {
+    blurb: "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it.",
+    many: "{n} applications changed the roles they are for.",
+  },
   application_new_invitation_asked: {
     blurb: "An applicant's invitation to join the team expired, and they asked for a new one. You can make it on their proposal's page.",
     many: "{n} applicants asked for a new invitation.",
   },
   role_proposal_window_open: {
-    blurb: "Planning for next season is open. Propose the roles you will hold.",
+    blurb: "Planning is open. Propose the roles you will hold.",
     many: "{n} notices that you can propose your roles.",
   },
   role_proposal_review_due: {
-    blurb: "One of your roles is due its review. Propose how you will hold it next season.",
+    blurb: "One of your roles is due its review. Propose how you will hold it.",
     many: "{n} roles due their review.",
   },
   role_proposal_window_closing: {
@@ -285,6 +297,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
   crash_alert: {
     blurb: "Something broke in the village's software, and the people who look after it are told.",
     many: "{n} things broke in the village's software.",
+  },
+  emergency_password: {
+    blurb: "Whoever knows the server's emergency password can get into one founder account.",
+    many: "The server's emergency password was used {n} times.",
   },
   failed_action: {
     blurb: "Something in the village keeps failing, and the report says what to do about it.",

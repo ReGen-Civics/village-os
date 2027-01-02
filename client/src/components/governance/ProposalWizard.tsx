@@ -23,7 +23,7 @@ import { beyondReview } from "@/components/beyond/beyondReview";
 import { aboutYouReview } from "./AboutYouField";
 import { settleDraftAnswers } from "./seraDraftAnswers";
 import { goalsAsText } from "@shared/proposalGoals";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, ArrowRight, Check, Save, Send } from "lucide-react";
 import { BreathingLoader } from "@/components/natural";
@@ -39,16 +39,19 @@ import { typeConfig, type StepKey, type WizardType } from "./wizardConfig";
 import { fieldsFor, nextStep, prevStep, problemsFor, problemsInStep, stepAtIndex, walkFor } from "./wizardWalk";
 import DraftCards from "./DraftCards";
 import PracticeVote from "./PracticeVote";
-import TypeCards from "./TypeCards";
+import TypeCards, { CarriedNote } from "./TypeCards";
 import WizardField, { type MechanicsVariableLite } from "./WizardField";
 import WizardRolePreview from "./WizardRolePreview";
 import WizardSeatPreview from "./WizardSeatPreview";
 import AlignmentReview, { type ReviewAlignment } from "@/components/alignment/AlignmentReview";
 import { settingsWords } from "@shared/seatSettings";
 import WizardStepper from "./WizardStepper";
-import { isSearchSource, labelFor, loadOrg, loadPickOptions, type PickOption } from "./pickSources";
+import SeatAgainCard, { useSeatAsked } from "./SeatAgainCard";
+import { isSearchSource, labelFor, loadOrg, loadPickOptions, memberName, type PickOption } from "./pickSources";
 import { pickedSeats } from "./SeatPicksField";
 import { offerPrefill, renewalPrefill } from "./roleApplicationType";
+import SeasonStart from "./SeasonStart";
+import { arriveAt, itsYou } from "@/lib/confirmTrip";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -82,7 +85,9 @@ type Feedback = { ok: boolean; text: string } | null;
 
 /**
  * Where the walk starts. Absent, it opens on the type step. A seat card's door
- * passes `role_application` with the seat already picked (`roleApplicationStart`).
+ * passes `role_application` with the seat already picked (`roleApplicationStart`),
+ * and the notice before a place ends passes `role_seat` with the reader and
+ * their role (shared/seatAgain.ts).
  */
 export interface WizardStart {
   type: WizardType;
@@ -108,6 +113,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const [mayOpenAdvisory, setMayOpenAdvisory] = useState(false);
   /** Whether this member may open a binding vote: every `opensVote` route asks it unless `opensVoteForMembers`. */
   const [mayOpenBallot, setMayOpenBallot] = useState(false);
+  /** The kind a door led to, when its vote is not this member's to open. */
+  const [closedDoor, setClosedDoor] = useState<WizardType | null>(null);
   /** The kind being put to a practice vote, when one is being written. */
   const [practiceType, setPracticeType] = useState<WizardType | null>(null);
   const [supportThreshold, setSupportThreshold] = useState(0);
@@ -121,6 +128,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const [published, setPublished] = useState<{ id?: string; title: string } | null>(null);
   // The words an aligning type's Review step showed, sent back so the server binds the click to them.
   const [review, setReview] = useState<ReviewAlignment>({ words: null, ready: false });
+  const publishButton = useRef<HTMLButtonElement | null>(null);
+  const saidId = useId();
 
   const walk = walkFor(type, answers);
   const stepIndex = Math.max(0, walk.findIndex((s) => s.key === step));
@@ -153,6 +162,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
   const rolePick = seatPreview ? undefined : walkFields.find((f) => f.kind === "pick" && f.source === "roles");
   const rolePreview = rolePick && String(answers[rolePick.key] ?? "") ? String(answers[rolePick.key]) : null;
   const previewPick = seatPreview ? seatPick : rolePick;
+  // Somebody the vote would seat again: the days it is about, on every step that is about them.
+  const asked = useSeatAsked(type === "role_seat", answers);
+  const seatAgain = asked && (step === "subject" || step === "terms" || step === "review") && (
+    <SeatAgainCard again={asked.again} underWay={asked.underWay} problem={step === "terms" ? null : asked.problem} />
+  );
   const preview = (look: "rail" | "inline") =>
     seatPreview ? (
       <WizardSeatPreview
@@ -201,7 +215,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
     let alive = true;
     // A renewal (PR8) starts from the terms and seats it renews; anything else from the seat's offer.
     if (renewing) {
-      void renewalPrefill(renewing).then((r) => {
+      void renewalPrefill(renewing, answers.seasonId).then((r) => {
         if (alive && r) setAnswers((prev) => (prev[settingsKey] === undefined ? { ...prev, seatIds: r.seatIds, [settingsKey]: r.settings } : prev));
       });
       return () => {
@@ -230,6 +244,14 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         setMayOpenAdvisory(!!factsAnswer.data.mayOpenAdvisory);
         setMayOpenBallot(!!factsAnswer.data.mayOpenBallot);
         setSupportThreshold(factsAnswer.data.supportThreshold);
+        // A door to a vote this member may not open says who may, over the list of kinds, and does not lead through four
+        // steps to a refusal.
+        const door = start && typeConfig(start.type);
+        if (door && door.opensVote && !door.opensVoteForMembers && !factsAnswer.data.mayOpenBallot) {
+          setClosedDoor(door.id);
+          setType(null);
+          setStep("type");
+        }
       }
       if (draftsAnswer.ok) {
         setDrafts(draftsAnswer.data.drafts);
@@ -417,11 +439,24 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
     navigate(leaveTo);
   };
 
+  /** Back from Google to the button they had left for: the focus is on it, and the press uses the confirmation. */
+  const back = step === "review" && !!review.use;
+  useEffect(() => (back ? arriveAt(() => publishButton.current) : undefined), [back]);
+
   const publish = async () => {
     if (!cfg || problems.length > 0) return;
     setBusy(true);
     setFeedback(null);
     if (cfg.aligns && !review.ready) return;
+    if (review.use) {
+      const used = await review.use();
+      if (!used.ok) {
+        // Refused, the step above asks again and says why. Unanswered, the confirmation still stands for the next press.
+        if (used.status === 0) setFeedback({ ok: false, text: used.error });
+        setBusy(false);
+        return;
+      }
+    }
     const body = cfg.publish.body(answers);
     const answer = await publishProposal(cfg.publish.path, cfg.aligns ? { ...body, alignedWords: review.words } : body);
     if (!answer.ok) {
@@ -506,6 +541,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
           <WizardStepper typeId={type} answers={answers} current={step} onGoBack={(s) => void goTo(s)} />
         </div>
 
+        {type === "role_application" && step !== "type" && <SeasonStart seasonId={answers.seasonId} picked={answers.startsNoEarlierThan} settings={settingsKey ? answers[settingsKey] : null} />}
+
         {stepMeta && step !== "type" && step !== "review" && (
           <h2 ref={stepHeadingRef} tabIndex={-1} className="mb-2 font-display text-xl font-bold text-foreground focus:outline-none">
             {ww(stepMeta.label)}
@@ -531,6 +568,12 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               />
             ) : (
               <>
+                {closedDoor && (
+                  <section className="rounded-xl border-2 border-notice bg-notice/10 p-4 text-sm leading-relaxed text-foreground" data-closed-door="">
+                    <p className="font-bold">{ww(typeConfig(closedDoor)?.title ?? "")}</p>
+                    <p className="mt-1"><CarriedNote /></p>
+                  </section>
+                )}
                 <DraftCards drafts={drafts} busyId={busyDraft} onContinue={continueDraft} onDiscard={discardDraft} />
                 <div>
                   <h2 ref={stepHeadingRef} tabIndex={-1} className="text-base font-bold text-foreground focus:outline-none">
@@ -559,6 +602,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
         {step !== "type" && step !== "review" && (
           <div className="space-y-6">
+            {/* Somebody led here by the notice before their place ends sees first what this is about; a member who picks sees it under the picks. */}
+            {(step === "terms" || (step === "subject" && start?.type === "role_seat")) && <div aria-live="polite">{seatAgain}</div>}
             {fieldsFor(type, step, answers).map((field) => (
               // Leaving any control inside the field marks it touched (focusout bubbles in React).
               <div key={field.key} onBlur={() => markTouched(field.key)}>
@@ -570,9 +615,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                   setAnswer={set}
                   dials={dials}
                   answers={answers}
+                  sitsUntil={asked?.again?.sitsUntil}
                 />
               </div>
             ))}
+            {step === "subject" && start?.type !== "role_seat" && <div aria-live="polite">{seatAgain}</div>}
             {/* On a phone the preview sits under the question that picked it. */}
             {previewPick && (fieldsFor(type, step, answers).includes(previewPick) || (settingsField && fieldsFor(type, step, answers).includes(settingsField))) && (
               <div className="lg:hidden">{preview("inline")}</div>
@@ -590,6 +637,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                 <Trans context="ProposalWizard, p">This is what the village will see. Everything here is still yours to change.
               </Trans></p>
             </div>
+
+            {seatAgain}
 
             {(seatPreview || rolePreview) && <div className="lg:hidden">{preview("inline")}</div>}
 
@@ -621,6 +670,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                           String(v ?? "").trim()
                           ? t({ message: `Until ${String(v).trim()}`, context: "proposal review, the end date of a role term" })
                           : t({ message: "Until the season ends", context: "proposal review, a role term with no end date" })
+                        : field.kind === "pick" && field.source === "members" && memberName(v)
+                          ? memberName(v)
                         : field.kind === "pick" && field.source && pickLists[field.source] && v
                           ? labelFor(pickLists[field.source], v)
                           : field.kind === "seatPicks"
@@ -630,7 +681,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                             : String(v ?? "");
                   return (
                     <div key={field.key} className="flex flex-wrap gap-x-4 gap-y-1 p-3">
-                      <dt className="w-40 shrink-0 text-sm font-medium text-muted-foreground">{ww(field.label)}</dt>
+                      <dt className="w-full shrink-0 text-sm font-medium text-muted-foreground sm:w-40">{ww(field.label)}</dt>
                       <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-foreground">
                         {shown || <span className="text-muted-foreground"><Trans context="ProposalWizard, span">Left blank</Trans></span>}
                       </dd>
@@ -696,6 +747,11 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
         {/* The walk's controls. */}
         <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          {back && (
+            <p id={saidId} role="status" className="w-full text-sm text-foreground">
+              {itsYou(!problems.length)}
+            </p>
+          )}
           {prevStep(type, step, answers) ? (
             <button
               type="button"
@@ -718,8 +774,10 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
 
           {step === "review" ? (
             <button
+              ref={publishButton}
               type="button"
               disabled={busy || problems.length > 0 || (!!cfg?.aligns && !review.ready)}
+              aria-describedby={back ? saidId : undefined}
               onClick={publish}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-notice px-5 text-sm font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >

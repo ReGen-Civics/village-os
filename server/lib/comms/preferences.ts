@@ -26,7 +26,6 @@ import type { PermissionBasis, PermissionKind, SuppressionReason } from "../../.
 import { SUPPRESSION_REASONS } from "../../../shared/comms/kinds";
 import {
   addressHint,
-  BLOCKED_WORDS,
   CHOOSABLE_KINDS,
   KIND_WORDS,
   PAUSE_DAYS,
@@ -50,6 +49,8 @@ import {
   type PeopleDeps,
 } from "./permissions";
 import { refusalWords } from "../refuse";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { pageWords } from "./pageWords";
 
 /** How long a letters confirmation link stays good. */
 export const LETTERS_CONFIRM_DAYS = 7;
@@ -90,8 +91,8 @@ export interface PreferencesDeps extends PeopleDeps {
 
 const isReason = (r: string): r is SuppressionReason => (SUPPRESSION_REASONS as readonly string[]).includes(r);
 
-/** The village's name, never empty. */
-const villageOf = (deps: { projectName(): string }): string => String(deps.projectName() ?? "").trim() || "the village";
+/** The village's name, never empty. On a page, an unnamed village is "the village" in the page's own language. */
+const villageOf = (deps: { projectName(): string }, lang?: MailLanguage): string => String(deps.projectName() ?? "").trim() || pageWords(lang).theVillage;
 
 // ── The view ────────────────────────────────────────────────────────────────
 
@@ -99,32 +100,33 @@ const villageOf = (deps: { projectName(): string }): string => String(deps.proje
  * Everything the preferences page shows for one contact, or null when the
  * contact is gone (erased, or swept by retention).
  */
-export async function preferencesView(deps: PreferencesDeps, contactId: string): Promise<PreferencesView | null> {
+export async function preferencesView(deps: PreferencesDeps, contactId: string, lang?: MailLanguage): Promise<PreferencesView | null> {
   const pool = deps.getPool();
   const contact = await contactById(pool, contactId);
   if (!contact) return null;
-  return viewOf(deps, contact);
+  return viewOf(deps, contact, lang);
 }
 
-async function viewOf(deps: PreferencesDeps, contact: ContactRow): Promise<PreferencesView> {
+async function viewOf(deps: PreferencesDeps, contact: ContactRow, lang?: MailLanguage): Promise<PreferencesView> {
+  const w = pageWords(lang);
   const member = await memberOf(deps, contact);
   const answers = await answersFor(deps, contact, member);
   const held = await suppressionOf(deps.getPool(), contact.emailKey);
   const reason = held && isReason(held.reason) ? held.reason : null;
   const stopped = reason === "unsubscribed_all";
-  const blocked = reason && !stopped ? { reason, sentence: BLOCKED_WORDS[reason] } : null;
+  const blocked = reason && !stopped ? { reason, sentence: w.blocked[reason] } : null;
   const pauses = CHOOSABLE_KINDS.map((k) => answers[k].pausedUntil ?? 0);
   const pausedUntil = Math.max(0, ...pauses);
   const kinds: KindView[] = CHOOSABLE_KINDS.filter((k) => k !== "notices" || member !== null).map((k) => {
     const a = answers[k];
     const on = a.state === "yes";
     let note: string | null = null;
-    if (k === "letters" && !on && !member) note = "We send you an email to confirm first.";
-    if (k === "notices") note = "Which notifications come by email is set in your account.";
+    if (k === "letters" && !on && !member) note = w.noticeConfirmFirst;
+    if (k === "notices") note = w.noticeNotificationsInAccount;
     return { kind: k, on, basis: a.basis, source: a.source, changeable: !stopped && !blocked, note };
   });
   return {
-    village: villageOf(deps),
+    village: villageOf(deps, lang),
     addressHint: addressHint(contact.email),
     member: member !== null,
     kinds,
@@ -145,6 +147,14 @@ export type PreferencesOutcome =
 
 const fail = (r: ChangeResult & { ok: false }): PreferencesOutcome => ({ ok: false, status: r.status, error: r.error });
 
+/** The same change made on another contact, when it is one that stops or holds email; null for one that starts it. */
+export function stopOf(deps: PreferencesDeps, change: PreferencesChange): ((contactId: string) => Promise<ChangeResult>) | null {
+  if (change.type === "stop_everything") return (contactId) => stopEverything(deps, { contactId });
+  if (change.type === "pause" && change.on) return (contactId) => setPause(deps, { contactId, until: new Date((deps.now ? deps.now() : Date.now()) + PAUSE_DAYS * 86_400_000) });
+  if (change.type === "kind" && !change.on) return (contactId) => unsubscribe(deps, { contactId, kind: change.kind, basis: "asked", source: "preferences" });
+  return null;
+}
+
 /**
  * Apply one change from the page or the account panel, and answer the page
  * as it now stands.
@@ -154,11 +164,13 @@ export async function applyPreferencesChange(
   contactId: string,
   change: PreferencesChange,
   via: ChangeVia,
+  lang?: MailLanguage,
 ): Promise<PreferencesOutcome> {
+  const w = pageWords(lang);
   const pool = deps.getPool();
   const contact = await contactById(pool, contactId);
   if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
-  const before = await viewOf(deps, contact);
+  const before = await viewOf(deps, contact, lang);
   const source = via === "account" ? "profile" : "preferences";
   const basis: PermissionBasis = via === "account" ? "account" : "asked";
   let notice: string | null = null;
@@ -166,31 +178,31 @@ export async function applyPreferencesChange(
   if (change.type === "start_again") {
     const r = await startAgain(deps, { contactId });
     if (!r.ok) return fail(r);
-    notice = "Email from the village can reach you again.";
+    notice = w.noticeStartedAgain;
   } else if (change.type === "stop_everything") {
     const r = await stopEverything(deps, { contactId, by: via === "account" ? contact.userId : null });
     if (!r.ok) return fail(r);
-    notice = "Done. The only email that still comes is the kind you ask for, like a password link.";
+    notice = w.noticeStoppedAll;
   } else if (before.stopped || before.blocked) {
     // A stopped address takes one press, start again; a blocked one, none.
     // Turning a switch here would record an answer the person cannot see work.
     return {
       ok: false,
       status: 409,
-      error: before.blocked ? before.blocked.sentence : "You asked us to stop every email. Press Start again first.",
+      error: before.blocked ? before.blocked.sentence : w.noticeStartFirst,
     };
   } else if (change.type === "pause") {
     const until = change.on ? new Date((deps.now ? deps.now() : Date.now()) + PAUSE_DAYS * 86_400_000) : null;
     const r = await setPause(deps, { contactId, until });
     if (!r.ok) return fail(r);
-    notice = change.on ? `Paused for ${PAUSE_DAYS} days. It starts again by itself.` : "Your email has started again.";
+    notice = change.on ? w.noticePaused(PAUSE_DAYS) : w.noticeResumed;
   } else if (!change.on) {
     const r = await unsubscribe(deps, { contactId, kind: change.kind, basis, source });
     if (!r.ok) return fail(r);
   } else if (change.kind === "letters" && !before.member && via === "link") {
     const sent = await askToConfirmLetters(deps, contact);
     if (!sent.ok) return { ok: false, status: 503, error: sent.error };
-    notice = "We sent you an email. Press the button in it and your letters start.";
+    notice = w.noticeLettersSent;
   } else {
     const r = await subscribe(deps, {
       contactId,
@@ -201,7 +213,7 @@ export async function applyPreferencesChange(
     });
     if (!r.ok) return fail(r);
   }
-  return { ok: true, view: await viewOf(deps, contact), notice };
+  return { ok: true, view: await viewOf(deps, contact, lang), notice };
 }
 
 // ── Letters, confirmed by email ─────────────────────────────────────────────
@@ -209,7 +221,14 @@ export async function applyPreferencesChange(
 /** The day an idempotency key is stamped with, so a page pressed twice in a day sends one email. */
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
-/** The confirmation's words with no words lane in the build: the platform default, filled in plainly. */
+/**
+ * The confirmation's words with no words lane in the build: the platform default, filled in plainly.
+ *
+ * ENGLISH BY CONSTRUCTION, and only reached when `deps.letters.render` is absent (a unit test; the people route always hands the
+ * renderer, server/routes/commsPeople.ts). It does not go through `renderTemplate`, so no language decision is made for it, and the
+ * one-decision rule says an email nobody decided is English whole: subject, body and button together, with no Spanish frame to
+ * sit beside it. Every literal in it is waived below for that reason.
+ */
 function defaultLettersWords(vars: { "village.name": string; "person.firstName": string; "links.lettersConfirm": string }, _contactId?: string): LettersWords {
   const t = defaultTemplate("letters.confirm");
   const fill = (s: string, html: boolean) =>
@@ -217,14 +236,18 @@ function defaultLettersWords(vars: { "village.name": string; "person.firstName":
       const value = String((vars as Record<string, string>)[field] ?? "");
       return html ? escapeHtml(value) : value;
     });
+  // email-words-ok: English whole by construction, see above
   const subject = fill(t?.subject ?? "Confirm your letters from {{village.name}}", false);
+  // email-words-ok: English whole by construction, see above
   const body = fill(t?.bodyMd ?? "Press the link below to start getting letters from {{village.name}}.", false);
   const link = vars["links.lettersConfirm"];
+  // email-words-ok: English whole by construction, see above
   const html =
     `<!doctype html><html><body style="font-family:system-ui,-apple-system,sans-serif;color:#1f2937;padding:24px">` +
     `<p style="font-size:16px;line-height:1.5">${escapeHtml(body)}</p>` +
     `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#1f2937;color:#fff;padding:10px 20px;` +
     `border-radius:8px;text-decoration:none;font-weight:600">Yes, send me letters</a></p></body></html>`;
+  // email-words-ok: English whole by construction, see above
   return { subject, html, text: `${body}\n\nYes, send me letters: ${link}\n`, preheader: null };
 }
 
@@ -241,7 +264,9 @@ export async function askToConfirmLetters(
   const link = `${deps.letters.origin().replace(/\/$/, "")}/email/a?t=${encodeURIComponent(token)}`;
   const vars = {
     "village.name": villageOf(deps),
-    "person.firstName": String(contact.name ?? "").trim().split(/\s+/)[0] || "there",
+    // Empty when there is no name: the renderer then writes the field's own fallback in the language it decided ("there", "amiga o amigo"),
+    // where a "there" written here would sit in English inside a Spanish email.
+    "person.firstName": String(contact.name ?? "").trim().split(/\s+/)[0] ?? "",
     "links.lettersConfirm": link,
   };
   const words = await (deps.letters.render ?? defaultLettersWords)(vars, contact.id);
@@ -264,9 +289,12 @@ export async function askToConfirmLetters(
   return { ok: false, ...refusalWords("comms.confirmationEmailCouldNotSent", "The confirmation email could not be sent just now. Try again in a little while.") };
 }
 
-/** A fresh preferences link for one contact, for a page or an email to hand on. */
-export function preferencesToken(contactId: string): string {
-  return signLink("preferences", { c: contactId }, PREFERENCES_LINK_DAYS);
+/**
+ * A preferences link for one contact, for a page or an email to hand on. A page reached through a link in an email hands on
+ * one signed when that link was (`signedAt`, epoch seconds), so a stop made there covers what the first link covers.
+ */
+export function preferencesToken(contactId: string, signedAt?: number): string {
+  return signLink("preferences", { c: contactId }, PREFERENCES_LINK_DAYS, signedAt === undefined ? {} : { now: signedAt * 1000 });
 }
 
 /** A fresh one-click unsubscribe link's token for one kind, in the shape the post office signs. */

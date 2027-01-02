@@ -158,6 +158,19 @@ export async function insertInterviewAt(db: Db, ref: string, iv: { position: num
   return Number(r.affectedRows ?? 0) === 1;
 }
 
+/**
+ * PUT ONE APPLICATION'S CONVERSATIONS IN THE INVITER'S ORDER (shared/conversationOrder.ts), inside the invitation's
+ * transaction: the given rows take the positions they already hold between them, in the order given. Two steps, so
+ * the unique (ref, position) key never sees two rows on one place: first out of the way, then into place.
+ */
+export async function reorderInterviews(db: Db, ref: string, idsInOrder: readonly number[], positions: readonly number[]): Promise<void> {
+  if (!idsInOrder.length || idsInOrder.length !== positions.length) return;
+  await db.query("UPDATE application_interviews SET position = position + 1000 WHERE application_ref = ? AND id IN (?)", [ref, [...idsInOrder]]);
+  for (let i = 0; i < idsInOrder.length; i++) {
+    await db.query("UPDATE application_interviews SET position = ? WHERE application_ref = ? AND id = ?", [positions[i], ref, idsInOrder[i]]);
+  }
+}
+
 export async function interviewsOf(db: Db, ref: string, lock = false): Promise<StoredInterview[]> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${IV_COLUMNS} FROM application_interviews WHERE application_ref = ? ORDER BY position${lock ? " FOR UPDATE" : ""}`, [ref]);
   return rows.map(ivOf);
@@ -375,6 +388,18 @@ export async function liveHoldersOfRole(db: Db, roleId: string): Promise<string[
   return rows.map((r: any) => String(r.user_id));
 }
 
+/** The same members, for several roles at once, each with their first name, in the order they were seated. */
+export async function holdersByRole(db: Db, roleIds: readonly string[]): Promise<Array<{ roleId: string; userId: string; name: string }>> {
+  if (!roleIds.length) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT a.org_role_id, a.user_id, MAX(u.name) AS name, MIN(a.started_at) AS seated FROM org_role_assignments a JOIN users u ON u.id = a.user_id " +
+      "WHERE a.org_role_id IN (?) AND a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND (u.is_agent IS NULL OR u.is_agent <> 1) " +
+      "GROUP BY a.org_role_id, a.user_id ORDER BY seated, a.user_id",
+    [[...roleIds]],
+  );
+  return rows.map((r: any) => ({ roleId: String(r.org_role_id), userId: String(r.user_id), name: holderFirstName(r.name) })).filter((h) => !!h.name);
+}
+
 /** The role ids a person holds now. None for an agent account, for the reason `liveHoldersOfRole` gives. */
 export async function rolesHeldBy(db: Db, userId: string): Promise<string[]> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -463,6 +488,7 @@ async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.applicati
       // Sent to the anchor circle (ruling 7), or, in flight before it, the consent round the last write-up opened.
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'to_circle') AS sent_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'consent') AS consent_s, " +
+      "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'review') AS review_s, " +
       "(SELECT UNIX_TIMESTAMP(MIN(s.stamped_at)) FROM application_steps s WHERE s.application_ref = c.application_ref AND s.kind = 'scores_in') AS scores_s " +
       `FROM application_steps c WHERE c.kind = 'confirmed' AND ${where} LIMIT 2000`,
     params,
@@ -496,7 +522,7 @@ async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.applicati
     refsAllFollowedUpAt: allFollowed.get(String(a.ref)) ?? null,
     adopted: a.how === "adopted",
     // Sent to the anchor circle, or the consent round in flight before it: the one rule the role measures read too.
-    toCircleAt: toCircleAtOf({ sentAt: ms(a.sent_s), consentAt: ms(a.consent_s), scoresInAt: ms(a.scores_s), conversations: (byRef.get(String(a.ref)) ?? []).length }),
+    toCircleAt: toCircleAtOf({ sentAt: ms(a.sent_s), consentAt: ms(a.consent_s), scoresInAt: ms(a.scores_s), reviewAt: ms(a.review_s), conversations: (byRef.get(String(a.ref)) ?? []).length }),
   } }));
 }
 

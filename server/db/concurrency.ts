@@ -61,3 +61,19 @@ export function lostConcurrencyRace(err: unknown): boolean {
   const code = (err as { code?: unknown } | null | undefined)?.code;
   return typeof code === "string" && LOST_RACE_CODES.includes(code);
 }
+
+/**
+ * Run a whole transaction, and run it again when it lost a race: three tries in
+ * all, with the pause `postTransfer` takes between them. `run` rolls its own
+ * transaction back before it throws, which is what makes another try safe.
+ */
+export async function retryLostRace<T>(run: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+    }
+  }
+}

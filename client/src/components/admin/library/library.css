@@ -31,14 +31,14 @@
   padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 0.75rem; background-color: var(--card); color: var(--foreground);
   overflow-wrap: anywhere;
 }
-.library-result:hover, .library-result:focus-visible { border-color: var(--notice); }
+.library-result:hover, .library-result:focus-visible { border-color: var(--sheet-notice, var(--color-notice)); }
 .library-result-where { font-size: 0.75rem; color: var(--muted-foreground); }
 .library-result-words { font-size: 0.9375rem; }
 
 /* One piece of words, open. */
 .library-card {
   display: flex; flex-direction: column; gap: 0.875rem; width: 100%;
-  padding: 1rem; border: 1px solid var(--notice); border-radius: 1rem; background-color: var(--card); color: var(--card-foreground);
+  padding: 1rem; border: 1px solid var(--sheet-notice, var(--color-notice)); border-radius: 1rem; background-color: var(--card); color: var(--card-foreground);
   overflow-wrap: anywhere;
 }
 @media (min-width: 640px) { .library-card { padding: 1.5rem; } }
@@ -60,3 +60,15 @@
 .library-doors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .library-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; }
 .library-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+/* Look and names, one part open. The panel keeps the space above it for the setup journey, so the first drops it here; and
+   the line that says a part is on its way, or did not load, goes the moment the panel draws. */
+.library-look-panel > :first-child, .library-look-panel [data-guide-pdfs] { margin-top: 0; }
+.library-look-panel:not(:empty) + .library-look-wait { display: none; }
+/* The parts beside the open one: one sideways line on a phone, edge to edge and fading there as the place's own row does
+   (gardenMount.css); a column from 64rem. The list of parts is what a phone shows first, so Find words waits for a wider page. */
+@media (max-width: 39.99rem) {
+  .library-parts { margin-inline: -2rem; padding-inline: 1rem; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent); }
+  [data-library-rail="look"] { display: none; }
+}
+@media (min-width: 64rem) { .library-parts { flex-direction: column; } }

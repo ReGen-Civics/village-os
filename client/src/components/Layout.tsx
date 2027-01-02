@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { announceMobileMenu } from "@/lib/mobileMenuState";
+import { lateExtra } from "@/lib/lateExtra";
 import { m, AnimatePresence } from "framer-motion";
 import { TreePine, Menu, X, User, LogOut, ChevronDown, ExternalLink } from "lucide-react";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
@@ -16,12 +17,13 @@ import { anyTreasuryDoor, useTreasuryDoors } from "@/components/treasury/useTrea
 import { altOr, useGameConfig } from "@/lib/gameApi";
 import { isGroup, navMenuId, navWord, ownWord, platformWords, type NavLink, type NavGroup } from "@/config/nav";
 import { currentFor, litFor } from "@/config/navBearings";
+import { isGuestRoute } from "@/config/mobileNav";
 import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
 import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, drawn only for a person the server says may edit words
-const MobileFab = lazy(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
+const MobileFab = lateExtra(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
 const MemberMoments = lazy(() => import("./MemberMoments")); // nothing on arrival, so off the first page (MemberMoments.tsx)
@@ -47,6 +49,9 @@ import SearchSlot from "@/components/search/SearchSlot";
 import VisitorLink, { useVerifiedVisitor } from "@/components/VisitorLink";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
+/** A link in the footer, a finger tall. */
+const FOOTER_LINK = "text-white hover:underline transition-colors text-sm flex min-h-11 items-center";
+
 interface LayoutProps {
   children: React.ReactNode;
   /**
@@ -54,9 +59,22 @@ interface LayoutProps {
    * 26 Nov 2026: "Header is following me on mobile"). A wide screen keeps it sticky.
    */
   headerScrollsOnPhone?: boolean;
+  /**
+   * The portal entrance is the page (pages/Entrance.tsx), whatever address was opened: the phone's tab bar is not drawn,
+   * because every place it offers leads back to the same form, and on a short phone the bar covered the first
+   * screen's one door (the visitor audit, 27 Dec 2026). The bar's band is given back to the page with it. It is at the
+   * door too, so what `atTheDoor` leaves out is left out as well.
+   */
+  atEntrance?: boolean;
+  /**
+   * The entrance or a step after it (keep in touch, the code). The next step's strip and the breadcrumb belong to the
+   * page behind the door: both lead back to it, and above it they pushed "Come in" off a small phone's first screen
+   * (23 Dec 2026, every shared link but `/` and `/roles`). So neither is drawn, nor the corner's button.
+   */
+  atTheDoor?: boolean;
 }
 
-export default function Layout({ children, headerScrollsOnPhone = false }: LayoutProps) {
+export default function Layout({ children, headerScrollsOnPhone = false, atEntrance = false, atTheDoor = atEntrance }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pathsOpen, setPathsOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -64,8 +82,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
-  const bare = isBareRoute(location);
   const { user, token, logout, loading: authLoading } = useAuth();
+  const forGuest = isGuestRoute(location, !!user); // an invited guest with no account meets no member's bar
+  const bare = isBareRoute(location) || forGuest;
   const visitor = useVerifiedVisitor(!!user); // a visitor with a profile, and no member account
   const { t, i18n } = useLingui();
   // Named, so the catalog reads "Your account, {firstName}" and not "{0}".
@@ -129,7 +148,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
     const named = link.brochure ? siteMenu?.[link.story ?? link.href] : undefined;
     return platformWords(link, i18n, named?.subtitle, named?.label);
   };
-  // The footer keeps its own wording for a story page until the village renames it; the commitment page follows the village's word.
+  // The footer keeps its own wording for a story page until the village renames it; the commitment page follows the village's word,
+  // drawn in the reader's language where it only repeats the platform's (10 Dec 2026: it read "Sign the Love Letter" in Spanish).
   const storyName = (href: string) => siteMenu?.[href]?.label ?? "";
   const footerName = (href: string, fallback: string) =>
     cfg?.site?.menuChanged?.includes(href) ? ownWord(storyName(href), fallback, i18n) : navWord(fallback, i18n);
@@ -246,7 +266,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
 
   return (
     <MenuFolderNames.Provider value={menu.folders}><MenuFirefly.Provider value={firefly}><MenuWaitingFor.Provider value={waitingFor}>
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen" style={atEntrance ? ({ "--tabbar-h": "0px" } as React.CSSProperties) : undefined}>
       {/*
        * Skip link. Measured before it existed: 40 to 63 focus stops between the
        * first Tab and the page content, on every route, because the header nav
@@ -272,7 +292,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* The class stays one literal: designConsistency.test.ts reads it as the site header's known position. On a
           phone, `data-header-scrolls-on-phone` lets the header scroll away (index.css). */}
       <header className="sticky top-0 z-50 print:hidden" data-header-scrolls-on-phone={headerScrollsOnPhone ? "" : undefined}>
-      <nav className="bg-teal-deep text-white shadow-lg">
+      <nav className="bg-teal-deep text-white shadow-lg" aria-label={t({ message: "Main", context: "site header: the navigation's name, read aloud" })}>
         <div className="container py-4 flex items-center justify-between">
           {/* One anchor, not two. wouter's Link renders the <a> itself, so a
               nested <a> is invalid markup: the browser closes the outer one
@@ -466,7 +486,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               two doors can never show different menus, and a visitor with no More tab still has one. */}
           <div className="lg:hidden flex items-center gap-1 min-[360px]:gap-2 text-white">
             <SearchSlot place="phone" /><span className="hidden md:contents"><ThemeSwitch /><LanguagePicker villageDefault={cfg?.defaultLocale ?? null} /></span>
-            <button
+            {forGuest ? null : <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setPathsOpen(true); }}
               aria-haspopup="dialog"
@@ -475,7 +495,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               className="md:hidden inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             >
               <Trans context="site header: the phone's Paths button">Paths</Trans>
-            </button>
+            </button>}
             {user && <Suspense fallback={<span aria-hidden="true" className="inline-block size-9 pointer-coarse:size-11 pointer-coarse:-m-1 max-md:size-11 max-md:-m-1" />}><NotificationBell memberId={user.id} /></Suspense>}
             {/* Icon-only, so it needs a spoken name and a state. On a phone it opens More's sheet (MoreSheet). */}
             <button
@@ -623,13 +643,13 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
       {/* Main Content */}
       {/* R47: the Trail, a member's one next step, on every page. */}
       {/* The site's chrome stays off paper (calendar/print.css): the header and footer here, the path strip too. */}
-      <div className="contents print:hidden"><NextStepTrail /></div>
+      {atTheDoor ? null : <div className="contents print:hidden"><NextStepTrail /></div>}
       {/* The shortcuts button floats over the page's bottom-right corner on a
           phone. The page ends with room for it, so it never sits on the last
           words (go-live pass, M4). Founding pages draw no button (MobileFab). */}
       <main id="main" tabIndex={-1} className="flex-1 min-h-svh max-md:pb-[var(--fab-clear)]">
         {/* Below its menu entry, a page gets the trail back up (nav/Breadcrumbs.tsx); an entry's own page gets none. */}
-        {lit && !lit.exact ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
+        {lit && !lit.exact && !atTheDoor ? <Breadcrumbs group={lit.group} groupHref={lit.groupHref} folder={litSub ? folderWord(litSub, menu.folders, i18n) : null} item={{ href: lit.item.href, label: withTokenLabel(lit.item).label }} leaf={leaf} onOpen={openMenuAt} /> : null}
         {children}
         <MachineTranslationNote />
       </main>
@@ -672,34 +692,34 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Village</Trans></h2>
               <ul className="space-y-0">
                 <li>
-                  <Link href="/quests" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/quests" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Quests</Trans>
                   </Link>
                 </li>
                 {mapModule && showsHref("/places") && (
                   <li>
-                    <Link href="/places" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/places" className={FOOTER_LINK}>
                       <Trans context="Layout, footer link to the places page">Places</Trans>
                     </Link>
                   </li>
                 )}
                 {storyShown("/housing") && (
                   <li>
-                    <Link href="/housing" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/housing" className={FOOTER_LINK}>
                       {footerName("/housing", "Housing")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/good-neighbor") && (
                   <li>
-                    <Link href="/rights#good-neighbor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/rights#good-neighbor" className={FOOTER_LINK}>
                       {footerName("/good-neighbor", "Good Neighbor Criteria")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {staysModule && (
                   <li>
-                    <Link href="/stay" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/stay" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Stay</Trans>
                     </Link>
                   </li>
@@ -707,7 +727,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {/* The library's second way in, beside the tools (its other was Your First Walk, removed 27 Nov 2026). */}
                 {libraryModule && showsHref("/library") && (
                   <li>
-                    <Link href="/library" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/library" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Library</Trans>
                     </Link>
                   </li>
@@ -715,7 +735,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {/* The hidden map's second way in, a member's (it left the phone sheet's Also yours, QA 27 Nov 2026). */}
                 {hiddenMapModule && showsHref("/hidden-map") && (
                   <li>
-                    <Link href="/hidden-map" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/hidden-map" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Hidden map</Trans>
                     </Link>
                   </li>
@@ -724,7 +744,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                     Village menu, and a menu reshuffle would have taken it. */}
                 {healthModule && showsHref("/village-health") && (
                   <li>
-                    <Link href="/village-health" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/village-health" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Health</Trans>
                     </Link>
                   </li>
@@ -738,34 +758,34 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               <ul className="space-y-0">
                 {storyShown("/team") && (
                   <li>
-                    <Link href="/team" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/team" className={FOOTER_LINK}>
                       {footerName("/team", "Our Team")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/master-plan") && (
                   <li>
-                    <Link href="/master-plan" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/master-plan" className={FOOTER_LINK}>
                       {footerName("/master-plan", "Master Plan")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/love-letter") && (
                   <li>
-                    <Link href="/love-letter" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {storyName("/love-letter")}
+                    <Link href="/love-letter" className={FOOTER_LINK}>
+                      {ownWord(storyName("/love-letter"), "Sign the Love Letter", i18n)}{/* i18n-ok: key, translated at draw time by ownWord (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {networkModule && showsHref("/network") && (
                   <li>
-                    <Link href="/network" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/network" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Network</Trans>
                     </Link>
                   </li>
                 )}
                 <li hidden={!showsHref("/gratitude")}>
-                  <Link href="/gratitude" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/gratitude" className={FOOTER_LINK}>
                     {tokenName}
                   </Link>
                 </li>
@@ -778,14 +798,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {/* What people's reports changed (spec 7d): the page of every live fix, for signed-in people. */}
                 {user ? (
                   <li>
-                    <Link href="/fixes" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/fixes" className={FOOTER_LINK}>
                       <Trans context="Layout, Link: the page of every fix that went live from people's reports">What reports changed</Trans>
                     </Link>
                   </li>
                 ) : null}
                 {toolsModule && showsHref("/tools") && (
                   <li>
-                    <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/tools" className={FOOTER_LINK}>
                       <Trans context="Layout, Link">Village Tools</Trans>
                     </Link>
                   </li>
@@ -796,7 +816,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                       href={eventsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="Layout, a">Events</Trans>
                     </a>
@@ -813,30 +833,30 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
               <h2 className="font-display text-lg font-semibold mb-4"><Trans context="Layout, h2">Govern</Trans></h2>
               <ul className="space-y-0">
                 <li>
-                  <Link href="/governance/how" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/governance/how" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">How we work together</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/circles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/circles" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Circles</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/roles" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/roles" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Roles</Trans>
                   </Link>
                 </li>
                 {storyShown("/how-we-create") && (
                   <li>
-                    <Link href="/how-we-create" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/how-we-create" className={FOOTER_LINK}>
                       {footerName("/how-we-create", "How We Create")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/co-creators-guide") && (
                   <li>
-                    <Link href="/co-creators-guide" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                    <Link href="/co-creators-guide" className={FOOTER_LINK}>
                       {footerName("/co-creators-guide", "Co-Creators Guide")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
@@ -847,12 +867,12 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                     optional module, so an ungated link would be a dead end on
                     a fresh fork. /exit-policy is core and always reachable. */}
                 <li hidden={newcomer /* the rules are for members (the lead, 24 Nov 2026); the page stays reachable */}>
-                  <Link href="/governance/how#game-mechanics" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/governance/how#game-mechanics" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Game Mechanics</Trans>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/rights#leaving-well" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/rights#leaving-well" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">Leaving Well</Trans>
                   </Link>
                 </li>
@@ -870,7 +890,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                       href={siteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="Layout, a">Main Website</Trans>
                     </a>
@@ -885,7 +905,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                       href={UPSTREAM_SOURCE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       <Trans context="site footer">Village OS source</Trans>
                     </a>
@@ -897,14 +917,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                       href={villageSource}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center"
+                      className={FOOTER_LINK}
                     >
                       {villageName ? <Trans context="site footer">{villageName}'s source</Trans> : <Trans context="site footer">Our source</Trans>}
                     </a>
                   </li>
                 )}
                 <li>
-                  <Link href="/profile" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                  <Link href="/profile" className={FOOTER_LINK}>
                     <Trans context="Layout, Link">My Village Profile</Trans>
                   </Link>
                 </li>
@@ -934,12 +954,13 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
           out here a second time, one border-width short of the truth, and a
           change to the bar's height would not have reached it. It is dropped
           entirely on the routes that render no bar. */}
-      {!bare && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
+      {!bare && !atEntrance && <div aria-hidden="true" style={{ height: "var(--tabbar-h)" }} />}
 
-      <MobileTabBar inMenu={!!lit} />
+      {!atEntrance && <MobileTabBar inMenu={!!lit} />}
       {pathsOpen && <Suspense fallback={null}><PathsSheet onClose={() => setPathsOpen(false)} /></Suspense>}
       {mobileMenuOpen && <Suspense fallback={null}><MoreSheet entries={navEntries} itemsOf={groupItems} account={accountItems} onClose={() => setMobileMenuOpen(false)} villageDefault={cfg?.defaultLocale ?? null} lit={lit} /></Suspense>}
-      <Suspense fallback={null}><MobileFab /></Suspense>
+      {/* The entrance draws no corner, so at the door it is not even asked for. */}
+      {atTheDoor ? null : <Suspense fallback={null}><MobileFab /></Suspense>}
       {/* ONCE, deliberately. The bell above renders twice (desktop bar, mobile
           bar) and CSS hides one of them; React mounts both. The celebration
           surface and the page's single polite live region live here so a

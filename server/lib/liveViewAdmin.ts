@@ -41,6 +41,9 @@ export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
   "/api/me/cash-owed/export.csv": "the holder's own cash record",
   "/api/profile/export": "the holder's whole profile",
   "/api/visitor/me/export": "a visitor's own record",
+  // A camp's guests, and what they told only their hosts.
+  "/api/camp/desk": "a camp's guest list, with the notes, votes and words only its hosts read",
+  "/api/camp/me": "the camp as one of its guests or hosts reads it, private answers included",
   // Secrets and key state, masked or not.
   "/api/admin/integrations": "the village's secrets and their state",
   "/api/admin/identity/signing-key": "the village's signing key and its state",
@@ -95,6 +98,72 @@ const compiled = Object.keys(LIVE_VIEW_ADMIN_REFUSED).sort((a, b) => b.length - 
   // The listed path, or anything beneath it on a segment boundary; a :param is one segment.
   re: new RegExp(`^${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:[a-z_]+/gi, "[^/]+")}(?:/.*)?$`),
 }));
+
+/** What no live view reads, the plain one included: its holder may host a camp through their role (30 Dec 2026). */
+const REFUSED_TO_EVERY_VIEW: readonly string[] = ["/api/camp/desk", "/api/camp/me"];
+
+/** The path this request falls under that no live view reads, or null. */
+export function refusedForEveryView(path: string): string | null {
+  const hit = refusedForAdminView(path);
+  return hit && REFUSED_TO_EVERY_VIEW.includes(hit) ? hit : null;
+}
+
+/**
+ * WHAT A PERSON READS FOR THEMSELVES, of the paths above (30 Dec 2026). A named set of reads is refused to the
+ * full-access role's agent through the connector, with "Reads open" ticked and with it clear, and nothing is sent to
+ * the route (server/lib/agentMcp.ts, `admin_request`). The rows are of three kinds:
+ *
+ *   - the download of a village export a vote released, and of a hidden map export;
+ *   - the set-up pages of the mail provider, of the signing key and of Saberra, which show the state of a key;
+ *   - whole files put together on asking.
+ *
+ * The rule is its rows: it refuses what it names. It is the list above, named row by row, so the two cannot part: an
+ * entry here that is not listed above fails the test (`server/lib/agentNeverReads.test.ts`). What a person does in the
+ * app is unchanged.
+ */
+export const REFUSED_TO_AN_AGENT: readonly string[] = [
+  // The download of a village export a vote released, and of a hidden map export.
+  "/api/governance/village-export/:ballotId/download",
+  "/api/hidden-map/exports/:id/download",
+  // The set-up pages of the mail provider, of the signing key and of Saberra.
+  "/api/admin/comms/settings",
+  "/api/admin/comms/settings/domain",
+  "/api/admin/identity/signing-key",
+  "/api/saberra/status",
+  "/api/saberra/bridge",
+  // A whole file put together on asking.
+  "/api/admin/backup/uploads-archive",
+  "/api/admin/comms/people-export",
+  "/api/admin/entrance/entries.csv",
+  "/api/admin/export/database",
+  "/api/admin/member-tasks/:userId/export",
+  "/api/admin/submissions/export",
+];
+
+/** The row of the rule this request falls under, or null. */
+export function refusedForAnAgent(path: string): string | null {
+  const hit = refusedForAdminView(path);
+  return hit && REFUSED_TO_AN_AGENT.includes(hit) ? hit : null;
+}
+
+/**
+ * THE NAMED SET-UP PAGES OF A KEY, REFUSED TO EVERY AGENT through the connector, whichever role it serves and whatever
+ * a village's own list names. The rows of the rule above that show the state of a key, named again so the test holds
+ * the two lists together.
+ */
+export const SET_UP_PAGES_REFUSED_TO_EVERY_AGENT: readonly string[] = [
+  "/api/admin/comms/settings",
+  "/api/admin/comms/settings/domain",
+  "/api/admin/identity/signing-key",
+  "/api/saberra/status",
+  "/api/saberra/bridge",
+];
+
+/** The named set-up page of a key this request falls under, or null. */
+export function setUpPageForAnAgent(path: string): string | null {
+  const hit = refusedForAnAgent(path);
+  return hit && SET_UP_PAGES_REFUSED_TO_EVERY_AGENT.includes(hit) ? hit : null;
+}
 
 /** The listed path this request path falls under, or null when the admin live view may read it. */
 export function refusedForAdminView(path: string): string | null {

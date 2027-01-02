@@ -27,6 +27,7 @@ import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { emailKeyOf } from "../../shared/comms/address";
 import { post, type PostOfficeDeps } from "./comms/postOffice";
 import { emailAccent } from "./emailAccent";
+import { EMAIL_KEY_IS, twice } from "../repos/exactAddress";
 import { DAILY_EMAIL_CAP, emailShell, escapeHtml } from "./notify";
 import { numberVar } from "./variables";
 
@@ -117,8 +118,8 @@ async function underCap(deps: CrashAlertMailerDeps, address: string): Promise<bo
     const [rows] = await deps.postOffice
       .getPool()
       .query<any[]>(
-        `SELECT COUNT(*) AS n FROM comms_messages WHERE email_key = ? AND origin = ? AND status IN (${TAKEN.map(() => "?").join(",")}) AND created_at >= (NOW() - INTERVAL 1 DAY)`,
-        [emailKeyOf(address), CRASH_ALERT_EMAIL_ORIGIN, ...TAKEN],
+        `SELECT COUNT(*) AS n FROM comms_messages WHERE ${EMAIL_KEY_IS} AND origin = ? AND status IN (${TAKEN.map(() => "?").join(",")}) AND created_at >= (NOW() - INTERVAL 1 DAY)`,
+        [...twice(emailKeyOf(address)), CRASH_ALERT_EMAIL_ORIGIN, ...TAKEN],
       );
     return Number(rows?.[0]?.n ?? 0) < Math.max(1, numberVar("notify.daily_email_cap") || DAILY_EMAIL_CAP);
   } catch {

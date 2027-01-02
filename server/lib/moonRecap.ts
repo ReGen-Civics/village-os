@@ -33,7 +33,7 @@ import type { Pool } from "mysql2/promise";
 import {
   ATTESTATION_MISSING, EMPTY_SETTINGS, ITEM_TEXT_EMPTY, LIMITS, MOON_WORDS, NO_TERMS, PAYERS_DOC_KEY, EMPTY_PAYERS, PAY_ROUTES,
   RECAP_STATUS_WORDS, SERA_CLOSED_NOTE, SETTINGS_DOC_KEY, SUPPORT_LINE, attestationWords, auditTensions, billRef, billToOf,
-  carriedTooOften, coverage, daysHeldIn, moonDayInstant, deliverableLines, endOfMoonFriday, goalScore, halfwayDay, heldDuring, invoiceDueOn,
+  carriedTooOften, coverage, daysHeldIn, moonDayInstant, endOfMoonFriday, goalScore, halfwayDay, heldDuring, invoiceDueOn,
   invoiceSendRefusal, invoiceStatusLine, invoiceTotals, billedTotals, itemDedupeKey, linesFromTerms, memberView, pricedCommitments, scaleBySplit, scaleBySplitDays, moonDays, outsideRolesAudit,
   parseItemFields, parseMoonReviewSettings, parsePayRouteInput, parsePayers, parseRoleAudit, payRouteWords, payerForRoute,
   THANKS_WORDS, parseThanks, periodWords, thanksDedupeKey, readingOf, recapEditable, routeChangeClearsConfirmation, scoreContextOf, seatCoverage, seatReadingOf, sendBy,
@@ -44,6 +44,8 @@ import {
   type SendRecapResponse, type SplitPeriod, type SeraState, type TakeBackResponse, type TaskStatus, type TermsInForce, type ThanksEntry,
 } from "../../shared/moonRecap";
 import { EMPTY_RHYTHM, RHYTHM_DOC_KEY, parseRhythm, type RhythmDoc } from "../../shared/moonRhythm";
+import { dutiesFrom, dutyWords, sameWords } from "../../shared/roleDuties";
+import { inFirstDays, recapAsks } from "../../shared/yourPath";
 import type { CycleBounds, CycleClock } from "../../shared/cycleClock";
 import { civilDateKey } from "../../shared/lunar";
 import type { AccomplishmentMoon } from "../../shared/taskAccomplishments";
@@ -55,12 +57,14 @@ import * as gatherStore from "../repos/moonGather";
 import type { BoardPress, BoardTask, RoleCardWords, SeatingRow } from "../repos/moonGather";
 import { planVersions, moonLoadOf } from "../repos/seasonPlans";
 import { readApplications } from "../repos/seatApplications";
+import { crowdpoolTaggedAmong } from "../repos/crowdpoolRoles";
 import { dbDocument } from "../repos/store-db";
 import { heldTermsFor } from "./heldTerms";
 import { splitForPay, splitPeriodsForPay } from "./splitForPay";
 import { accomplishedComparison, adjustsFrom, applyAdjusts, FAR_OFF_KEY, type AccomplishedView, type AdjustProposals } from "../../shared/accomplishedReview";
 import { numberVar } from "./variables";
 import { raiseTension, type TensionDeps } from "./roleTensions";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 const newId = (prefix: string): string => `${prefix}-${crypto.randomBytes(8).toString("hex")}`;
 const dayIn = (iso: string | Date | null, tz: string): string | null => (iso ? civilDateKey(iso instanceof Date ? iso : new Date(iso), tz) : null);
@@ -151,6 +155,15 @@ export function assignmentOf(s: SeatingRow, timeZone: string): AssignmentRow {
 }
 
 /**
+ * Work as its member reads it. A tag kept from before the duties were read clean ("Goal: ...") names the same duty in
+ * its clean words, so the work stays under it. The stored item is never touched: the approvals are bound to its bytes
+ * (`approvalSubjectBytes`).
+ */
+export function taggedAsRead<T extends Pick<RecapItem, "accountabilityWords">>(items: readonly T[]): T[] {
+  return items.map((i) => (i.accountabilityWords ? { ...i, accountabilityWords: dutyWords(i.accountabilityWords) } : i));
+}
+
+/**
  * THE ROLES HELD DURING A MOON, one per role. Seatings come from
  * `org_role_assignments` alone and pass the contract's `heldDuring`; a role
  * held twice in one moon adds its days, capped at the moon's.
@@ -162,6 +175,10 @@ export function rolesHeldFrom(
   moon: Pick<MoonDays, "firstDay" | "lastDay" | "days">,
 ): RoleHeld[] {
   const byRole = new Map<string, RoleHeld>();
+  const names = cards.map((c) => c.name);
+  /** The person's own words for a role: the small print of their application left out, and nothing the role's card already says. */
+  const dutiesOf = (applicationId: string | null, looksAfter: readonly string[]): string[] =>
+    dutiesFrom(deliverablesOf(applicationId), names).filter((d) => !looksAfter.some((w) => sameWords(w, d)));
   for (const a of seatings) {
     if (!heldDuring(a, moon)) continue;
     const card = cards.find((c) => c.id === a.roleId);
@@ -172,17 +189,18 @@ export function rolesHeldFrom(
       prev.daysHeld = Math.min(moon.days, prev.daysHeld + days);
       if (a.applicationId) {
         prev.applicationId = a.applicationId;
-        prev.deliverables = deliverableLines(deliverablesOf(a.applicationId));
+        prev.deliverables = dutiesOf(a.applicationId, prev.accountabilities);
       }
       continue;
     }
+    // Accountabilities and the CCOS responsibilities. Never the time commitment.
+    const looksAfter = [...card.accountabilities, ...card.responsibilities];
     byRole.set(a.roleId, {
       roleId: a.roleId,
       name: card.name,
       circleId: card.circleId,
-      // Accountabilities and the CCOS responsibilities. Never the time commitment.
-      accountabilities: [...card.accountabilities, ...card.responsibilities],
-      deliverables: deliverableLines(deliverablesOf(a.applicationId)),
+      accountabilities: looksAfter,
+      deliverables: dutiesOf(a.applicationId, looksAfter),
       applicationId: a.applicationId,
       daysHeld: days,
     });
@@ -342,6 +360,8 @@ export interface FrameDeps {
 export interface Frame {
   roles: RoleHeld[];
   seatings: AssignmentRow[];
+  /** The day they first held any role here, in this moon or long before it. */
+  heldFrom?: string | null;
   terms: TermsInForce[];
   seasonId: string | null;
   seasonGoals: SeasonGoalRef[];
@@ -391,6 +411,9 @@ export async function loadFrame(pool: Pool, userId: string, moon: Moon, deps: Fr
   const cards = await gatherStore.roleCardsFor(pool, Array.from(new Set(held.map((a) => a.roleId))));
   const appIds = Array.from(new Set(held.map((a) => a.applicationId).filter((x): x is string => !!x)));
   const apps = await readApplications(pool, appIds);
+  // K5, one period, one posting: a crowdpool role is paid only as the co-founder's contribution, by the crowdpool's
+  // own delivery postings, so End of Moon writes its seat no pay line (server/lib/crowdpoolRoles.ts, S2).
+  const crowdpool = await crowdpoolTaggedAmong(pool, appIds);
   const roles = rolesHeldFrom(held, cards, (id) => apps.find((a) => a.id === id)?.deliverables ?? null, moon.days);
 
   // Terms IN FORCE only: an alignment in force, or an adopted application
@@ -416,7 +439,8 @@ export async function loadFrame(pool: Pool, userId: string, moon: Moon, deps: Fr
   return {
     roles,
     seatings: held,
-    terms: termsFrom(held, roles, apps, inForce, moon.days),
+    heldFrom: seatings.map((a) => a.startedOn ?? "").filter(Boolean).sort()[0] ?? null,
+    terms: termsFrom(held, roles, apps.filter((a) => !crowdpool.has(a.id)), inForce, moon.days),
     seasonId: season?.id ?? null,
     seasonGoals,
     ownGoals,
@@ -660,6 +684,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const frame = await loadFrame(pool, userId, moon, deps);
   const recap = await store.recapFor(pool, userId, moon.bounds.id);
   const items = recap ? await store.itemsOf(pool, recap.id) : [];
+  const shown = taggedAsRead(items);
   const stored = recap ? await store.invoiceForRecap(pool, recap.id) : null;
   const route = await store.payRouteOf(pool, userId);
   const payers = await payersDoc(pool);
@@ -691,6 +716,10 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const roleNames: Record<string, string> = Object.fromEntries([...frame.roles.map((r) => [r.roleId, r.name]), ...belongsCards.map((c) => [c.id, c.name])]);
   const lastGoals = await store.goalsFor(pool, userId, moon.bounds.id);
   const nextBounds = deps.clock.boundsFor(new Date(moon.bounds.endsAt.getTime() + 1000));
+  const rhythm = await rhythmDoc(pool);
+  // Somebody in their first days here is asked by the first moon whose walkthrough they hold a role before. A moon with paid
+  // days of theirs asks whatever day they came: its invoice is sent from here, and no later one counts those days.
+  const asksFirst = !inFirstDays(frame.heldFrom, today) ? null : invoiceNeeded || recapAsks(frame.heldFrom ?? null, moon.ref.endOfMoonFriday) ? moon : moonOf(nextBounds, deps.timeZone, rhythm);
   const nextGoals = await store.goalsFor(pool, userId, nextBounds.id);
   const flag = <G extends { carryCount: number }>(g: G) => ({ ...g, flagged: carriedTooOften(g) });
   // A Treasurer's proposal on a voided revision shows on the draft, so the member reads it before re-sending.
@@ -699,11 +728,12 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
 
   return {
     moon: moon.ref,
+    firstRecapOn: asksFirst?.ref.endOfMoonFriday ?? null,
     moons,
     recap: recap ? recapView(recap, !!stored, deps.timeZone) : null,
-    items,
+    items: shown,
     roles: frame.roles,
-    coverage: coverage({ roles: frame.roles, items, seasonGoals: frame.seasonGoals, ownGoals: frame.ownGoals }),
+    coverage: coverage({ roles: frame.roles, items: shown, seasonGoals: frame.seasonGoals, ownGoals: frame.ownGoals }),
     seasonGoals: frame.seasonGoals,
     ownGoals: frame.ownGoals,
     moonLoad: (await moonLoadOf(pool, userId, moon.bounds.id))?.level ?? null,
@@ -725,7 +755,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
     setupGaps: setupGaps(payers, settings),
     attestationWords: attestationWords(settings),
     cashPayHolders: await deps.cashPayHolderNames(),
-    guideUrl: (await rhythmDoc(pool)).guideUrl || null,
+    guideUrl: rhythm.guideUrl || null,
     thanks: thanksOf(recap?.thanksJson ?? null),
   };
 }
@@ -827,7 +857,7 @@ export interface SendDeps {
   tensionDeps: TensionDeps;
   recordEvent(e: { kind: string; text: string; actorUserId: string; entityType: string; entityRef: string; audience: "admin" }): Promise<void>;
   /** A7: the thanked members are told once each (`thanksDedupeKey`). */
-  notify?(n: { userId: string; type: string; title: string; link?: string | null; actorUserId?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify?(n: { userId: string; type: string; title: string; link?: string | null; actorUserId?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
   nameOf?(userId: string): Promise<string>;
 }
 
@@ -869,7 +899,7 @@ export async function sendRecap(pool: Pool, userId: string, moon: Moon, frame: F
     const name = deps.nameOf ? await deps.nameOf(userId) : "A member";
     for (const t of thanks.value) {
       if (!t.userId || t.userId === userId) continue;
-      await deps.notify({ userId: t.userId, type: "moon_review", title: THANKS_WORDS.notice(name), link: null, actorUserId: userId, dedupeKey: thanksDedupeKey(recap.id, t.userId) }).catch(() => undefined);
+      await deps.notify({ userId: t.userId, type: "moon_review", title: THANKS_WORDS.notice(name), link: null, actorUserId: userId, dedupeKey: thanksDedupeKey(recap.id, t.userId), words: { key: "moon.recapThanked", params: { name } } }).catch(() => undefined);
     }
   }
 

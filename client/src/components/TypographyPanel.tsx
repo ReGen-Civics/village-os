@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { announceThemeChange } from "@/lib/liveTheme";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { FONT_CATALOG, offeringsFor, type FontRole } from "@shared/fontCatalog";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -115,7 +116,7 @@ export default function TypographyPanel({ password }: { password: string }) {
       });
       if (!res.ok) return { ok: false, reason: t({ message: "The server did not accept the typography.", context: "admin typography, a save the server refused" }) };
       const data = await res.json();
-      setTheme(data.brand?.theme ?? next);
+      setTheme(keepTyped<ThemeFields | null>(next, data.brand?.theme ?? next));
       setSaved(data.brand?.theme ?? next);
       announceThemeChange();
       return { ok: true };
@@ -159,7 +160,7 @@ export default function TypographyPanel({ password }: { password: string }) {
 
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-6 mt-6">
-      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="TypographyPanel, h3">Typography</Trans></h3>
+      <h3 className="font-semibold text-gray-900 mb-1"><Trans context="library, look and names: a part">Fonts</Trans></h3>
       <p className="text-xs text-muted-foreground mb-4">
         <Trans context="TypographyPanel, p">Every catalogue font is self-hosted and licensed for the web (SIL Open Font License), so
         choosing one is always safe. Changes apply live, no deploy.

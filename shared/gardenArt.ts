@@ -83,17 +83,17 @@ export function readGardenGround(v: unknown): GardenGroundKey {
   return isGardenGround(v) ? v : DEFAULT_GARDEN_GROUND;
 }
 
-/** A ground's file name: `ground-<key>.webp`. */
-export function gardenGroundFile(ground: GardenGroundKey): string {
-  return `ground-${ground}.webp`;
+/** A ground's file name: `ground-<key>.webp`, and `ground-<key>-day.webp` for the same land in daylight. */
+export function gardenGroundFile(ground: GardenGroundKey, day = false): string {
+  return `ground-${ground}${day ? "-day" : ""}.webp`;
 }
 
 /** A painted ground, for the land behind the places. */
-export function gardenGroundUrl(ground: GardenGroundKey): string {
-  return `${GARDEN_ART_URL}/${gardenGroundFile(ground)}`;
+export function gardenGroundUrl(ground: GardenGroundKey, day = false): string {
+  return `${GARDEN_ART_URL}/${gardenGroundFile(ground, day)}`;
 }
 
-/** Every file the folder must hold: two sprites a place, the guide's portrait and the four grounds. */
+/** Every file the folder must hold: two sprites a place, the guide's portrait and the four grounds, each by night and by day. */
 export function gardenArtFiles(): string[] {
-  return [...GARDEN_PLACE_KEYS.flatMap((k) => [gardenSpriteFile(k), gardenSpriteFile(k, true)]), GARDEN_GUIDE_FILE, ...GARDEN_GROUND_KEYS.map(gardenGroundFile)];
+  return [...GARDEN_PLACE_KEYS.flatMap((k) => [gardenSpriteFile(k), gardenSpriteFile(k, true)]), GARDEN_GUIDE_FILE, ...GARDEN_GROUND_KEYS.flatMap((k) => [gardenGroundFile(k), gardenGroundFile(k, true)])];
 }

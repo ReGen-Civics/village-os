@@ -24,7 +24,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhen, gatheringWhenBoth, type MergeValues } from "../../../shared/comms/mergeFields";
 import { contactById } from "../../repos/commsContacts";
 import { expandOccurrences, getCalendarRow, type CalendarRow } from "../calendar";
 import { ensureContact } from "./contacts";
@@ -75,6 +75,12 @@ export function eveningValues(e: Evening, zones: { village: string; reader: stri
     "gathering.where": e.row.attendanceMode === "online" ? "" : String(e.row.locationText ?? ""),
     "gathering.description": description ? { markdown: description } : null,
   };
+}
+
+/** The same facts for an EMAIL: the time in both languages, for the render to resolve to the one language it decides. */
+export function eveningEmailValues(e: Evening, zones: { village: string; reader: string | null }): MergeValues {
+  const { when, whenLocal } = gatheringWhenBoth(e.startsAt, zones.village, zones.reader);
+  return { ...eveningValues(e, zones), "gathering.when": when, "gathering.whenLocal": whenLocal };
 }
 
 /** The merge values that greet one person. */

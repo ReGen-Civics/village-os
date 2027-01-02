@@ -124,7 +124,7 @@ export function adminAct(id: string): AdminAct | undefined {
 }
 
 /** The address an act lands on: the same one admin search makes, so an old link and a new one agree. */
-export function actHref(a: Pick<AdminAct, "id" | "kind" | "tab" | "path">): string {
+export function actHref(a: Pick<AdminAct, "id" | "kind" | "tab" | "path" | "setting">): string {
   return adminSearchHref(a);
 }
 
@@ -328,6 +328,7 @@ export function actSearchEntry(a: AdminAct): AdminSearchEntry {
     synonyms: a.synonyms,
     ...(a.tab ? { tab: a.tab } : {}),
     ...(a.path ? { path: a.path } : {}),
+    ...(a.setting ? { setting: a.setting } : {}),
     ...(isCapability(a.power) ? { capability: a.power } : {}),
     ...(module ? { module } : {}),
     ...(modulesAny ? { modulesAny } : {}),

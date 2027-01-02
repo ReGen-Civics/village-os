@@ -24,6 +24,7 @@ vi.mock("wouter", async (orig) => ({
 
 let served: Record<string, unknown> = {};
 vi.mock("@/lib/gameApi", () => ({
+  authToken: () => null,
   gameFetch: async () => new Response(JSON.stringify({ status: served }), { status: 200, headers: { "content-type": "application/json" } }),
 }));
 
@@ -111,5 +112,26 @@ describe("a founding application's status page (D-07)", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(document.querySelector("[data-founding-wait]")).toBeNull();
     expect(document.querySelector("[data-while-you-wait]")).not.toBeNull();
+  });
+});
+
+describe("one door to change it (the lead, 9 Dec 2026, Q78)", () => {
+  const KEYS = ["received", "review", "references", "final_interview", "agreement", "start"] as const;
+  const six = (open: boolean) => ({
+    stages: KEYS.map((key, i) => ({ key, state: i < 1 ? "done" : i === 1 ? "now" : "later" })),
+    now: "review",
+    refine: { open, frozen: !open, why: "Because.", aim: "Books.", versions: 0 },
+  });
+
+  it("while it may change: the step's button opens the change form, it shows once, and the in-page form and its \"Refine\" are gone", async () => {
+    served = { ...WAITING, sixStages: six(true) };
+    render(<ApplicationStatus />);
+    await screen.findByRole("heading", { level: 1 });
+    const doors = await screen.findAllByRole("link", { name: "Change your application" });
+    expect(doors).toHaveLength(1);
+    expect(doors[0].getAttribute("href")).toBe("/propose-a-role?edit=op_status_1");
+    expect(document.querySelector("[data-refine-folded]")).toBeNull();
+    expect(document.querySelector("[data-refine]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Refine/);
   });
 });

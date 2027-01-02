@@ -8,7 +8,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u-more", name: "Wren Ash" } }) }));
+const who = vi.hoisted(() => ({ user: { id: "u-more", name: "Wren Ash" } as { id: string; name: string } | null }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => who }));
 vi.mock("@/modules/ModuleProvider", () => ({ useModules: () => ({ modules: [], loaded: true, failed: false }), moduleIsOn: () => false }));
 vi.mock("@/lib/gameApi", () => ({
   useGameConfig: () => null,
@@ -34,5 +35,16 @@ describe("More's name", () => {
       await new Promise((done) => setTimeout(done, 20));
     });
     expect(await screen.findByRole("button", { name: "More, 2 waiting on you" })).toBeTruthy();
+  });
+});
+
+describe("the bar at a camp's door (30 Dec 2026)", () => {
+  const at = (path: string) => { cleanup(); render(<Router hook={memoryLocation({ path, static: true }).hook}><MobileTabBar inMenu={false} /></Router>); return screen.queryByRole("navigation"); };
+
+  it("is not drawn for an invited guest with no account, and is for a member and on every other page", () => {
+    expect(at("/camp")).toBeTruthy();
+    who.user = null;
+    for (const path of ["/camp", "/camp/", "/camp?x=1"]) expect(at(path), path).toBeNull();
+    for (const path of ["/", "/camp/admin", "/campaigns"]) expect(at(path), path).toBeTruthy();
   });
 });

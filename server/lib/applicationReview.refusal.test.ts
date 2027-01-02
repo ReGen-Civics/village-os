@@ -21,7 +21,7 @@ import { runSeraTool, SERA_TOOLS, type SeraActor } from "./seraAgent";
 const ROOT = path.resolve(__dirname, "..", "..");
 
 /** What a model-facing source must never name. */
-const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles"];
+const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles", "application_reads", "applicationReads", "proposalEdits", "proposalEditsOf", "changedSinceRead", "ownAnswersOf", "applicantOfferTrail", "offerTrailOf"];
 
 export function namesForbidden(source: string): string[] {
   return FORBIDDEN.filter((f) => source.includes(f));
@@ -36,6 +36,8 @@ const MODEL_FACING = [
   "server/lib/saberraGuide.ts",
   "server/lib/seraAgent.ts",
   "server/lib/agentMcp.ts",
+  "server/lib/agentMcpMoveOn.ts",
+  "server/lib/agentMcpLetters.ts",
   "server/lib/agentInbox.ts",
   "server/lib/agentProfile.ts",
   "shared/companionItems.ts",
@@ -61,15 +63,23 @@ describe("the scan sees what it is told to look for", () => {
     expect(namesForbidden('import { NOTES_WORDS } from "../../shared/conversationNotes"')).toContain("conversationNotes");
     expect(namesForbidden('import * as n from "../repos/applicationConversationNotes"')).toContain("applicationConversationNotes");
     expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/file")).toContain("conversation-notes");
+    expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/text")).toContain("conversation-notes");
+    // The applicant's edits and the team's reads of them (0469, the lead, 8 Dec 2026): the table, its repo, the rules.
+    expect(namesForbidden("SELECT read_at FROM application_reads")).toContain("application_reads");
+    expect(namesForbidden('import { lastReadOf } from "../repos/applicationReads"')).toContain("applicationReads");
+    expect(namesForbidden('import { readEdits } from "../../shared/proposalEdits"')).toContain("proposalEdits");
   });
 });
+
+/** What a model-facing file may name: only the opening's two tool files, and only the applications door's path. */
+const MAY_NAME: Record<string, string[]> = { "server/lib/agentMcpMoveOn.ts": ["/applications/"], "server/lib/agentMcpLetters.ts": ["/applications/"] };
 
 describe("no model-facing source names the review", () => {
   for (const file of MODEL_FACING) {
     it(`${file}`, () => {
       const full = path.join(ROOT, file);
       expect(fs.existsSync(full), `${file} should exist; update this list if it moved`).toBe(true);
-      expect(namesForbidden(fs.readFileSync(full, "utf8"))).toEqual([]);
+      expect(namesForbidden(fs.readFileSync(full, "utf8")).filter((f) => !(MAY_NAME[file] ?? []).includes(f))).toEqual([]);
     });
   }
 });
@@ -88,6 +98,9 @@ describe("the review's own files call no model", () => {
     // The conversation guide's notes (0417): written and read by people, never by a model.
     "server/repos/applicationGuide.ts",
     "shared/conversationGuide.ts",
+    // The applicant's edits and the team's reads of them (0469): kept and read by people, never by a model.
+    "shared/proposalEdits.ts",
+    "server/repos/applicationReads.ts",
   ];
   const MODEL_IMPORT = /anthropic|openai|saberra|seraAgent|companions|roleGuide|llm|generateText|messages\.create/i;
   for (const file of OWN) {
@@ -104,11 +117,45 @@ describe("the review's own files call no model", () => {
   });
 });
 
+/**
+ * THE ONE OPENING (the lead, 15 Dec 2026: "I want you to be able to move it. Can we update the connector for you to be
+ * able to assist in this?", and 116: "me telling you here is my permission, so if you get a confirmation from me here,
+ * you copy that over and use it to do it directly - no need for a second confirmation"; approved in the lane's own chat
+ * on 16 Dec 2026: "YEs to them all you have permission to make a connector for these three"). server/lib/agentMcpMoveOn.ts.
+ * Each door here is named by exactly the tools listed for it: the conversations read by the tool that lists them and
+ * the tool that checks one before writing its notes. The reads are a first name, roles, steps, acts and the
+ * conversations' roles, states and dates, never answers, notes' words or scores; the two writes pass the door guard only
+ * with the person's quoted approval (server/lib/applicantDoorGuard.ts).
+ */
+const OPENING: Record<string, readonly string[]> = {
+  "GET /api/governance/applications/next-steps": ["my_next_steps"],
+  "GET /api/governance/applications/:ref/move-on": ["move_applications_on"],
+  "POST /api/governance/applications/:ref/move-on": ["move_applications_on"],
+  "GET /api/governance/applications/:ref/conversations": ["add_conversation_notes", "list_application_conversations"],
+  "POST /api/governance/applications/:ref/interviews/:id/notes": ["add_conversation_notes"],
+  // The person's own letters (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account
+  // when I give you explicit permissions to do so!"). The read is a first name and what stands in the way, never an address.
+  "GET /api/governance/applications/:ref/agent-letter": ["send_applicant_letters"],
+  "POST /api/governance/applications/:ref/agent-letter": ["send_applicant_letters"],
+};
+const opens = (r: string, tool: string): boolean => (OPENING[r] ?? []).includes(tool);
+const REVIEW_DOORS = /applications\/|open-proposals|application-status|scorecards|recuse|walkthrough|references|shortlist|final-conversation|guide-notes/;
+
 describe("the agent tool tables are refused the reads", () => {
-  it("no MCP tool reaches an application, a score or an interview", () => {
-    const routes = MCP_TOOLS.flatMap((t) => t.routes);
+  it("no MCP tool reaches an application, a score or an interview, beyond the one opening's named doors", () => {
+    const routes = MCP_TOOLS.flatMap((t) => t.routes.map((r) => ({ tool: t.name, r })));
     expect(routes.length).toBeGreaterThan(5);
-    expect(routes.filter((r) => /applications\/|open-proposals|application-status|scorecards|recuse|walkthrough|references|shortlist|final-conversation|guide-notes/.test(r))).toEqual([]);
+    expect(routes.filter(({ tool, r }) => REVIEW_DOORS.test(r) && !opens(r, tool)).map(({ tool, r }) => `${tool}: ${r}`)).toEqual([]);
+    // Each door of the opening is named by its own tools alone.
+    for (const [r, tools] of Object.entries(OPENING)) expect(routes.filter((x) => x.r === r).map((x) => x.tool).sort(), r).toEqual([...tools].sort());
+  });
+  it("CONTROL: the opening opens nothing else: its door under another tool, or another door under its tool, is still found", () => {
+    const planted = [
+      { tool: "admin_request", r: "GET /api/governance/applications/next-steps" },
+      { tool: "move_applications_on", r: "POST /api/governance/applications/:ref/shortlist" },
+      { tool: "add_conversation_notes", r: "GET /api/governance/applications/:ref/walkthrough" },
+    ];
+    expect(planted.filter(({ tool, r }) => REVIEW_DOORS.test(r) && !opens(r, tool))).toHaveLength(3);
   });
   it("CONTROL: the same filter does match a route that would read them", () => {
     expect(["GET /api/governance/applications/:ref/scorecards"].filter((r) => /applications\/|scorecards/.test(r))).toHaveLength(1);
@@ -126,6 +173,15 @@ describe("the agent tool tables are refused the reads", () => {
       "/api/governance/applications/op-0123456789abcdef0123/shortlist",
       "/api/governance/applications/op-0123456789abcdef0123/references/1/notes",
       "/api/application-status/op-0123456789abcdef0123/references",
+      // The applicant's own edit, and the member's door for it (the lead, 8 Dec 2026).
+      "/api/application-status/op-0123456789abcdef0123/edit",
+      "/api/governance/applications/op-0123456789abcdef0123/edit",
+      // Their own answers read back to change them (C2).
+      "/api/application-status/op-0123456789abcdef0123/answers",
+      "/api/governance/applications/op-0123456789abcdef0123/answers",
+      // Their own offers and counter-offers, with their own amounts (59a).
+      "/api/application-status/op-0123456789abcdef0123/offers",
+      "/api/governance/applications/op-0123456789abcdef0123/offers",
       // A member's own application for a first long-term role (the lead, 19 Nov 2026): its walkthrough, the member's
       // count of their references and the door they give them through.
       "/api/governance/applications/sa-0123456789abcdef/walkthrough",
@@ -134,6 +190,9 @@ describe("the agent tool tables are refused the reads", () => {
       "/api/governance/applications/sa-0123456789abcdef/references/1/notes",
       // The conversation guide's notes (0417): the reviewers' words against the role's criteria.
       "/api/governance/applications/op-0123456789abcdef0123/guide-notes",
+      // Every word of one long note, and of one long comment on a card (23 Dec 2026): a whole call may be in either.
+      "/api/governance/applications/op-0123456789abcdef0123/conversation-notes/1/text",
+      "/api/admin/gate-cards/op-0123456789abcdef0123/comments/1",
     ]) {
       expect(adminRequestDecision("GET", p, doc, "u1").ok, p).toBe(false);
     }

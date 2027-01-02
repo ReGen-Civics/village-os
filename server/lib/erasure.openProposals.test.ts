@@ -94,7 +94,7 @@ describe.skipIf(!configured)("an erased member's public applications", () => {
   });
 
   it("withdraws and anonymises every application from their address or through their invitation, and removes its folder now; a living person's keeps everything", async () => {
-    await usersRepo(pool).add({ id: "op-er-leaver", name: "Wren Halloway", email: "Wren.Halloway@example.test", passwordHash: "x", paths: [] });
+    await usersRepo(pool).add({ id: "op-er-leaver", name: "Wren Halloway", email: "Wren.Halloway@example.test", emailVerifiedAt: "2026-01-01T00:00:00.000Z", passwordHash: "x", paths: [] });
     const leaver = (await usersRepo(pool).byId("op-er-leaver"))!;
     // Waiting on the village, from their address (typed in another case).
     await application("op-ee000000000000000001", "wren.halloway@example.test", "confirmed");

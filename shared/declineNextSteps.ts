@@ -66,3 +66,16 @@ export function declineNextStepsLines(get: (key: Key) => string, o: { site: stri
     `- ${seederTitle}. ${seederLine} ${abs(seederHref)}`,
   ];
 }
+
+/**
+ * THE THREE LINES WIN (the lead, 11 Dec 2026: "Let the three lines win", over the 20 Nov ruling, idea 20, that let this
+ * block replace the decline letter's ways in). The declined letter now always says the not-invited letter's three
+ * ways to stay connected (come and meet us, keep an eye on new roles, explore our ventures). This block adds only what
+ * those three do not name, as more lines of the same list: the quests and the Founding Seeder path. Its waitlist line
+ * (/roles) and its intro would repeat the roles line, so they are left out. None when the village turned it off.
+ */
+export function declineExtraLines(get: (key: Key) => string, o: { site: string; on: boolean; lang?: ApplicantLanguage | null }): string[] {
+  const all = declineNextStepsLines(get, o);
+  // [intro, "", waitlist, quests, seeder]: the last two are the doors the three lines do not name.
+  return all.length ? all.slice(3) : [];
+}

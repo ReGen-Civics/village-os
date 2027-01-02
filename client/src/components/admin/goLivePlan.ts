@@ -399,7 +399,7 @@ export const GO_LIVE_STEPS: readonly GoLiveStep[] = [
     why:
       msg({ message: "Your village's name, tagline, colours, pictures and page copy live in the database, and this wizard is the only place any of it gets set. Nothing in the repository and nothing you typed into Railway carries them.", context: "go live plan, step 9 (brand), why the step exists" }),
     points: [
-      msg({ message: "Admin, Make This Yours. Steps 1 through 5 of this same wizard.", context: "go live plan, step 9 (brand), point 1" }),
+      msg({ message: "Admin, the road to launch. The stone Name it holds the name, the place and the pictures.", context: "go live plan, step 9 (brand), point 1" }),
       msg({ message: "Every field left blank inherits the platform's own default, so a half-finished village shows something sensible and never something wrong.", context: "go live plan, step 9 (brand), point 2" }),
       msg({ message: "The logo, footer mark and browser tab icon apply live, with no deploy.", context: "go live plan, step 9 (brand), point 3" }),
       msg({ message: "Then open the Launch Plan at /journey-to-launch. It lists what is still missing, including your currency and your timezone, which both ship blank.", context: "go live plan, step 9 (brand), point 4" }),
@@ -440,8 +440,8 @@ export const GO_LIVE_STEPS: readonly GoLiveStep[] = [
       msg({ message: "The old version of this step told founders to edit client/index.html. That file is neutral by construction: it ships byte for byte to every deployment of this platform, so nothing in it may name a village or claim a canonical URL.", context: "go live plan, step 12 (metadata), why the step exists" }),
     points: [
       msg({ message: "Your browser tab icon is set in step 2 of this wizard, under Pictures. The page repaints it from your brand record as it loads.", context: "go live plan, step 12 (metadata), point 1" }),
-      msg({ message: "client/index.html carries no og:image and no twitter:image tag today, so there is nothing there to point at your picture.", context: "go live plan, step 12 (metadata), point 2" }),
-      msg({ message: "A village that wants crawler-visible metadata adds it in its own fork of that file, where the values are actually true for one deployment.", context: "go live plan, step 12 (metadata), point 3" }),
+      msg({ message: "What a shared link shows, its sentence and picture, is set in Make it yours, Pages, Whole site.", context: "go live plan, step 12 (metadata), point 2" }),
+      msg({ message: "The server writes them into the pages it sends, with each page's own address, so search engines and chat apps read them with no deploy. Quest pages and a role's page carry their own.", context: "go live plan, step 12 (metadata), point 3" }),
     ],
   },
 ];

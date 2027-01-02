@@ -3,8 +3,8 @@
  * platform's own mail in the reader's language; shared/mailLanguage.ts says which).
  *
  * One builder for every letter that carries a set-password link (`passwordLetter` in server/routes/authRecovery.ts):
- * the member's own reset, a first password, the founder's claim at bootstrap, a founder account just made, and the
- * link an administrator sends. And the code that adds a second address (server/lib/memberEmails.ts).
+ * the member's own reset, a first password, the founder's claim at bootstrap, a founder account just made, a claim
+ * made with the server's emergency password, and the link an administrator sends. And the code that adds a second address (server/lib/memberEmails.ts).
  *
  * English is the source and is exactly what these letters said before. A language is one entry typed as
  * `PasswordMailWords`, so a line left out fails the typecheck. Values reaching HTML arrive escaped: the village's
@@ -27,6 +27,8 @@ export interface PasswordMailWords {
   first: { subject: string; none(village: string): string };
   founderClaim: { subject: string };
   founderMade: { subject: string; made(village: string): string };
+  /** When the server's emergency password (ADMIN_PASSWORD) made a link for a founder: what became of the old password, and what ends the link. */
+  founderWayBack: { subject: string; made(village: string): string; works: string; ended: string; newAccount: string; notYou: string };
   adminLink: { subject: string; sent(village: string): string };
   addressCode: {
     subject(code: string): string;
@@ -53,6 +55,14 @@ const en: PasswordMailWords = {
   },
   founderClaim: { subject: "Set your password" },
   founderMade: { subject: "You are the founder admin. Set your password", made: (village) => `Your founder admin account was just created on ${village}.` },
+  founderWayBack: {
+    subject: "A link to set the password of your founder account",
+    made: (village) => `Somebody used the emergency password of ${village}'s server to make a link that sets the password of your founder account.`,
+    works: "Your old password works until a new one is set.",
+    ended: "Your old password has stopped working and every device is signed out, because that password was never confirmed from this address.",
+    newAccount: "This address had no account here, so a founder account was made for it.",
+    notYou: "If you did not ask for this, somebody who knows the server's emergency password did. Stop them now: set a new password with the link above, which ends every other link. If the link no longer works, use “Forgot your password?” on the sign-in page. Then have the emergency password changed (ADMIN_PASSWORD, where the village is hosted), or they can do it again.",
+  },
   adminLink: { subject: "Set a new password", sent: (village) => `An administrator of ${village} sent you a link to set a new password.` },
   addressCode: {
     subject: (code) => `Your code to add this address: ${code}`,
@@ -79,6 +89,14 @@ const es: PasswordMailWords = {
   },
   founderClaim: { subject: "Defina su contraseña" },
   founderMade: { subject: "Usted es la persona administradora fundadora. Defina su contraseña", made: (village) => `Se acaba de crear su cuenta de administración fundadora en ${village}.` },
+  founderWayBack: {
+    subject: "Un enlace para definir la contraseña de su cuenta fundadora",
+    made: (village) => `Alguien usó la contraseña de emergencia del servidor de ${village} para crear un enlace que define la contraseña de su cuenta fundadora.`,
+    works: "Su contraseña anterior funciona hasta que se defina una nueva.",
+    ended: "Su contraseña anterior dejó de funcionar y se cerró la sesión en todos los dispositivos, porque esa contraseña nunca se confirmó desde esta dirección de correo.",
+    newAccount: "Esta dirección no tenía cuenta aquí, así que se creó una cuenta fundadora para ella.",
+    notYou: "Si usted no lo pidió, lo hizo alguien que conoce la contraseña de emergencia del servidor. Deténgalo ahora: defina una contraseña nueva con el enlace de arriba, lo que anula cualquier otro enlace. Si el enlace ya no funciona, use «¿Olvidó su contraseña?» en la página de inicio de sesión. Después, haga que cambien la contraseña de emergencia (ADMIN_PASSWORD, donde está alojada la aldea); si no, podrán hacerlo otra vez.",
+  },
   adminLink: { subject: "Defina una contraseña nueva", sent: (village) => `Una persona administradora de ${village} le envió un enlace para definir una contraseña nueva.` },
   addressCode: {
     subject: (code) => `Su código para agregar esta dirección: ${code}`,

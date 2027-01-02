@@ -80,7 +80,6 @@ copy in `shared/modules.ts` (name, description, dependencies, capabilities,
 variables) and nothing deeper, and she must say so rather than reason from the
 modules that do have one. The catalog is always available for every module;
 the contract is the deep layer for those that have one.
-`crowdpool-dashboard.md` describes no shipped module and is excluded entirely.
 
 **Patterns** are distilled operational counsel written by ReGen: "a village
 under fifteen people that opens the exchange usually closes it within two

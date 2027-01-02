@@ -4,6 +4,7 @@
  * "Plays as The Catalyst: <the village's own blurb>", on the chip's word. A chip whose archetype has no blurb gets no
  * tip, and then "Plays as" is printed before the chips, so no chip is left unexplained.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { PlayerRoleCardView } from "./PlayerRoleCard";
@@ -55,5 +56,29 @@ describe("the class chips on a role", () => {
     await screen.findByRole("button", { name: "The Catalyst" });
     expect(screen.queryByRole("button", { name: "The Builder" })).toBeNull();
     await waitFor(() => expect(document.querySelector('[data-role-chip="plays-label"]')?.textContent).toBe("Plays as"));
+  });
+
+  it("makes the whole chip the trigger, in a 44px box (the word alone was a 15px target on a phone)", async () => {
+    blurbs = { catalyzing: CATALYST };
+    render(<PlayerRoleCardView data={card()} />);
+    const chip = await screen.findByRole("button", { name: "The Catalyst" });
+    expect(chip.querySelector(".pc-chip")?.textContent).toBe("The Catalyst");
+    expect(chip.className.split(" ")).toEqual(expect.arrayContaining(["inline-flex", "min-h-11"]));
+  });
+});
+
+/**
+ * A proposal's status sits under its words in the history columns. Beside them, on one line that could not break,
+ * "Waiting on the role's holder" was wider than a phone's panel: it covered the dates and pushed the row out of its
+ * panel (the rehearsal's member at 390, 22 Dec 2026). jsdom lays nothing out, so this reads the stylesheet's own rules.
+ */
+describe("a proposal's row in the card's history", () => {
+  const css = readFileSync("client/src/components/playerCard/playerCard.css", "utf8");
+  const rule = (selector: string) => css.split(/}\s*/).find((r) => r.replace(/\/\*[\s\S]*?\*\//g, "").trim().startsWith(`${selector} {`)) ?? "";
+  it("stacks the status under the words and lets it break", () => {
+    expect(rule(".pc-histcol .pc-app")).toMatch(/grid-template-columns: minmax\(0, 1fr\);/);
+    expect(rule(".pc-histcol .pc-state")).toMatch(/white-space: normal;/);
+    // Control: the reader finds a rule by its selector.
+    expect(rule(".pc-app")).toMatch(/grid-template-columns: minmax\(0, 1fr\) auto;/);
   });
 });

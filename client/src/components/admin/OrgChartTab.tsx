@@ -30,6 +30,7 @@ import { msg, plural } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import CircleName from "@/components/circles/CircleName";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { dropSent } from "@/lib/keepTyped";
 import { circleStanding, withAnchor, type CircleStanding } from "@shared/circlePicker";
 import { NO_CIRCLE, orgPathSearch, useOrgPath, type OrgPath } from "./orgChartPath";
 import { CIRCLE_STATUSES } from "@shared/draftKinds";
@@ -244,9 +245,9 @@ export function OrgChartTab({ password }: { password: string }) {
         };
       }),
     ]);
-    // What landed lets go of its draft; what was turned down keeps it.
-    setCircleDraft((p) => Object.fromEntries(Object.entries(p).filter(([id, v]) => v && failedKeys.has(`c:${id}`))));
-    setDraft((p) => Object.fromEntries(Object.entries(p).filter(([id, v]) => v && failedKeys.has(`r:${id}`))));
+    // What landed lets go of its draft; what was turned down, or written on since, keeps it.
+    setCircleDraft(dropSent(circleDraft, (id) => failedKeys.has(`c:${id}`)));
+    setDraft(dropSent(draft, (id) => failedKeys.has(`r:${id}`)));
     await load();
     return result;
   };

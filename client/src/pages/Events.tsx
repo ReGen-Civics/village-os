@@ -198,18 +198,17 @@ export default function Events() {
       const res = await fetch(`/api/events/${item.id}/rsvp`, {
         method: "POST",
         headers: { ...headers(), "Content-Type": "application/json" },
-        body: JSON.stringify({ status, occurrenceKey: item.occurrenceKey || undefined }),
+        body: JSON.stringify({ status, occurrenceKey: item.occurrenceKey || undefined, seatPrice: item.seatPrice, seatToken: item.seatToken }),
       });
       const body = await res.json().catch(() => ({}));
       // The server owns capacity, so its refusal is the truth. Showing the
       // reason beats a button that silently does nothing.
       if (!res.ok) setProblem(body?.error ?? t({ message: "That didn't go through. Try again.", context: "calendar page, a reply to a gathering was refused with no sentence" }));
-      else {
-        // 0092: say what moved. A seat fee taken with no word about it is the
-        // one thing a member would find out later, in their ledger.
-        if (body?.charged > 0) setNotice(t({ message: `${body.charged} ${body.tokenName} held for your place.`, context: "calendar page, what a fee for a place held" }));
-        reload();
-      }
+      // 0092: say what moved. A seat fee taken with no word about it is the
+      // one thing a member would find out later, in their ledger.
+      else if (body?.charged > 0) setNotice(t({ message: `${body.charged} ${body.tokenName} held for your place.`, context: "calendar page, what a fee for a place held" }));
+      // After a refusal too: the gathering may be full or cost something else now, and the next press is for what the page shows.
+      reload();
     } catch { setProblem(t({ message: "That didn't go through. Try again.", context: "calendar page, a reply to a gathering did not arrive" })); }
     setBusy(null);
   };

@@ -13,7 +13,10 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "apply.closed": msg({ message: "This page isn't taking proposals right now.", context: "server message: proposal form" }),
+  "apply.confirmCleared": msg({ message: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.", context: "server message: proposal, the link in the confirmation email" }),
   "apply.confirmGone": msg({ message: "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours.", context: "server message: proposal, the link in the confirmation email" }),
+  "apply.confirmLate": msg({ message: "That link has run out, and your proposal is with us all the same. There is nothing to send again: we write to you by email.", context: "server message: proposal, the link in the confirmation email" }),
+  "apply.confirmWithdrawn": msg({ message: "This proposal was withdrawn. You're welcome to make a proposal again any time.", context: "server message: proposal, the link in the confirmation email" }),
   "apply.decisionNothingStop": msg({ message: "A {replace} decision has nothing to stop.", context: "server message: apply due" }),
   "apply.longerThanRecordHoldsCharacters": msg({ message: "That is longer than the record holds. 4000 characters maximum.", context: "server message: apply due" }),
   "apply.noCurrentSeason": msg({ message: "The village has no season running right now, so there's nothing to propose for this moon. Check back soon.", context: "server message: proposal form" }),

@@ -11,6 +11,7 @@
  */
 import { useState } from "react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { capabilityLabel } from "@shared/capabilities";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -51,7 +52,7 @@ export default function RolePowerGroupsEditor({
     const d = await call(`/admin/org-roles/${role.id}/power-groups`, { roleIds: picked }, "PUT");
     if (!d) return { ok: false, reason: t({ message: "That did not save. The reason is in the note above.", context: "role power groups, refusal when the save did not go through" }) };
     setSaved(d.roleIds ?? picked);
-    setPicked(d.roleIds ?? picked);
+    setPicked(keepTyped(picked, d.roleIds ?? picked));
     return { ok: true };
   };
 

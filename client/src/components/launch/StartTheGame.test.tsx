@@ -23,6 +23,8 @@ import type { ReactElement } from "react";
 vi.mock("@/hooks/useAppWords", () => ({ useAppWords: () => () => null }));
 vi.mock("@/hooks/useTokenNames", () => ({ useTokensWord: () => "Village Tokens" }));
 
+import { launchRuleSentence } from "@shared/ballotSubjects";
+import { FOUNDERS_COUNT_ONCE } from "../../../../server/lib/launchRoll";
 import StartTheGame, { type LaunchVote } from "./StartTheGame";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -78,7 +80,7 @@ describe("a village with no founder left", () => {
     expect(screen.getByTestId("start-already-issuing").textContent).toContain("does not restart");
     expect(document.body.textContent).not.toContain("Game's birthday");
     // And the card does not take the ready tint.
-    expect(document.querySelector("section")?.className).not.toContain("bg-teal-deep/5");
+    expect(document.querySelector("section")?.className).not.toContain("border-notice");
   });
 
   it("AFTER THE ROLL WAS CHANGED TO EVERY MEMBER: no roll count beside a button nobody can press, because there is no button", () => {
@@ -119,5 +121,25 @@ describe("THE CONTROL: a village whose founders can open the vote reads as it di
     card(vote({ onTheRoll: 4 }), true);
     expect(screen.queryByTestId("start-nobody-can-open")).toBeNull();
     expect(screen.getByRole("button", { name: /Ask the village/ })).toBeTruthy();
+  });
+});
+
+describe("the launch's rule on the card, in the reader's language", () => {
+  const ready = (over: Partial<LaunchVote>) => vote({ ratifying: false, issuingSince: null, onTheRoll: 4, nobodyCanOpen: null, why: "What the server wrote.", ...over });
+
+  it("says in English, word for word, what the server's own sentence says", () => {
+    for (const roll of ["founders", "members"] as const) {
+      card(ready({ roll }), true);
+      expect(document.body.textContent).toContain(`${launchRuleSentence({ yesNeeded: 3, roll })} ${FOUNDERS_COUNT_ONCE}`);
+      expect(document.body.textContent).not.toContain("What the server wrote.");
+      cleanup();
+    }
+    card(ready({ roll: "founders", yesNeeded: 5 }), true);
+    expect(document.body.textContent).toContain("It carries the moment 5 of them have said yes");
+  });
+
+  it("keeps the server's sentence when an older server sends no roll", () => {
+    card(ready({}), true);
+    expect(document.body.textContent).toContain("What the server wrote.");
   });
 });

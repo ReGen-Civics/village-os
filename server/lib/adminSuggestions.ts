@@ -29,6 +29,7 @@ import type { CloseRouting, SubjectCloser } from "./applyDue";
 import { decisionLink } from "./ballotNotices";
 import { openBallot, type BallotRow } from "./ballots";
 import type { BallotSetup } from "./ballotSetup";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { numberVar, stringVar } from "./variables";
 import type { SuggestionRow, SuggestionStore } from "../repos/adminSuggestions";
 
@@ -161,7 +162,7 @@ export interface SuggestionBallotDeps {
   store: SuggestionStore;
   /** "Maya", or "a member". */
   nameOf(userId: string): Promise<string>;
-  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
 }
 
 /** Who a vote decided by, in the 64 characters `decided_by` holds. */
@@ -273,9 +274,9 @@ export async function putSuggestionToVillage(
  * it landed without writing again.
  */
 export function adminEditCloser(deps: SuggestionBallotDeps): SubjectCloser {
-  const told = async (b: BallotRow, userId: string, title: string, body: string, key: string, actorId: string) => {
+  const told = async (b: BallotRow, userId: string, title: string, body: string, key: string, actorId: string, words?: NoticeWordsRef | null) => {
     try {
-      await deps.notify({ userId, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });
+      await deps.notify({ userId, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}`, words });
     } catch (e) {
       console.error("[suggestions] could not tell the suggester how the vote ended:", b.id, e);
     }
@@ -289,11 +290,11 @@ export function adminEditCloser(deps: SuggestionBallotDeps): SubjectCloser {
       out.proposerTold = s.suggestedBy;
       if (outcome === "no_quorum") {
         await deps.store.move(s.id, "superseded", "proposed", {});
-        await told(b, s.suggestedBy, `Too few of the village voted: ${b.title}`, "Nothing changed, and your suggestion is waiting again.", "admin-edit-quiet", actorId);
+        await told(b, s.suggestedBy, `Too few of the village voted: ${b.title}`, "Nothing changed, and your suggestion is waiting again.", "admin-edit-quiet", actorId, { key: "governance.suggestionTooFew", params: { title: b.title } });
         return out;
       }
       await deps.store.move(s.id, "superseded", "rejected", { decidedBy: villageDecider(b.id), note: `The village voted no. ${outcomeNote}`.trim(), ballotId: b.id });
-      await told(b, s.suggestedBy, `The village did not carry this one: ${b.title}`, "Nothing changed.", "admin-edit-declined", actorId);
+      await told(b, s.suggestedBy, `The village did not carry this one: ${b.title}`, "Nothing changed.", "admin-edit-declined", actorId, { key: "governance.suggestionNotCarried", params: { title: b.title } });
       return out;
     },
     execute: async (b, actorId) => {
@@ -317,7 +318,7 @@ export function adminEditCloser(deps: SuggestionBallotDeps): SubjectCloser {
         return out;
       }
       out.applied = [`admin_edit:${s.id}`];
-      await told(b, s.suggestedBy, `The village carried this: ${b.title}`, "Your suggestion is applied.", "admin-edit-applied", actorId);
+      await told(b, s.suggestedBy, `The village carried this: ${b.title}`, "Your suggestion is applied.", "admin-edit-applied", actorId, { key: "governance.suggestionCarried", params: { title: b.title } });
       return out;
     },
   };

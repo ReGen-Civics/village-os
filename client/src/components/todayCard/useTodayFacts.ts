@@ -19,6 +19,7 @@ import { ASKS_URL } from "@shared/memberAsks";
 import { TASK_BOARD_PATH } from "@shared/taskMenu";
 import { NO_FACTS, type TodayFacts } from "@shared/myCard";
 import { localDate } from "@/lib/todayCardApi";
+import { useMemberReads } from "@/lib/memberReads";
 
 export type TodayRowKind = "decision" | "quest" | "task" | "ask" | "session" | "gathering";
 
@@ -54,6 +55,8 @@ export function useTodayFacts(on: boolean): { facts: TodayFacts; rows: TodayRow[
   const modules = useModules();
   const sessionsOn = moduleIsOn(modules, "sessions");
   const [state, setState] = useState<{ facts: TodayFacts; rows: TodayRow[]; ready: boolean }>({ facts: NO_FACTS, rows: [], ready: false });
+  // What waits on a member: not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
 
   useEffect(() => {
     if (!on || !modules.loaded) return;
@@ -67,7 +70,7 @@ export function useTodayFacts(on: boolean): { facts: TodayFacts; rows: TodayRow[
     type EventRow = { id: string; title: string; startsAt: string };
     Promise.all([
       read<{ quests?: QuestRow[] }>("/api/game/me"),
-      read<Record<string, unknown>>(WAITING_URL),
+      member ? read<Record<string, unknown>>(WAITING_URL) : Promise.resolve(null),
       read<{ waitingOnYou?: unknown[] }>(ASKS_URL),
       sessionsOn ? read<{ waiting?: number }>("/api/sessions/tasks/count") : Promise.resolve(null),
       sessionsOn ? read<{ comingUp?: { rows?: SessionRow[] } }>("/api/sessions") : Promise.resolve(null),
@@ -133,7 +136,7 @@ export function useTodayFacts(on: boolean): { facts: TodayFacts; rows: TodayRow[
     return () => {
       live = false;
     };
-  }, [on, modules.loaded, sessionsOn]);
+  }, [on, modules.loaded, sessionsOn, member]);
 
   return state;
 }

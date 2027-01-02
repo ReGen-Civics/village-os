@@ -109,7 +109,7 @@ export function clipFileNames(clips: readonly ClipTake[]): string[] {
  * (components/openProposal/sendParts.ts) and the post only names them, so it
  * carries no bytes of its own.
  */
-export function applicationRequest(proposal: Record<string, unknown>, files: readonly File[], voice: VoiceState, staged?: { files: string[]; voice: string[]; clips: string[] }): RequestInit {
+export function applicationRequest(proposal: Record<string, unknown>, files: readonly File[], voice: VoiceState, staged?: { files: string[]; voice: string[]; clips: string[]; photo?: string[] }): RequestInit {
   const sent = voiceSent(voice);
   const clips = sent ? voice.clips : [];
   const body = sent

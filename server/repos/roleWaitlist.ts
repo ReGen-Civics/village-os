@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { WaitlistSignUp } from "../../shared/roleWaitlist";
+import { eachTwice, EMAIL_KEY_IN, EMAIL_KEY_IS, twice } from "./exactAddress";
 
 type Db = Pool | PoolConnection;
 
@@ -62,7 +63,7 @@ export async function removeWaitlistRow(db: Db, id: string): Promise<boolean> {
 export async function forgetWaitlistOf(db: Db, who: { userId?: string | null; emailKeys?: readonly string[] }): Promise<void> {
   if (who.userId) await db.query("DELETE FROM role_waitlist WHERE user_id = ?", [who.userId]);
   const keys = (who.emailKeys ?? []).filter(Boolean);
-  if (keys.length) await db.query("DELETE FROM role_waitlist WHERE email_key IN (?)", [keys]);
+  if (keys.length) await db.query(`DELETE FROM role_waitlist WHERE ${EMAIL_KEY_IN}`, eachTwice(keys));
 }
 
 /** Every sign-up that names this role, newest first. */
@@ -91,6 +92,6 @@ export async function waitlistRowById(db: Db, id: string): Promise<StoredWaitlis
 export async function removeWaitlistAddressOf(db: Db, id: string): Promise<number> {
   const row = await waitlistRowById(db, id);
   if (!row) return 0;
-  const [res]: any = await db.query("DELETE FROM role_waitlist WHERE email_key = ?", [row.emailKey]);
+  const [res]: any = await db.query(`DELETE FROM role_waitlist WHERE ${EMAIL_KEY_IS}`, twice(row.emailKey));
   return Number(res?.affectedRows ?? 0);
 }

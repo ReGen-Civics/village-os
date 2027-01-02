@@ -33,7 +33,7 @@ import { ATTACHMENT_WORDS } from "../../shared/proposalAttachments";
 import { OPEN_UPLOAD_MAX_BYTES, OPEN_UPLOADS_AT_ONCE, register, tidyOpenProposals } from "./openProposals";
 import { waitingRunSettled } from "./openProposalVoiceWritten";
 import type { TranscribeInput, TranscribeResult } from "../lib/voiceTranscription";
-import { STORED_TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_STORED_PER_HOUR, VOICE_TRANSCRIBE_WAITING_PATH } from "../../shared/voiceTranscribe";
+import { STORED_ENGLISH_WORDS, STORED_TRANSCRIBE_WORDS, VOICE_TRANSCRIBE_STORED_PER_HOUR, VOICE_TRANSCRIBE_WAITING_PATH } from "../../shared/voiceTranscribe";
 
 const configured = testDbConfigured();
 /** The image ships ffmpeg (Dockerfile); a machine without one skips the copy cases, said out loud. */
@@ -59,10 +59,11 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
   let dir = "";
   const state = { sent: [] as OutgoingEmail[], answer: { status: "sent", messageId: "m-1" } as PostResult, admin: false, role: "admin", viewer: null as null | { id: string; role: string } };
   /** "Write down the words" on a kept recording: a stand-in service, a counting limiter, and the log lines. */
+  const defaultAnswer = (input: TranscribeInput): TranscribeResult => ({ ok: true, text: `Words of a ${input.kind} recording, ${input.bytes?.length ?? 0} bytes.`, by: "groq" });
   const stored = {
     on: true,
     calls: [] as TranscribeInput[],
-    answer: (input: TranscribeInput): TranscribeResult => ({ ok: true, text: `Words of a ${input.kind} recording, ${input.bytes?.length ?? 0} bytes.`, by: "groq" }),
+    answer: defaultAnswer,
     hold: null as Promise<void> | null,
     limiter: "counting" as "counting" | "unavailable",
     hits: new Map<string, number>(),
@@ -151,6 +152,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
     stored.limiter = "counting";
     stored.hits.clear();
     stored.logs.length = 0;
+    stored.answer = defaultAnswer;
   });
 
   let n = 0;
@@ -799,6 +801,109 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       await tidyOpenProposals(pool, new Date(), dir);
       const raw = (await q("SELECT body_json FROM open_role_proposals WHERE id = ?", [id]))[0]?.body_json;
       expect(JSON.stringify(raw ?? "")).not.toContain("Words of");
+    });
+  });
+
+  /*
+   * "IN ENGLISH" BESIDE A WRITTEN-DOWN RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish
+   * voice notes for me to be able to read them"). The stand-in service answers in Spanish, naming the language, and
+   * in English when it is asked for an English version, as whisper.cpp's translate mode does.
+   */
+  describe("In English, on Admin's panel", () => {
+    const spanish = (input: TranscribeInput): TranscribeResult =>
+      input.english ? { ok: true, text: "I open the gate at dawn.", by: "local" } : { ok: true, text: "Abro el portón al amanecer.", by: "local", lang: "es" };
+    const confirmedWithVoice = async () => {
+      const r = await postClips(proposal({ voice: { consent: true, seconds: [42], transcript: "", clips: [] } }), [{ name: "voice-1.webm", bytes: WEBM }], []);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const id = lastId();
+      await q("UPDATE open_role_proposals SET status = 'confirmed', confirmed_at = ? WHERE id = ?", [new Date(), id]);
+      return { id, note: (await readOpenProposal(pool, id))!.body.voice!.notes[0] };
+    };
+    const post = async (id: string, noteId: string, what: "transcribe" | "english") => {
+      const res = await fetch(`${base}/api/admin/open-proposals/${id}/voice/${noteId}/${what}`, { method: "POST" }); // module-review-ok: a test calling its own local server
+      return { status: res.status, body: (await res.json().catch(() => ({}))) as any };
+    };
+    const desk = async () => fetch(`${base}/api/admin/open-proposals`).then((res) => res.json() as Promise<any>); // module-review-ok: a test calling its own local server
+
+    it("makes an English version from the kept recording, keeps it beside the Spanish words, and logs no word of either", async () => {
+      stored.answer = spanish;
+      const { id, note } = await confirmedWithVoice();
+      state.admin = true;
+      // Nothing written down yet: there is nothing to read in English, and no service is asked.
+      expect(await post(id, note.id, "english")).toEqual({ status: 409, body: { error: STORED_ENGLISH_WORDS.notWritten, why: "notWritten" } });
+      expect(stored.calls).toEqual([]);
+      const written = await post(id, note.id, "transcribe");
+      expect(written.body.written).toEqual({ text: "Abro el portón al amanecer.", by: "local", lang: "es", at: expect.any(String) });
+      const one = await post(id, note.id, "english");
+      expect(one.status, JSON.stringify(one.body)).toBe(200);
+      expect(one.body.english).toEqual({ text: "I open the gate at dawn.", by: "local", at: expect.any(String) });
+      // The service was handed the kept recording itself, asked for English: the recording, never the Spanish text.
+      expect(stored.calls.map((c) => [c.english ?? false, c.bytes!.equals(WEBM)])).toEqual([
+        [false, true],
+        [true, true],
+      ]);
+      // Kept beside the Spanish, which is untouched, and on the desk.
+      const kept = (await readOpenProposal(pool, id))!.body.voice!.written![note.id];
+      expect(kept).toEqual({ text: "Abro el portón al amanecer.", by: "local", lang: "es", at: written.body.written.at, english: one.body.english });
+      expect((await desk()).proposals.find((p: any) => p.id === id).voice.written[note.id].english.text).toBe("I open the gate at dawn.");
+      expect(stored.logs[1]).toContain(`[voice-english] admin proposal=${id} recording=${note.id}`);
+      expect(stored.logs[1]).toContain("by=local result=english");
+      expect(stored.logs.join("\n")).not.toMatch(/portón|gate at dawn|Rowan/);
+      // Written down again: the English belonged to the old words and goes with them.
+      expect((await post(id, note.id, "transcribe")).status).toBe(200);
+      expect((await readOpenProposal(pool, id))!.body.voice!.written![note.id].english).toBeUndefined();
+    });
+
+    it("only who may write a recording down may ask for its English: everybody else is answered as if there were nothing", async () => {
+      stored.answer = spanish;
+      const { id, note } = await confirmedWithVoice();
+      state.admin = true;
+      expect((await post(id, note.id, "transcribe")).status).toBe(200);
+      stored.calls.length = 0;
+      state.admin = false;
+      expect((await post(id, note.id, "english")).status).toBe(401);
+      state.admin = true;
+      state.role = "member";
+      expect((await post(id, note.id, "english")).status).toBe(404);
+      state.role = "admin";
+      expect((await post(id, "pv-0000000000000000", "english")).status).toBe(404);
+      await q("UPDATE open_role_proposals SET status = 'declined' WHERE id = ?", [id]);
+      expect((await post(id, note.id, "english")).status).toBe(404);
+      expect(stored.calls).toEqual([]);
+      // Switched off for writing down is switched off for English too.
+      await q("UPDATE open_role_proposals SET status = 'confirmed' WHERE id = ?", [id]);
+      stored.on = false;
+      expect((await post(id, note.id, "english")).body.error).toBe(STORED_TRANSCRIBE_WORDS.off);
+      // It counts against the same hour as writing down.
+      stored.on = true;
+      stored.hits.set("voice-written:u-desk", VOICE_TRANSCRIBE_STORED_PER_HOUR);
+      expect((await post(id, note.id, "english")).status).toBe(429);
+      stored.hits.clear();
+      // CONTROL: the same admin on a confirmed application is answered.
+      expect((await post(id, note.id, "english")).status).toBe(200);
+    });
+
+    it("a failure says plainly why, and keeps the recording and the Spanish words as they were", async () => {
+      stored.answer = spanish;
+      const { id, note } = await confirmedWithVoice();
+      state.admin = true;
+      expect((await post(id, note.id, "transcribe")).status).toBe(200);
+      const before = (await readOpenProposal(pool, id))!.body.voice!;
+      const fails = (kind: "timeout" | "busy" | "network") => (input: TranscribeInput): TranscribeResult =>
+        input.english ? { ok: false, reason: "failed", tried: [{ by: "local", kind, ms: 5 }] } : spanish(input);
+      stored.answer = fails("timeout");
+      expect(await post(id, note.id, "english")).toEqual({ status: 503, body: { error: STORED_ENGLISH_WORDS.tooLong, why: "tooLong" } });
+      stored.answer = fails("busy");
+      expect(await post(id, note.id, "english")).toEqual({ status: 503, body: { error: STORED_ENGLISH_WORDS.busy, why: "busy" } });
+      stored.answer = fails("network");
+      expect(await post(id, note.id, "english")).toEqual({ status: 503, body: { error: STORED_ENGLISH_WORDS.unavailable, why: "unavailable" } });
+      const after = (await readOpenProposal(pool, id))!.body.voice!;
+      expect(after).toEqual(before);
+      expect(after.written![note.id].english).toBeUndefined();
+      // The recording is still served.
+      const row = (await desk()).proposals.find((p: any) => p.id === id);
+      expect((await fetch(`${base}${row.voice.notes[0].href}`)).status).toBe(200); // module-review-ok: a test calling its own local server
+      expect(stored.logs.filter((l) => l.startsWith("[voice-english]")).map((l) => /tried=(\S+)/.exec(l)?.[1])).toEqual(["local:timeout:5ms", "local:busy:5ms", "local:network:5ms"]);
     });
   });
 });

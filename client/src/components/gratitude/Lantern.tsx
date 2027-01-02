@@ -50,14 +50,15 @@ export default function Lantern({ moment, toName, after }: LanternProps) {
         {/* The thread it becomes: drawn once it has arrived. */}
         {arrived && (
           <m.path
-            d="M40 126 Q150 92 260 126"
+            d="M40 112 L260 112"
             fill="none"
             stroke="currentColor"
             strokeWidth={2}
             strokeLinecap="round"
             className="text-notice"
-            initial={still ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
+            // A gap of the whole path, so no dash starts on the far end while the line is still being drawn.
+            initial={still ? false : { pathLength: 0, pathSpacing: 1 }}
+            animate={{ pathLength: 1, pathSpacing: 1 }}
             transition={{ duration: 1.2, ease: EASE }}
             data-testid="lantern-thread"
           />

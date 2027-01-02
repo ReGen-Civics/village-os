@@ -48,7 +48,9 @@
  * routes it guards.
  */
 import type { Express, RequestHandler } from "express";
-import type { CycleClock } from "../../shared/cycleClock";
+import type { Pool } from "mysql2/promise";
+import { termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
+import { runsByMoon } from "../../shared/moonRenewal";
 import { hasCapability } from "../../shared/capabilities";
 import {
   fileRefusal,
@@ -59,11 +61,13 @@ import {
   type PlanTarget,
 } from "../../shared/seasonPlans";
 import { parseCardWords, parseMoonLoad, parseSeasonalGoals, parseServesGoals } from "../../shared/seasonPlanWords";
-import { applicationHref, STATUS_WORDS, type ApplicationStatus } from "../../shared/seatApplications";
+import { applicationHref, isSent, STATUS_WORDS, type ApplicationStatus } from "../../shared/seatApplications";
 import { partSuggestions, type PartSuggestions, type SuggestionSeat, type TermsRank } from "../../shared/seasonPartSuggestions";
 import { civilDateKey } from "../../shared/lunar";
 import type { AppDeps } from "../lib/appDeps";
-import { listOrgAssignments, listOrgRoles, type LapseContext, type OrgRole } from "../lib/orgChart";
+import { listOrgAssignments, listOrgRoles, type LapseContext, type OrgAssignment, type OrgRole } from "../lib/orgChart";
+import { placeTakenSince, seasonTurnedAt } from "../lib/carryOn";
+import { rolesCarryingPower, seatingsEndingWithSeason } from "../repos/roleAccess";
 import { userIdForHandle } from "../lib/profile";
 import { villageClock } from "../lib/stewardship";
 import { registerJob } from "../lib/scheduler";
@@ -133,6 +137,12 @@ export function changedSinceFiling(newest: StoredPlan | null, filed: StoredPlan 
 /** The statuses that mean the village has not answered yet. */
 const WAITING: readonly ApplicationStatus[] = ["awaiting-holder", "voting"];
 
+/** Everybody who has said what they do in this season: a plan filed, or a proposal sent. */
+export async function haveAnswered(pool: Pool, seasonId: string): Promise<Set<string>> {
+  const [filed, asked] = await Promise.all([filedMembers(pool, seasonId), applicationsInSeason(pool, seasonId)]);
+  return new Set([...Array.from(filed), ...asked.filter(isSent).map((a) => a.candidateUserId)]);
+}
+
 /** An application's terms speak for its seats while it is adopted or still being answered. */
 const TERMS_RANK_OF: Partial<Record<ApplicationStatus, TermsRank>> = {
   adopted: "adopted",
@@ -188,6 +198,24 @@ export function suggestionsFor(input: {
   return partSuggestions(seats);
 }
 
+/** One role a member holds, as their plan and their profile read it. */
+interface HeldRow {
+  id: string;
+  name: string;
+  termEndsOn: string | null;
+  /** Ready to be re-chosen: its date has come, or the season has turned. */
+  lapsed: boolean;
+  termOver: boolean;
+  /** The application this seating came through, or null. */
+  heldThrough: string | null;
+  /** Set on a role that runs by the moon: the day its own "carry on" opens. */
+  moonAsksOn?: string;
+  /** Set on a role that waits to be re-chosen and carries a Power group: what it lends is off until it is (server/lib/seatGrants.ts). */
+  powersOff?: boolean;
+  /** Set on the member's own rows when somebody else was chosen for the place since. */
+  placeTaken?: boolean;
+}
+
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "getPool" | "notify" | "overLimit" | "members" | "isPresent"> & {
   /** The one gate's context, so the page can say whether this member may apply (terms.read) before they try (red team U5). */
   capabilityCtx?: AppDeps["capabilityCtx"];
@@ -218,7 +246,7 @@ export function register(app: Express, deps: Deps): void {
       now: at,
       members: await members.all(),
       isPresent,
-      filed: (seasonId) => filedMembers(getPool(), seasonId),
+      filed: (seasonId) => haveAnswered(getPool(), seasonId),
       notify,
     });
     if (r.opened || r.reminded) return `${r.opened} told planning opened, ${r.reminded} reminded`;
@@ -235,32 +263,69 @@ export function register(app: Express, deps: Deps): void {
       name: String(t.season.name ?? ""),
       startsOn: t.season.startsOn,
       endsOn: t.season.endsOn || null,
+      // Said here, on the village's own day: what is carried on begins on the first day, or the day it is accepted once that has come.
+      begun: t.season.startsOn <= civilDateKey(now(), seasonState().timezone || "UTC"),
       goals: (t.season.goals ?? []).map((g) => String(g?.text ?? "").trim()).filter(Boolean),
     };
   }
 
-  /** The member's live seats, by member, with names. Examples and documented holders are left out. */
-  async function heldSeats(): Promise<Map<string, Array<{ id: string; name: string; termEndsOn: string | null; lapsed: boolean; heldThrough: string | null }>>> {
+  /** Every live seating with whether its term is over, the roles, and the seatings that end with their season. */
+  async function seatingsNow() {
     const pool = getPool();
+    const at = now();
+    const [live, roles, bySeason, powered] = await Promise.all([listOrgAssignments(pool, { ...lapse(), now: at }), listOrgRoles(pool), seatingsEndingWithSeason(pool), rolesCarryingPower(pool)]);
+    return { at, live, roles, bySeason, powered };
+  }
+
+  /** The member's live seats, by member, with names. Examples and documented holders are left out. */
+  async function heldSeats(read?: Awaited<ReturnType<typeof seatingsNow>>): Promise<Map<string, HeldRow[]>> {
+    const { at, live, roles, bySeason, powered } = read ?? (await seatingsNow());
     const tz = seasonState().timezone || "UTC";
-    const [live, roles] = await Promise.all([listOrgAssignments(pool, { ...lapse(), now: now() }), listOrgRoles(pool)]);
     const nameOf = new Map(roles.map((r) => [r.id, r.name]));
-    const out = new Map<string, Array<{ id: string; name: string; termEndsOn: string | null; lapsed: boolean; heldThrough: string | null }>>();
+    const out = new Map<string, HeldRow[]>();
     for (const a of live) {
       if (a.holderKind !== "member" || !a.userId || a.isExample) continue;
       const list = out.get(a.userId) ?? [];
       if (list.some((s) => s.id === a.orgRoleId)) continue;
+      const over = !!a.termEndsAt && a.termEndsAt.getTime() <= at.getTime();
       list.push({
         id: a.orgRoleId,
         name: nameOf.get(a.orgRoleId) ?? a.orgRoleId,
         termEndsOn: a.termEndsAt ? civilDateKey(a.termEndsAt, tz) : null,
         lapsed: !!a.lapsed,
+        // Its own date has come, which a season's turn alone does not mean: a role can be ready to be re-chosen and still run.
+        termOver: over,
         // The application this seating came through, so "carry on" is said only of a seat held before it (red team U9).
         heldThrough: a.applicationId ?? null,
+        // A role that runs by the moon has a "carry on" of its own, in its last week, so the season's is not offered for it.
+        ...(a.termEndsAt && !over && runsByMoon({ startedAt: a.startedAt, termEndsAt: a.termEndsAt, followsSeason: bySeason.has(a.id) })
+          ? { moonAsksOn: civilDateKey(termWarningOpensFor(a.startedAt, a.termEndsAt, clock()), tz) }
+          : {}),
+        ...(a.lapsed && powered.has(a.orgRoleId) ? { powersOff: true } : {}),
       });
       out.set(a.userId, list);
     }
     return out;
+  }
+
+  /**
+   * The member's own rows, each saying whether its place went to somebody chosen since their term was over, which is
+   * when the door refuses "carry on" (server/lib/carryOn.ts). Asked only for a role whose term is over.
+   */
+  async function ownSeats(userId: string): Promise<HeldRow[]> {
+    const read = await seatingsNow();
+    const rows = (await heldSeats(read)).get(userId) ?? [];
+    const { seasons, timezone } = seasonState();
+    const at = { now: read.at, turnedAt: seasonTurnedAt(seasons, lapse().currentSeasonId, timezone || "UTC") };
+    const seating = (a: OrgAssignment) => ({ userId: a.userId, startedAt: a.startedAt, termEndsAt: a.termEndsAt, lapsed: !!a.lapsed });
+    return Promise.all(
+      rows.map(async (r) => {
+        const role = r.lapsed ? read.roles.find((x) => x.id === r.id) : null;
+        const here = role ? read.live.filter((a) => a.orgRoleId === r.id && !a.isExample).map(seating) : [];
+        const mine = here.find((s) => s.userId === userId);
+        return role && mine && (await placeTakenSince(getPool(), role, mine, here, at)) ? { ...r, placeTaken: true } : r;
+      }),
+    );
   }
 
   /** An application as a plan shows it: the seats and where it stands. Never its terms. */
@@ -364,15 +429,19 @@ export function register(app: Express, deps: Deps): void {
         const { newest, filed } = latestOf(plans.filter((p) => p.userId === id));
         const mine = apps.filter((a) => a.candidateUserId === id && a.status !== "withdrawn").map((a) => appOut(a, nameOf, consent));
         const words = planWords(filed);
+        const asked = apps.filter((a) => a.candidateUserId === id && isSent(a));
+        // The later word counts: a role asked for since the plan was filed is one they changed their mind about, and do not hand back.
+        const since = new Set(asked.filter((a) => !filed?.filedAt || a.createdAt > filed.filedAt).flatMap((a) => a.seatIds));
         return {
           userId: id,
           name: String(m.name ?? "").trim() || "A member",
           handle: typeof m.handle === "string" && m.handle ? m.handle : null,
           filed: !!filed,
+          sent: asked.length > 0,
           filedOn: filed?.filedAt ? civilDateKey(filed.filedAt, tz) : null,
           changedSinceFiling: changedSinceFiling(newest, filed),
           seats: (seats.get(id) ?? []).map((s) => ({ id: s.id, name: s.name })),
-          handingBack: (filed?.handingBack ?? []).map((sid) => ({ id: sid, name: nameOf(sid) })),
+          handingBack: (filed?.handingBack ?? []).filter((sid) => !since.has(sid)).map((sid) => ({ id: sid, name: nameOf(sid) })),
           applications: mine,
           waiting: mine.some((a) => WAITING.includes(a.status)),
           aim: words?.aim ?? null,
@@ -388,18 +457,20 @@ export function register(app: Express, deps: Deps): void {
 
     // Who holds a role now and has not yet said what happens to it next season: no application for the season
     // (a role proposal or the member door), and a filed plan that does not hand every role they hold back.
-    const holders = cards.filter((c) => c.seats.length > 0);
-    const answered = (c: (typeof cards)[number]) => c.applications.length > 0 || (c.filed && c.seats.every((s) => c.handingBack.some((h) => h.id === s.id)));
+    // A role that runs by the moon asks nothing of the season, so it leaves nobody owing an answer.
+    const forSeason = (c: (typeof cards)[number]) => (seats.get(c.userId) ?? []).filter((s) => !s.moonAsksOn);
+    const holders = cards.filter((c) => forSeason(c).length > 0);
+    const answered = (c: (typeof cards)[number]) => c.applications.length > 0 || (c.filed && forSeason(c).every((s) => c.handingBack.some((h) => h.id === s.id)));
     res.json({
       season: seasonOut(target),
       window: planWindowPayload(target, at),
       people: cards,
-      filedCount: cards.filter((c) => c.filed).length,
+      filedCount: cards.filter((c) => c.filed || c.sent).length,
       memberCount: cards.length,
-      notFiled: cards.filter((c) => !c.filed).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle })),
+      notFiled: cards.filter((c) => !c.filed && !c.sent).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle })),
       holderCount: holders.length,
       proposedCount: holders.filter(answered).length,
-      notProposed: holders.filter((c) => !answered(c)).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle, roles: c.seats.map((s) => s.name) })),
+      notProposed: holders.filter((c) => !answered(c)).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle, roles: forSeason(c).map((s) => s.name) })),
     });
   });
 
@@ -427,18 +498,29 @@ export function register(app: Express, deps: Deps): void {
     return l ? { cycleId: l.cycleId, level: l.level } : null;
   }
 
+  /** The terms each seating came through, in one read, and only for a reader who may read terms. */
+  async function throughOf(seats: readonly HeldRow[], termsReadable: boolean): Promise<Map<string, StoredApplication>> {
+    const ids = termsReadable ? Array.from(new Set(seats.map((s) => s.heldThrough).filter((id): id is string => !!id))) : [];
+    return new Map((ids.length ? await readApplications(getPool(), ids) : []).map((a) => [a.id, a]));
+  }
+
+  /** Each seat with the commitment its own agreement names, so "How much you give" starts from what was agreed. Shown to the member alone. */
+  const withAgreed = (seats: readonly HeldRow[], through: ReadonlyMap<string, StoredApplication>) =>
+    seats.map((s) => ({ ...s, agreedPct: (s.heldThrough ? through.get(s.heldThrough)?.settings?.clocks?.commitmentPct : null) ?? null }));
+
   async function mineOut(userId: string, termsReadable: boolean) {
     const at = now();
     const target = targetAt(at);
     // No season to plan still has seats in it: the profile's "Your roles" lists what the member holds either way.
     // No suggestions here: with no season there is no plan form to fill.
     if (!target) {
+      const seats = await ownSeats(userId);
       return {
         season: null,
         window: null,
         plan: null,
         filed: null,
-        heldSeats: (await heldSeats()).get(userId) ?? [],
+        heldSeats: withAgreed(seats, await throughOf(seats, termsReadable)),
         applications: [],
         questsThisMoon: { done: 0 },
         suggestions: null,
@@ -449,9 +531,9 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const tz = seasonState().timezone || "UTC";
     const seasonId = target.season.id;
-    const [versions, held, apps, roles, consented] = await Promise.all([
+    const [versions, seats, apps, roles, consented] = await Promise.all([
       planVersions(pool, userId, seasonId),
-      heldSeats(),
+      ownSeats(userId),
       applicationsInSeason(pool, seasonId, userId),
       listOrgRoles(pool),
       (async () => {
@@ -461,10 +543,7 @@ export function register(app: Express, deps: Deps): void {
     ]);
     const names = new Map(roles.map((r) => [r.id, r.name]));
     const nameOf = (id: string) => names.get(id) ?? id;
-    const seats = held.get(userId) ?? [];
-    // The terms each seating came through, in one read, and only for a reader who may read terms.
-    const throughIds = termsReadable ? Array.from(new Set(seats.map((s) => s.heldThrough).filter((id): id is string => !!id))) : [];
-    const through = new Map((throughIds.length ? await readApplications(pool, throughIds) : []).map((a) => [a.id, a]));
+    const through = await throughOf(seats, termsReadable);
     const { newest, filed } = latestOf(versions);
     // Card words carry across seasons until the member writes this season's.
     const cardWords = newest ? newest.cardWords : await latestCardWords(pool, userId);
@@ -485,7 +564,8 @@ export function register(app: Express, deps: Deps): void {
         : null,
       filed: filed ? { version: filed.version, filedOn: filed.filedAt ? civilDateKey(filed.filedAt, tz) : null } : null,
       changedSinceFiling: changedSinceFiling(newest, filed),
-      heldSeats: seats,
+      sent: apps.some(isSent),
+      heldSeats: withAgreed(seats, through),
       applications: apps.filter((a) => a.status !== "withdrawn").map((a) => appOut(a, nameOf)),
       questsThisMoon: { done: consented.get(userId) ?? 0 },
       // Suggestions for Your part. The page shows them; nothing is saved until the member saves.

@@ -11,8 +11,8 @@ import { gameFetch } from "@/lib/gameApi";
 import { BTN_SECONDARY, CARD, CARD_FEATURED, CHIP_SOFT, EYEBROW, H2, LINK, TILE } from "@/components/journey/look";
 import type { MeasureRow, StageNowRow } from "@shared/roleMeasures";
 import { TIMED_STAGES, type TimedStage } from "@shared/applicationStageTiming";
-import type { ServedRow } from "./measuresView";
-import { Chain, NUM, NoData, useReadings } from "./parts";
+import { rowsFor, type ServedRow } from "./measuresView";
+import { Chain, Chains, CircleRow, NUM, NoData, useReadings } from "./parts";
 
 /** How often the measures are read again while they are in view. */
 export const REFRESH_MS = 60_000;
@@ -279,3 +279,38 @@ export function StageDays({ row }: { row: MeasureRow }) {
   );
 }
 
+/**
+ * Each circle in the season picked, opening to its two chains; one circle alone draws its chains at once. `onPick`
+ * filters whatever draws this to one circle, and `null` shows every circle again.
+ */
+export function EachCircle({ answer, season, circle, onPick }: { answer: Answer; season: string | null; circle: string | null; onPick: (circleId: string | null) => void }) {
+  const { t } = useLingui();
+  const list = rowsFor(answer.rows, season, circle ?? undefined);
+  if (!list.length) return null;
+  const village = answer.scope === "village";
+  const alone = !!circle || (!village && list.length === 1);
+  return (
+    <section className={CARD} aria-labelledby="progress-circles">
+      <p className={EYEBROW}>{t({ message: "Circle by circle", context: "role progress, eyebrow" })}</p>
+      <h2 id="progress-circles" className={`${H2} mt-1`}>
+        {alone ? (list[0].circleName ?? circle) : t({ message: "Each circle", context: "role progress, the circles section" })}
+      </h2>
+      {alone ? (
+        <Chains row={list[0]} />
+      ) : (
+        <ul className="mt-5 grid gap-3" data-testid="measures-circles">
+          {list.map((r) => (
+            <CircleRow key={r.circleId ?? "none"} row={r} onPick={onPick} />
+          ))}
+        </ul>
+      )}
+      {circle ? (
+        <p className="mt-4">
+          <button type="button" onClick={() => onPick(null)} className={`${LINK} inline-flex min-h-11 items-center`}>
+            {village ? t({ message: "Show every circle", context: "role progress, clear the circle filter" }) : t({ message: "Show every circle you lead", context: "role progress, clear the circle filter" })}
+          </button>
+        </p>
+      ) : null}
+    </section>
+  );
+}

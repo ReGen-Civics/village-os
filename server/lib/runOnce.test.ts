@@ -11,6 +11,7 @@ function ledger(): RunOnceLedger & { puts: number } {
   let cache: { applied: string[] } = { applied: ["older"] };
   const l = {
     puts: 0,
+    load: async () => undefined,
     get: () => cache,
     put: async (doc: { applied: string[] }) => {
       await new Promise((r) => setTimeout(r, 5));
@@ -29,6 +30,42 @@ const work = (ms: number, ran: string[], id: string) => async () => {
 };
 
 describe("the runOnce ledger", () => {
+  /** A stored record behind a cache nobody has filled yet: what a fixup meets that runs early in the boot. */
+  const unread = (stored: string[], failFirst = false) => {
+    let cache: { applied: string[] } | null = null;
+    const l = {
+      stored,
+      loads: 0,
+      load: async () => {
+        l.loads += 1;
+        if (failFirst && l.loads === 1) throw new Error("no database yet");
+        cache = { applied: [...l.stored] };
+      },
+      get: () => cache ?? { applied: [] as string[] },
+      put: async (doc: { applied: string[] }) => { l.stored = doc.applied; cache = doc; },
+    };
+    return l;
+  };
+
+  it("reads the record before the first fixup, so an early one neither runs again nor wipes the others", async () => {
+    const l = unread(["early", "later"]);
+    const ran: string[] = [];
+    await runOnceIn(l, "early", work(1, ran, "early"), quiet);
+    await Promise.all(["later", "new"].map((id) => runOnceIn(l, id, work(1, ran, id), quiet)));
+    expect(ran).toEqual(["new"]);
+    expect(l.stored).toEqual(["early", "later", "new"]);
+    expect(l.loads, "one read for the whole process").toBe(1);
+  });
+
+  it("runs nothing on a record it could not read, and reads again for the next fixup", async () => {
+    const l = unread(["early"], true);
+    const ran: string[] = [];
+    await runOnceIn(l, "early", work(1, ran, "early"), quiet);
+    expect([ran, l.stored]).toEqual([[], ["early"]]);
+    await runOnceIn(l, "new", work(1, ran, "new"), quiet);
+    expect([ran, l.stored]).toEqual([["new"], ["early", "new"]]);
+  });
+
   it("records every fixup that ran side by side, and runs none of them a second time", async () => {
     const l = ledger();
     const ran: string[] = [];

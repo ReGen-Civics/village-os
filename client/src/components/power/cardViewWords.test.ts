@@ -13,6 +13,9 @@ describe("a role card's parameter rows in the reader's language (lane ES-A)", ()
       firstConversation: [["a walk on the land"]],
       consentedBy: [["the Land circle"]],
       conversationsInAll: [["2 hours"]],
+      conversationStep: [[1, "Source Steward", 1], [2, "Source Steward", 60]],
+      finalConversationStep: [[3, "Source Steward", 1], [3, "Source Steward", 30]],
+      minutesInAll: [[1], [120]],
     });
   });
 

@@ -119,10 +119,10 @@ function refuseOnceAfterTombstone(pattern: RegExp, when: (params: any) => boolea
 
 const onVolume = (id: string) => path.join(uploadsDir, `portrait-${id}.webp`);
 
-/** A member with a handle, a real address and a portrait on the volume. */
+/** A member with a handle, a real address they confirmed and a portrait on the volume. */
 async function seedMember(id: string, handle: string): Promise<any> {
   await q(
-    "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `handle`, `bio`) VALUES (?,?,?,'x',?,?) " +
+    "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `handle`, `bio`, `email_verified_at`) VALUES (?,?,?,'x',?,?,'2026-01-01 00:00:00') " +
       "ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)",
     [id, NAME, `${id}@examples.invalid`, handle, "I keep bees by the pond."],
   );
@@ -240,6 +240,40 @@ describe.skipIf(!configured)("an erasure remembers who the member was until it f
     expect(await q("SELECT `email_key` FROM `comms_suppressions` WHERE `email_key` = ?", [address])).toEqual([]);
     // Held while the obligation was open, and only then.
     expect(await heldIdentity(id), "the finished sweep must let go of who the member was").toBeNull();
+  });
+
+  it("keeps the first run's answer about the address on a resume, before the close and after it", async () => {
+    // Never confirmed: the row at the address is let go of, whichever run reaches the step.
+    for (const [id, stop] of [["er-ident-kept-1", "after"], ["er-ident-kept-2", "before"]] as const) {
+      const address = `${id}@examples.invalid`;
+      await seedMember(id, `kept${stop}`);
+      await q("UPDATE `users` SET `email_verified_at` = NULL WHERE `id` = ?", [id]);
+      const target = await usersRepo(pool).byId(id);
+      await q(
+        "INSERT INTO `comms_contacts` (`id`, `village_id`, `email_key`, `email`, `name`, `user_id`, `first_source`, `created_at`) VALUES (?,?,?,?,'Ines Paz',?,'guest','2026-01-02 10:00:00')",
+        [`cc-${id}`, VILLAGE, address, address, id],
+      );
+      await q("INSERT INTO `product_purchases` (`id`, `product_id`, `payer_email`, `amount_minor`, `receipt_no`) VALUES (?,'prod-1',?,1200,?)", [`pp-${id}`, address, stop === "after" ? 911 : 912]);
+      if (stop === "after") {
+        await stopRightAfterTombstone(id, target);
+        expect(String(JSON.stringify(await heldIdentity(id)))).toContain("false");
+      } else {
+        const flaky = new Proxy(pool, {
+          get: (t, prop) =>
+            prop === "query"
+              ? (text: any, params?: any) => (/FROM `?character_portraits/.test(String(text)) ? Promise.reject(new Error("the portraits were refused")) : (t.query as any)(text, params))
+              : typeof Reflect.get(t, prop, t) === "function" ? (Reflect.get(t, prop, t) as any).bind(t) : Reflect.get(t, prop, t),
+        }) as mysql.Pool;
+        await expect(anonymizeMember(flaky, target, null, deps())).rejects.toThrow(/the portraits were refused/);
+        expect((await erasureRecord(pool, id))!.stepsDone).not.toContain("tombstone");
+        // The address is confirmed between the two runs. The first run's answer stands.
+        await q("UPDATE `users` SET `email_verified_at` = CURRENT_TIMESTAMP WHERE `id` = ?", [id]);
+      }
+      expect((await resumeErasure(pool, id, deps())).finished).toBe(true);
+      expect(await q("SELECT `name`, `user_id` FROM `comms_contacts` WHERE `email_key` = ?", [address]), stop).toEqual([{ name: "Ines Paz", user_id: null }]);
+      expect(await q("SELECT `payer_email` FROM `product_purchases` WHERE `id` = ?", [`pp-${id}`]), stop).toEqual([{ payer_email: address }]);
+      expect((await usersRepo(pool).byId(id))!.name).toBe(ANON);
+    }
   });
 
   it("finds a housing request and a guest order made under their address, on a resume after the tombstone (findings 14 and 23)", async () => {
@@ -483,7 +517,7 @@ describe.skipIf(!configured)("an erasure remembers who the member was until it f
 
     const held = await heldIdentity(id);
     const parsed = typeof held === "string" ? JSON.parse(held) : held;
-    expect(parsed).toEqual({ name: NAME, email: address, handle: "wrenh2" });
+    expect(parsed).toEqual({ name: NAME, email: address, handle: "wrenh2", proved: true });
     // What /review and the failed-actions job read names a step, never a person.
     const queued = JSON.stringify([await erasureRecord(pool, id), ...(await unfinishedErasures(pool))]);
     expect(queued).not.toContain(address);
@@ -796,7 +830,7 @@ describe.skipIf(!configured)("an erasure remembers who the member was until it f
     expect(
       typeof held === "string" ? JSON.parse(held) : held,
       "the restart read the living row and kept nothing of who the member was",
-    ).toEqual({ name: NAME, email: address, handle });
+    ).toEqual({ name: NAME, email: address, handle, proved: true });
 
     // The hourly job finishes it, reading only the tombstone and what was held.
     const out = await resumeErasure(pool, id, deps());

@@ -23,7 +23,7 @@ export interface OrgRedemptionRow {
   fxAsOf: string | null;
   rateMinor: number;
   grossMinor: number;
-  /** The cash-out fee in basis points, snapshotted at the ask (0467), taken from the payment. null on rows from before it: no fee. */
+  /** The cash-out fee in basis points, snapshotted at the ask, taken from the payment. null on rows from before the fee: none. */
   feeBps: number | null;
   /** The sealed JSON of where to pay, or null when the venture gave a reference instead. */
   payToSealed: string | null;
@@ -182,15 +182,20 @@ export async function owedToHoldRows(pool: Pool): Promise<Array<{ token: string;
   return rows.map((r) => ({ token: String(r.token_slug), units: Number(r.total ?? 0), n: Number(r.n ?? 0) }));
 }
 
+const NET_MINOR = "`gross_minor` - ROUND(`gross_minor` * LEAST(10000, GREATEST(0, COALESCE(`fee_bps`, 0))) / 10000)";
+
 /**
  * MONEY A VENTURE HAS BEEN PAID THROUGH REDEMPTION, per currency, minor units:
- * what the confirmer says went out when they recorded it, else what was asked.
+ * what the confirmer says went out when they recorded it, else what they were
+ * asked to pay, which is the worth less the fee the request was asked under.
+ * `NET_MINOR` is `orgRedemptionNet` (shared/orgRedemptions.ts) in SQL, and
+ * server/lib/orgRedemptions.test.ts holds the two to one answer.
  * Counted here and only here: it is the venture's cash, and no "paid by the
  * village" figure for a person reads this table.
  */
 export async function redeemedMoneyRows(pool: Pool, orgRoleId: string): Promise<Array<{ currency: string; minor: number }>> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT COALESCE(`paid_currency`, `currency`) AS currency, SUM(COALESCE(`paid_minor`, `gross_minor`)) AS total " +
+    "SELECT COALESCE(`paid_currency`, `currency`) AS currency, SUM(COALESCE(`paid_minor`, " + NET_MINOR + ")) AS total " +
       "FROM `org_redemptions` WHERE `org_role_id` = ? AND `state` = 'confirmed' " +
       "GROUP BY COALESCE(`paid_currency`, `currency`) ORDER BY 1",
     [orgRoleId],

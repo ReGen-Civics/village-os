@@ -50,6 +50,8 @@ export default function VocabularyPanel({ password }: { password: string }) {
     return { ok: true };
   };
 
+  // Values, never text written in the sentence: a brace there is read as a blank to fill, and the example vanished.
+  const [circle, circles] = ["{circle}", "{circles}"];
   // The words the village explains sit right under its words for things (GlossaryPanel.tsx).
   return (
     <>
@@ -60,7 +62,7 @@ export default function VocabularyPanel({ password }: { password: string }) {
       <p className="text-xs text-muted-foreground mb-3 max-w-prose">
         <Trans>
           What your village calls each of these. Blank keeps the platform's word, and a blank plural is worked out from the word.
-          Page words can use them as {"{circle}"}, {"{circles}"} and so on.
+          Page words can use them as {circle}, {circles} and so on.
         </Trans>
       </p>
       <div className="grid gap-2">

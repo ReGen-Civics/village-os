@@ -1,23 +1,19 @@
 /**
- * THE ROOT STRIP, as a shell (nature kit, game feel wave 2): a slim mycelial
- * root under the header with a slot for the seed glyph and a slot for the
- * words. The Root lane fills both and decides when it shows; this file draws
- * only the strip.
- *
- * The root is grown once (its stroke draws in) and then still; under reduced
- * motion it is simply there.
+ * THE ROOT STRIP, as a shell (nature kit, game feel wave 2): a slim strip
+ * under the header with a slot for the seed glyph and a slot for the words.
+ * The Root lane fills both and decides when it shows; this file draws only
+ * the strip. It once drew a root under the words; the lead took the drawing
+ * out on 23 Dec 2026, so the seed is the strip's only picture.
  *
  * Phone and desktop, each at its best:
  *   - a phone gets one slim line within thumb reach: the seed, one sentence
  *     cut to fit, and the whole strip is the target when `onOpen` is given;
- *   - a desktop has the width, so the root reaches further with more hyphae,
- *     the `detail` slot shows beside the sentence, and hovering lifts the
- *     open arrow.
+ *   - a desktop has the width, so the `detail` slot shows under the sentence
+ *     and hovering lifts the open arrow.
  */
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
-import { rootStrip } from "./geometry";
 import "./nature.css";
 
 export interface RootStripProps {
@@ -36,38 +32,10 @@ export interface RootStripProps {
   className?: string;
 }
 
-// The root grows in its own band UNDER the words (D-02): it once ran through the sentence it carries.
-const BAND = 16;
-
-function Root({ width, branches, className }: { width: number; branches: number; className: string }) {
-  const { main, hyphae } = rootStrip(width, BAND, branches, 11, 0.5);
-  // slice, never stretch: the root keeps its own proportions and is cut to the strip's width.
-  return (
-    <svg viewBox={`0 0 ${width} ${BAND}`} preserveAspectRatio="xMinYMid slice" aria-hidden="true" className={`nk-root-svg ${className}`} style={{ top: "auto", height: BAND }} data-root-band="">
-      <g fill="none" stroke="currentColor" strokeLinecap="round" className="text-open">
-        <path d={main} pathLength={1} className="nk-draw" strokeWidth={1.2} strokeOpacity={0.55} />
-        {hyphae.map((h, i) => (
-          <path
-            key={i}
-            d={h}
-            pathLength={1}
-            className="nk-draw"
-            strokeWidth={0.8}
-            strokeOpacity={0.35}
-            style={{ "--nk-delay": `${0.3 + (i % 8) * 0.08}s` } as CSSProperties}
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 export default function RootStrip({ seed, children, detail, aside, onOpen, openLabel, className = "" }: RootStripProps) {
   const still = useReducedMotion();
   const body = (
     <>
-      <Root width={420} branches={5} className="sm:hidden" />
-      <Root width={1400} branches={16} className="hidden sm:block" />
       {seed ? <span className="relative shrink-0">{seed}</span> : null}
       <span className="relative min-w-0 flex-1">
         {/* A phone cuts the one line to fit; a desktop has the room for the whole sentence (D-02). */}
@@ -80,7 +48,7 @@ export default function RootStrip({ seed, children, detail, aside, onOpen, openL
       ) : null}
     </>
   );
-  const shell = `nk group relative flex min-h-14 w-full items-center gap-3 overflow-hidden border-b border-border bg-card px-4 pb-5 pt-2 text-left sm:px-6 ${className}`.trim();
+  const shell = `nk group relative flex min-h-14 w-full items-center gap-3 overflow-hidden border-b border-border bg-card px-4 py-2 text-left sm:px-6 ${className}`.trim();
   if (onOpen) {
     return (
       <button

@@ -10,7 +10,7 @@
  * falls under one of the rules that are always a person's (`alwaysAPerson`, the same function the server asks), the
  * row names that rule as a rule the path is under, and says the record keeps no reason.
  */
-import { alwaysAPerson, pathMatches, SHIPPED_AGENT_READS } from "@shared/agentAdmin";
+import { ADMIN_READ_METHODS, alwaysAPerson, isAdminPathTool, pathMatches, SHIPPED_AGENT_READS } from "@shared/agentAdmin";
 import type { AgentAction, ApprovedWrite, PathEntry, PlayerRow } from "./agentReads";
 
 export const RECORD_KINDS = ["read", "pressed", "asked", "refused", "undone", "approved"] as const;
@@ -45,7 +45,8 @@ export function kindOf(a: Pick<AgentAction, "state" | "method" | "tool">): Recor
   if (a.state === "refused") return "refused";
   if (a.state === "asked") return "asked";
   if (a.state === "undone") return "undone";
-  if (a.tool === "admin_request" && (a.method ?? "").toUpperCase() === "GET") return "read";
+  // A read of an admin path, through either tool that names one (admin_read takes HEAD as well as GET).
+  if (isAdminPathTool(a.tool) && (ADMIN_READ_METHODS as readonly string[]).includes((a.method ?? "").toUpperCase())) return "read";
   return "pressed";
 }
 

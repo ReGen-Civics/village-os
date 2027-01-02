@@ -27,6 +27,7 @@ import type { LaunchStatus } from "../lib/launch";
 import { carryLangFrom, launchCarryChanges, type CarryFacts } from "../lib/launchCarryChanges";
 import { readLaunchSelection } from "../lib/launchHandover";
 import { launchPreflight, villageDay, type PreflightFacts } from "../lib/launchPreflight";
+import { askedByAnAgent } from "../lib/launchProposal";
 import type { Person } from "../lib/launchCarryChanges";
 import { catalystRoster } from "../repos/users";
 import { register as registerRoad, type RoadPersonDeps } from "./road";
@@ -87,6 +88,8 @@ export function register(app: Express, deps: PreflightDeps & RoadPersonDeps): vo
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const lang = carryLangFrom(req.query.lang);
     const facts = await preflightFacts(deps);
-    res.json({ ...launchPreflight(facts, lang), changes: launchCarryChanges(facts.carry, lang) });
+    // The same list as `GET /api/admin/launch/carry-changes`, and to an agent as that route gives it: with no amount.
+    const forAnAgent = await askedByAnAgent(req, deps.getPool());
+    res.json({ ...launchPreflight(facts, lang), changes: launchCarryChanges({ ...facts.carry, forAnAgent }, lang) });
   });
 }

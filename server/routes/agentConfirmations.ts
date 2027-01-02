@@ -16,6 +16,7 @@ import { recordEvent } from "../lib/events";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { confirmationById, decideConfirmation, waitingConfirmations } from "../repos/agentWriteConfirmations";
 import { AGENT_CONFIRM_WORDS, type AgentConfirmation } from "../../shared/agentWriteConfirm";
+import { MOVE_ON_ASK_WORDS } from "../../shared/moveOnAsk";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit">;
 
@@ -61,6 +62,8 @@ export function register(app: Express, deps: Deps): void {
     const row = await confirmationById(getPool(), id);
     // Somebody else's row answers exactly as a row that is not there.
     if (!row || row.holderUserId !== me.id) return res.status(404).json({ error: "not_found", message: AGENT_CONFIRM_WORDS.gone });
+    // A move on runs from its own card's Yes (shared/moveOnAsk.ts): a plain Yes here would leave nothing to spend it.
+    if (decision === "confirmed" && row.kind === "move_on") return res.status(409).json({ error: "press_on_card", message: MOVE_ON_ASK_WORDS.pressHere });
     if (!(await decideConfirmation(getPool(), id, me.id, decision))) return res.status(409).json({ error: "not_waiting", message: AGENT_CONFIRM_WORDS.gone });
     await recordEvent(getPool(), {
       kind: "audit",

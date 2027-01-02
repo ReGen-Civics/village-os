@@ -61,13 +61,15 @@ import { ensureApplicationText, recordVillageAlignment, settleText } from "./ali
 import { civilDateKey } from "../../shared/lunar";
 import { APPLICATION_BALLOT_ACTOR } from "../../shared/seatApplications";
 import { applyProposalChanges } from "./roleProposals";
-import { raiseGrantTasks } from "./roleAccess";
+import { raiseGrantTasks, remindGrants } from "./roleAccess";
+import { carryAccessOver, withdrawRevokes } from "../repos/roleAccess";
 import { agreementWritten, stepHref, stepsBeforeStart, stepsBody, START_WORDS, type StartStep } from "./roleStartAgreements";
 import { revertDraft } from "./orgDrafts";
-import { limitFor, overridden, type LimitRead } from "../../shared/commitmentLimit";
+import { limitFor, overridden, targetOf, type LimitRead } from "../../shared/commitmentLimit";
 import { proposalsForApplications } from "../repos/roleProposals";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   applicationsToSeat,
   endSeatingForRenewal,
@@ -161,6 +163,16 @@ function termAtSeating(app: StoredApplication, calendar: SeatCalendar, now: Date
   return { ok: true, endsAt };
 }
 
+/**
+ * The season a seating is filed under: the one its application names, or the newer one that is running by the time it
+ * begins. An application can be decided weeks after it was asked, across the turn of a season; filed under the season
+ * before, the role would wait to be re-chosen from its first hour.
+ */
+function seasonOfSeating(app: Pick<StoredApplication, "termSeasonId">, calendar: SeatCalendar): string | null {
+  const startsOn = (id: string | null) => calendar.seasons.find((s) => s.id === id)?.startsOn ?? "";
+  return startsOn(calendar.currentSeasonId) > startsOn(app.termSeasonId) ? calendar.currentSeasonId : app.termSeasonId;
+}
+
 /** A role with no free place at a start, for the words that say so. */
 export interface FullSeat {
   id: string;
@@ -187,6 +199,28 @@ async function holderCommitments(db: Pool | PoolConnection, seatings: ReadonlyAr
   const ids = Array.from(new Set(seatings.map((s) => s.applicationId).filter((x): x is string => !!x)));
   const apps = new Map((await readApplications(db, ids)).map((a) => [a.id, a]));
   return seatings.map((s) => (s.applicationId ? commitmentOf(apps.get(s.applicationId)) : null));
+}
+
+/**
+ * THE ROLES WHOSE COMMITMENT IS ALREADY GIVEN, for the application form's picker (rehearsal village, finding 19, 10 Dec
+ * 2026). An applicant could pick a role whose limit its holders already fill (Build & Project); adoption then stopped
+ * with "This is above the limit set for this role, continue anyway?", and the applicant was never told. Counted by the
+ * rule adoption holds (`limitFor`): what the live holders gave, a holder with no number counting one place's share,
+ * against the role's commitment target. Live holders only: the adopt door still makes its own full check, with the
+ * waiting and promised places, and still asks the person who adopts.
+ */
+export async function rolesFullByCommitment(db: Pool | PoolConnection, roleIds: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!roleIds.length) return out;
+  const live = await liveSeatingsOf(db, roleIds);
+  if (!live.length) return out;
+  const seats = await seatsForUpdate(db, Array.from(new Set(live.map((l) => l.orgRoleId))));
+  const given = await holderCommitments(db, live);
+  for (const seat of seats) {
+    const holders = live.flatMap((l, i) => (l.orgRoleId === seat.id ? [given[i]] : []));
+    if (holders.length && limitFor(seat, holders, 0).used >= targetOf(seat)) out.add(seat.id);
+  }
+  return out;
 }
 
 /**
@@ -330,7 +364,7 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
     }
     const r = await seatHolder(conn, seatId, {
       userId: app.candidateUserId,
-      seasonId: app.termSeasonId,
+      seasonId: seasonOfSeating(app, ctx.calendar),
       termEndsAt: term.endsAt,
       termFollowsSeason: app.termFollowsSeason,
       grantedBy,
@@ -341,6 +375,7 @@ async function seatInTransaction(conn: PoolConnection, app: StoredApplication, c
     // The seats and their seatings are locked above, so a refusal here is a
     // write this transaction cannot explain. Throwing rolls back every seat.
     if (!r.ok || !r.assignmentId) throw new Error(`seating ${seatId} for ${app.id} was refused: ${r.reason ?? "no reason"}`);
+    if (renewed) await carryAccessOver(conn, renewed.old.id, r.assignmentId);
     seated.push({ assignmentId: r.assignmentId, seatId, renewed: !!renewed });
     // A holder new to the role gets their first moons (server/lib/onboarding.ts). Best effort: a path that cannot be written never undoes an adoption.
     if (!renewed) {
@@ -419,6 +454,8 @@ export async function adoptApplication(
      * waits; the hourly season turn seats it once the steps are done.
      */
     const steps = await stepsBeforeStart(conn, { ...app, textId: text.id, textHash: text.contentHash }, ctx.now);
+    // Said yes to now, whether the new term begins today or on a later day: nobody is asked for this holder's access any more.
+    await withdrawRevokes(conn, app.candidateUserId, app.seatIds);
     if (notYet(app, ctx) || steps.length > 0) {
       // Waiting on its steps with every seat taken: held, so the holder's profile reads it honestly (audit B3).
       const full = steps.length ? await fullSeatsFor(conn, app, ctx) : [];
@@ -488,8 +525,9 @@ export interface NoticeDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /** The names of an application's seats, in the order it named them. */
@@ -507,27 +545,31 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
   const names = await seatNamesOf(pool, app);
   const link = applicationHref(app.id);
   if (outcome.kind === "seated" || outcome.kind === "later") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}`, words: names.length ? { key: "governance.applicationAdopted", params: { roles: names } } : { key: "governance.applicationAdoptedNoRole", params: {} } });
   }
   if (outcome.kind === "later" && outcome.steps?.length) await tellSteps(deps, app, outcome.steps, actorId, outcome.full ?? []);
   if (outcome.kind === "seated") {
     for (const s of outcome.seated) {
       const name = names[app.seatIds.indexOf(s.seatId)] ?? s.seatId;
       // The same type and key grammar every seating door uses, keyed on this seating.
-      const title = s.renewed ? `Your role as ${name} was renewed on your new terms` : `You took up the role of ${name}`;
-      await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}` });
+      if (s.renewed) {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `Your role as ${name} was renewed on your new terms`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.renewedOnNewTerms", params: { name } } });
+      } else {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `You took up the role of ${name}`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.tookUpRole", params: { name } } });
+      }
       // The role has started: one grant task per item on its card (L8). Best effort; the seating stands.
       // A renewal on new terms is the same person in the same role: the access they hold stays.
-      if (!s.renewed) await raiseGrantTasks(pool, s.assignmentId, { notify: deps.notify, notifyAdmins: deps.notifyAdmins }).catch(() => 0);
+      const access = { notify: deps.notify, notifyAdmins: deps.notifyAdmins };
+      await (s.renewed ? remindGrants(pool, s.assignmentId, access) : raiseGrantTasks(pool, s.assignmentId, access)).catch(() => 0);
     }
   }
   if (outcome.kind === "held-full") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}` });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link);
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}`, words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
+    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
   }
   if (outcome.kind === "cannot") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}` });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link);
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}`, words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
+    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
   }
 }
 
@@ -549,7 +591,7 @@ export async function tellSteps(deps: NoticeDeps, app: StoredApplication, steps:
     actorUserId: actorId,
     dedupeKey: key,
   });
-  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality");
+  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality", undefined, { words: { key: "alert.waitingOnAgreement", params: {} } });
 }
 
 // ── The closer ──────────────────────────────────────────────────────────────

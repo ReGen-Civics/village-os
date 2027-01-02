@@ -164,8 +164,9 @@ export function register(app: Express, deps: Deps): void {
 
     async function one(row: (typeof rows)[number]): Promise<void> {
       // The tick is the yes to letters, recorded once. An answer already on file (an unsubscribe, say) is never overwritten.
+      // The address was typed on the sign-up, so the contact names no account: an account's own mail joins it to its own address.
       const contact = (await contactByEmailKey(pool, row.emailKey)) ?? null;
-      const contactId = contact?.id ?? (await upsertContact(pool, { id: `ct_${randomBytes(12).toString("hex")}`, emailKey: row.emailKey, email: row.emailKey, name: null, userId: row.userId, source: "role_waitlist.letter", timezone: null })).id;
+      const contactId = contact?.id ?? (await upsertContact(pool, { id: `ct_${randomBytes(12).toString("hex")}`, emailKey: row.emailKey, email: row.emailKey, name: null, userId: null, source: "role_waitlist.letter", timezone: null })).id;
       if (!(await permissionRow(pool, contactId, "letters"))) {
         await upsertPermission(pool, { contactId, kind: "letters", state: "yes", basis: "asked", source: "role_waitlist", evidence: { words: CONSENT_WORDS, roleIds: row.roleIds, at: row.consentAt } });
       }

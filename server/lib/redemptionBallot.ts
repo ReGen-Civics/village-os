@@ -173,6 +173,7 @@ export function redemptionCloser(deps: RedemptionCloserDeps): SubjectCloser {
             "tell a steward: the record of what was agreed is still here.",
           dedupeKey: `redemption:${b.subjectRef}:ballot-confirmed`,
           link: "/wallet",
+          words: { key: "redemption.villageConfirmed", params: { amount: humanAmount(row.tokenSlug, row.amountUnits) } },
         });
         return out;
       }

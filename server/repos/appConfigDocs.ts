@@ -57,7 +57,7 @@ import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql
  * failure than a launch page that will not render.
  */
 export async function readConfigDocument<T = Record<string, unknown>>(
-  pool: Pool,
+  pool: Pool | PoolConnection,
   key: string,
 ): Promise<T | null> {
   const [rows] = await pool.query<RowDataPacket[]>(

@@ -65,6 +65,9 @@ export const POWER_FAMILY: Record<Capability, PowerFamily> = {
   "token.mint": "money",
   "records.confidential": "money",
   "pot.steward": "money",
+  "crowdpool.manage": "money",
+  "camp.desk": "gatherings",
+  "camp.host": "gatherings",
   "place.tend": "land",
   "place.permit": "land",
   "hiddenmap.keep": "land",
@@ -144,6 +147,11 @@ export const HANDOVER_GUIDANCE: Record<Capability, HandoverGuidance> = {
   "token.mint": "mature-only",
   "records.confidential": "after-practice",
   "pot.steward": "after-practice",
+  // Answering other people's offers to co-found the village is a judgement call, like the pots above.
+  "crowdpool.manage": "after-practice",
+  // Choosing who is invited is a judgement call, like the offers above; planning beside the hosts is where it is learned.
+  "camp.desk": "often-at-launch",
+  "camp.host": "after-practice",
   "place.tend": "after-practice",
   "place.permit": "after-practice",
   "hiddenmap.keep": "after-practice",

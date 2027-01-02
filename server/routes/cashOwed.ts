@@ -181,6 +181,7 @@ export function register(app: Express, deps: Deps): void {
       // can never notify twice for one row. A row is paid once, so a set of
       // ids is paid once, and its sorted list is a stable key.
       dedupeKey: single ? `cash:${single.id}:paid` : `cash:transfer:${createHash("sha256").update(ids.join("|")).digest("hex").slice(0, 32)}`,
+      words: single ? { key: "cash.villageMarkedCashPaid", params: { workTitle: single.workTitle } } : { key: "cash.villagePaidPieces", params: { count: out.entries.length } },
     });
     // A moon invoice whose every row is now paid reads Paid, and its member reads "Your pay is sent".
     const transferDate = typeof req.body?.transferDate === "string" ? req.body.transferDate.trim() : null;
@@ -216,6 +217,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/profile#cash-owed",
       actorUserId: actor.id,
       dedupeKey: `cash:${id}:paid`,
+      words: { key: "cash.villageMarkedCashPaid", params: { workTitle: out.entry.workTitle } },
     });
     await settlePaidInvoices(getPool(), [id], null, { notify }).catch((e) => console.warn("[moon-review] settling paid invoices:", e instanceof Error ? e.message : e));
     res.json({ success: true, entry: out.entry });

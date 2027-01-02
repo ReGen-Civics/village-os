@@ -40,7 +40,7 @@
  */
 import { LUNAR_CLOCK } from "./cycleClock";
 import { walkthroughDay, type RhythmDoc } from "./moonRhythm";
-import { civilDaysBetween, daysOfSpan, fullMoonsBetween, zonedTimeToUtc } from "./lunar";
+import { civilDateKey, civilDaysBetween, daysOfSpan, fullMoonsBetween, zonedTimeToUtc } from "./lunar";
 import { ALLOWANCE_WORDS, APPLICATION_STATUS_WORDS, PAY_WORDS, PER_WORDS } from "./playerCardWords";
 import { formatDay, type Read } from "./roleSheet";
 import { HANDOVER_PREFIX, HEALTH_PREFIX, PROPOSAL_PREFIX, pruneCardSaid, recordingWords, sayDay, sayJoin, sayList, sayTable, W } from "./playerCardSay";
@@ -82,7 +82,7 @@ function nameOpenRowsOnce<T>(card: T, line: string): T {
 import { MONEY_LINE, type SeatSettings } from "./seatSettings";
 import type { AccomplishmentMoon } from "./taskAccomplishments";
 import { ROLE_PROPOSAL_WORDS, roleProposalsOut, type RoleProposalIn, type RoleProposalOut } from "./playerCardProposals";
-import { heroOf, moonLineOf, moonNameOf, seatWithCommitment, trackOf, type HeroOut, type TrackOut } from "./playerCardHero";
+import { heroOf, lastDayBefore, moonLineOf, moonNameOf, seatWithCommitment, trackOf, type HeroOut, type TrackOut } from "./playerCardHero";
 import { roleIcon, type RoleIcon } from "./roleIcons";
 
 export * from "./playerCardWords";
@@ -807,12 +807,16 @@ function tensionsFor(role: PlayerRoleIn, input: PlayerCardInput): RoleOut["tensi
   });
 }
 
-/** Raise for a member who does not hold the role; Waiting on you on the holder's own card. */
+/**
+ * Raise for a member who does not hold the role; Waiting on you on the holder's own card, and only while a tension
+ * waits there. The door stood on every holder's card, so somebody on their first day read "Answer them" under a
+ * heading nobody had written anything beneath.
+ */
 function tensionDoorFor(role: PlayerRoleIn, input: PlayerCardInput): TensionDoor {
   if (notYetAdopted(input) || role.tensions === undefined) return null;
   const viewer = input.viewerUserId ?? null;
   if (viewer === null || input.viewerMember !== true) return null;
-  if (viewerHoldsRole(role, input)) return viewer === input.owner.userId ? "waiting" : null;
+  if (viewerHoldsRole(role, input)) return viewer === input.owner.userId && role.tensions.some((t) => t.status === "open") ? "waiting" : null;
   return "raise";
 }
 
@@ -1005,7 +1009,8 @@ function timeline(input: PlayerCardInput, roles: PlayerRoleIn[]): TimelineOut {
   const spans: { start: Date; end: Date; title: string; starting: boolean }[] = [];
   const first = LUNAR_CLOCK.boundsFor(from);
   let cursor = first.startsAt.getTime() === from.getTime() ? first.startsAt : first.endsAt;
-  if (cursor.getTime() > from.getTime()) spans.push({ start: from, end: cursor, title: W.gettingStarted, starting: true });
+  // A season that opens on a new moon's own day opens in that moon: there is no day before it to get started in.
+  if (cursor.getTime() > from.getTime() && civilDateKey(from, tz) < civilDateKey(cursor, tz)) spans.push({ start: from, end: cursor, title: W.gettingStarted, starting: true });
   let guard = 0;
   while (cursor.getTime() <= to.getTime() && guard++ < 24) {
     // Look up the moment just after the boundary, so a moon's end never
@@ -1050,18 +1055,21 @@ function timeline(input: PlayerCardInput, roles: PlayerRoleIn[]): TimelineOut {
   }
   markers.sort((a, b) => a.t - b.t);
 
-  const nowMs = input.now.getTime();
+  // Today and every mark belong to a moon by their day, the way My moon reads a day (`moonOnDay`, shared/playerCardHero.ts).
   const moons: MoonOut[] = spans.map((s) => {
-    const lastDay = new Date(s.end.getTime() - 1);
+    const firstDay = civilDateKey(s.start, tz);
+    const lastDay = lastDayBefore(s.end, tz);
+    const holds = (at: Date) => {
+      const day = civilDateKey(at, tz);
+      return day >= firstDay && day <= lastDay;
+    };
     return {
-      label: W.moonDates(sayDay(s.start.toISOString(), false, tz) ?? "", sayDay(lastDay.toISOString(), false, tz) ?? ""),
+      label: W.moonDates(sayDay(s.start.toISOString(), false, tz) ?? "", sayDay(lastDay, false, tz) ?? ""),
       title: s.title,
       startsAt: s.start.toISOString(),
       endsAt: s.end.toISOString(),
-      now: nowMs >= s.start.getTime() && nowMs < s.end.getTime(),
-      markers: markers
-        .filter((m) => m.t >= s.start.getTime() && m.t < s.end.getTime())
-        .map(({ t: _t, ...m }) => m),
+      now: holds(input.now),
+      markers: markers.filter((m) => holds(new Date(m.t))).map(({ t: _t, ...m }) => m),
     };
   });
   const invoices = markers.filter((m) => m.kind === "invoice").map((m) => m.at);
@@ -1208,9 +1216,8 @@ function accomplished(input: PlayerCardInput, roles: PlayerRoleIn[]): Accomplish
   const names = input.roleNames ?? {};
   const out = moons
     .map((m) => {
-      const lastDay = new Date(Date.parse(m.endsAt) - 1).toISOString();
       return {
-        label: W.moonDates(sayDay(m.startsAt, false, tz) ?? "", sayDay(lastDay, false, tz) ?? ""),
+        label: W.moonDates(sayDay(m.startsAt, false, tz) ?? "", sayDay(lastDayBefore(new Date(m.endsAt), tz), false, tz) ?? ""),
         startsAt: m.startsAt,
         items: m.items
           .filter((a) => clean(a.text))

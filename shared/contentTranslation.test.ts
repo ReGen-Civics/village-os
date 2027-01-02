@@ -52,6 +52,22 @@ describe("translationTarget", () => {
     expect(translationTarget("role_card_sections", "r1", "aiCompanion")).toMatchObject({ ok: false });
   });
 
+  it("takes the card's parameters, its pay note and its founding words a reader reads (9 Dec 2026)", () => {
+    expect(translationTarget("role_card", "r1", "selection_criteria.0")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card", "r1", "village_goals.4")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card", "r1", "languages.1")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card", "r1", "pay_note")).toMatchObject({ ok: true, protection: "human_only" });
+    expect(translationTarget("role_card", "r1", "selection_criteria")).toMatchObject({ ok: false });
+    expect(translationTarget("role_card", "r1", "conversations.0")).toMatchObject({ ok: false });
+    expect(translationTarget("role_card_sections", "r1", "where")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card_sections", "r1", "onboarding.2")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card_sections", "r1", "deliverables.0.title")).toMatchObject({ ok: true, protection: "open" });
+    expect(translationTarget("role_card_sections", "r1", "deliverables.0.feeds")).toMatchObject({ ok: true });
+    // A deliverable's date is a date, never words.
+    expect(translationTarget("role_card_sections", "r1", "deliverables.0.due")).toMatchObject({ ok: false });
+    expect(translationTarget("role_card_sections", "r1", "deliverables.999.title")).toMatchObject({ ok: false });
+  });
+
   it("takes a journey page's words, but never a link", () => {
     const { text, link } = fieldsOf("page-journey-steward");
     expect(text).toBeTruthy();

@@ -16,6 +16,7 @@ import ConnectionPage from "./ConnectionPage";
 import { blockOfRead } from "./deskBlock";
 import TowerRefused from "./TowerRefused";
 import { TowerFrame } from "./frame";
+import { Rail } from "./panel";
 import { mailAroundThePress, refusedRead, useLettersRead, useMailSettingsRead } from "./towerReads";
 import type { TowerView } from "./place";
 import { useTowerWords } from "./towerWords";
@@ -37,14 +38,21 @@ export interface TowerPlaceProps {
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
   /** The view's own parameters: on the desk, `letter` names a draft or a letter taken off the schedule to change. */
   params?: Readonly<Record<string, string>>;
+  /**
+   * Whether this viewer may open Connection (the mail provider's key, its domain, the delivery reports' secret). False
+   * for a member who runs the mail without an admin sign-in (shared/gardenOpensTo.ts): no door leads there, and the
+   * page itself draws the desk.
+   */
+  connection?: boolean;
 }
 
-export default function TowerPlace({ password, view, onOpenTab, onOpenView, params = {} }: TowerPlaceProps) {
+export default function TowerPlace({ password, view: asked, onOpenTab, onOpenView, params = {}, connection = true }: TowerPlaceProps) {
+  const view: TowerView = asked === "connection" && !connection ? "desk" : asked;
   const words = useTowerWords();
   const [letters, reloadLetters] = useLettersRead(password);
   const [settings, reloadSettings, applySettings] = useMailSettingsRead(password);
   const readBlock = letters.phase === "failed" ? blockOfRead(letters.status) : null;
-  const openConnection = () => onOpenView("connection");
+  const openConnection = connection ? () => onOpenView("connection") : null;
   const settingsBody = settings.phase === "ready" ? settings.body : null;
   // A letter named in the desk's address (`&letter=<id>`): a draft, or one taken off the schedule to change it
   // (This week, Change it). It opens on the desk with its words, so the link can be passed on. A letter that has gone
@@ -68,7 +76,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
   const alert = "rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive";
 
   return (
-    <TowerFrame>
+    <TowerFrame rail={connection ? undefined : <Rail connection={false} />}>
       <div className="space-y-6" data-tower-place={view}>
         <ConnectionLine
           password={password}

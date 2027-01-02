@@ -10,7 +10,7 @@ import { configureAccessNotices, raiseGrantTasks, raiseRevokeTasks } from "./rol
 import { endSeating, releaseSeatingsForUser } from "./orgChart";
 import { runTermWatch } from "./stewardship";
 import { carryOnCardsFor, fileCarryOn, renewAllFiled } from "./moonRenewal";
-import { tasksForAssignment } from "../repos/roleAccess";
+import { filedRenewals, renewSeating, tasksForAssignment } from "../repos/roleAccess";
 
 const configured = testDbConfigured();
 const DAY = 86_400_000;
@@ -66,6 +66,10 @@ describe.skipIf(!configured)("access tasks and moon renewal", () => {
       ["grant", "open", "Shared drive for the finance circle"],
     ]);
     expect(sent.map((s) => s.userId)).toEqual(["u-ops"]);
+    // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
+    const { words: _w, ...english } = sent[0] as any;
+    expect(english).toMatchObject({ userId: "u-ops", type: "role_access", title: "Access to give for Lead Financial Steward: Shared drive for the finance circle", body: null, link: "/season#plan" });
+    expect(english.dedupeKey).toMatch(/^access-grant:a-fin:.+:u-ops$/);
     expect(admins).toHaveLength(1);
     // A second start (a retry) raises nothing and tells nobody again.
     expect(await raiseGrantTasks(pool, "a-fin", deps)).toBe(0);
@@ -77,7 +81,11 @@ describe.skipIf(!configured)("access tasks and moon renewal", () => {
     const tasks = await tasksForAssignment(pool, "a-fin");
     await q("UPDATE role_access_tasks SET state = 'not_needed' WHERE id = ?", [tasks.find((t) => t.itemLabel.startsWith("Bank"))!.id]);
     await q("UPDATE org_role_assignments SET ended_at = NOW() WHERE id = 'a-fin'");
+    sent.length = 0;
     expect(await raiseRevokeTasks(pool, "a-fin", deps)).toBe(1);
+    const { words: _w, ...english } = sent[0] as any;
+    expect(english).toMatchObject({ userId: "u-ops", type: "role_access", title: "Access to take back for Lead Financial Steward: Shared drive for the finance circle", body: null, link: "/season#plan" });
+    expect(english.dedupeKey).toMatch(/^access-revoke:a-fin:.+:u-ops$/);
     const revokes = (await tasksForAssignment(pool, "a-fin")).filter((t) => t.kind === "revoke");
     expect(revokes.map((t) => t.itemLabel)).toEqual(["Shared drive for the finance circle"]);
     expect(await raiseRevokeTasks(pool, "a-fin", deps)).toBe(0);
@@ -111,6 +119,33 @@ describe.skipIf(!configured)("access tasks and moon renewal", () => {
     // A second press renews nothing.
     expect((await renewAllFiled(pool, "u-steward", LUNAR_CLOCK)).renewed).toHaveLength(0);
   });
+
+  it("a role that ends with its season has no moon card, however lately it began: it is asked for again for the season", async () => {
+    await q("UPDATE org_role_assignments SET term_follows_season = 1 WHERE id = 'a-fin'");
+    const lateWeek = new Date(ends.getTime() - 3 * DAY);
+    expect(await carryOnCardsFor(pool, "u-new", lateWeek, LUNAR_CLOCK)).toEqual([]);
+    expect((await fileCarryOn(pool, "u-new", "a-fin", "One more moon", lateWeek, LUNAR_CLOCK)).ok).toBe(false);
+  });
+
+  it("one more moon filed on such a role before that was right is renewed for nobody, and leaves the role in its season", async () => {
+    const lateWeek = new Date(ends.getTime() - 3 * DAY);
+    const row = async () => (await q("SELECT term_ends_at, season_id, term_follows_season FROM org_role_assignments WHERE id = 'a-fin'") as any)[0][0];
+    await q("UPDATE org_role_assignments SET season_id = 's-1' WHERE id = 'a-fin'");
+    expect((await fileCarryOn(pool, "u-new", "a-fin", "One more moon", lateWeek, LUNAR_CLOCK)).ok).toBe(true);
+    await q("UPDATE org_role_assignments SET term_follows_season = 1 WHERE id = 'a-fin'");
+    const before = await row();
+    // It is not on the list the button counts, and pressing the button moves nothing.
+    expect(await filedRenewals(pool)).toEqual([]);
+    expect(await renewAllFiled(pool, "u-steward", LUNAR_CLOCK)).toEqual({ renewed: [], skipped: 0 });
+    expect(await row()).toEqual(before);
+    // CONTROL: the same row on a role that runs by the moon is renewed.
+    await q("UPDATE org_role_assignments SET term_follows_season = 0 WHERE id = 'a-fin'");
+    expect((await renewAllFiled(pool, "u-steward", LUNAR_CLOCK)).renewed).toHaveLength(1);
+    // Nor when the season is put on it between the reading and the writing.
+    await q("UPDATE org_role_assignments SET term_follows_season = 1, term_ends_at = ? WHERE id = 'a-fin'", [ends]);
+    expect(await renewSeating(pool, { id: "rn-x", assignmentId: "a-fin", orgRoleId: "r-fin", userId: "u-new", forTermEndsAt: ends, contribution: null, status: "filed", nextTermEndsAt: null }, LUNAR_CLOCK.startOf(n + 2), "u-steward")).toBe(false);
+  });
+
   describe("revoke tasks on EVERY way a role ends", () => {
     const revokesOf = async () => (await tasksForAssignment(pool, "a-fin")).filter((t) => t.kind === "revoke");
     beforeEach(async () => {

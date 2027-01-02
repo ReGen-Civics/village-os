@@ -18,6 +18,7 @@ import { BTN_PRIMARY, CARD, EYEBROW, FIELD, HINT, LABEL, LINK, TICK } from "@/co
 import { CONVERSATION_WHY_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WORDS } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
 import { applyWordT, notSentWords } from "./applyWordsT";
+import type { ProposalLink } from "@shared/proposalAttachments";
 import type { SentNote } from "./Thresholds";
 import { confirmedFrom } from "./sentNote";
 import MicInput from "@/components/form/MicInput";
@@ -28,6 +29,8 @@ export interface TalkRole {
   name: string;
   circle: string;
   held?: boolean;
+  /** Its holders already give its whole commitment (rehearsal finding 19). */
+  full?: boolean;
   futureVenture?: boolean;
   comingSoon?: boolean;
 }
@@ -51,8 +54,8 @@ export default function StartConversation({
   /** The letters tick's words, as the form read them (shared/proposalLettersYes.ts). */
   lettersTick?: string | null;
   onSent: (sent: SentNote, roleIds: string[]) => void;
-  /** Back to the full application. */
-  onFull: () => void;
+  /** On to the full application, taking what they already typed here with them. */
+  onFull: (typed: { name: string; email: string; why: string; links: ProposalLink[]; roleId: string | null }) => void;
 }) {
   const { t, i18n } = useLingui();
   // Every role the form offers, except one fully held or a future venture (its pitch has prompts of its own).
@@ -69,6 +72,8 @@ export default function StartConversation({
   const [sending, setSending] = useState(false);
 
   const toggle = (id: string) => setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : now.length < OPEN_APPLY_ROLES ? [...now, id] : now));
+
+  const workLinks = (): ProposalLink[] => (work.trim() ? [{ label: t({ message: "My work", context: "start a conversation: the link's label" }), url: work.trim() }] : []);
 
   const check = (): { field: string; message: string } | null => {
     if (!name.trim()) return { field: "name", message: OPEN_WORDS.needName };
@@ -100,7 +105,7 @@ export default function StartConversation({
         hp,
         link: link || undefined,
         roles: picked.map((roleId) => ({ roleId, note: "" })),
-        ...(work.trim() ? { links: [{ label: t({ message: "My work", context: "start a conversation: the link's label" }), url: work.trim() }] } : {}),
+        ...(work.trim() ? { links: workLinks() } : {}),
         locale: i18n.locale,
         ...(lettersYes ? { lettersYes: true } : {}),
       };
@@ -195,6 +200,11 @@ export default function StartConversation({
                     {t({ message: "Not open yet. Choosing it makes this an early proposal.", context: "start a conversation: a coming-soon role" })}
                   </span>
                 )}
+                {r.full && (
+                  <span className="block text-sm text-muted-foreground" data-role-full={r.id}>
+                    {t({ message: "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.", context: "application form: a role whose places are all taken" })}
+                  </span>
+                )}
               </span>
             </label>
           ))}
@@ -214,7 +224,7 @@ export default function StartConversation({
           <button type="submit" disabled={sending} className={`${BTN_PRIMARY} py-3`} data-talk-send="">
             {sending ? t({ message: "Sending", context: "start a conversation" }) : t({ message: "Send", context: "start a conversation: the button" })}
           </button>
-          <button type="button" onClick={onFull} className={`${LINK} inline-flex min-h-11 items-center text-sm`} data-talk-full="">
+          <button type="button" onClick={() => onFull({ name, email, why, links: workLinks(), roleId: picked[0] ?? null })} className={`${LINK} inline-flex min-h-11 items-center text-sm`} data-talk-full="">
             {t({ message: "Fill in the full proposal instead", context: "start a conversation" })}
           </button>
         </div>

@@ -321,6 +321,13 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "decisions",
     celebrate: false,
   },
+  // An open role proposal round that can no longer reach the village's minimum of yeses (finding 57, the lead,
+  // 8 Dec 2026): told to the people still asked and the member who proposed it. Bell only, and news: nothing is
+  // owed by the reader alone, and the round is never decided on its own.
+  role_proposal_round_stuck: {
+    group: "decisions",
+    celebrate: false,
+  },
   // A circle asked to consent between meetings (shared/circleConsent.ts):
   // emailed at once, because silence counts only when the email was accepted.
   consent_ask: {
@@ -367,6 +374,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     celebrate: false,
     waits: true,
   },
+  // An application's confirmation letter was lost after it went (server/lib/confirmationLost.ts). Bell only: no name, no address.
+  application_unconfirmed: {
+    group: "decisions",
+    celebrate: false,
+  },
   application_arrived: {
     group: "decisions",
     celebrate: false,
@@ -398,6 +410,12 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "decisions",
     celebrate: false,
     waits: true,
+  },
+  // An applicant changed the roles on a sent application (lane C3). To the
+  // holders it now reaches and the ones it no longer needs. Bell only.
+  application_roles_changed: {
+    group: "decisions",
+    celebrate: false,
   },
   // The applicant's invitation expired and they asked for a new one (their
   // status page's door). Nothing is reissued by itself: a holder makes it.
@@ -536,6 +554,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   // Its own kind since 2026-11-24, so a crash no longer rides `payments_alert`,
   // and it goes to the accounts `ops.crash_alert_recipients` names (shared/crashAlerts.ts).
   crash_alert: {
+    group: "village",
+    celebrate: false,
+  },
+  // The server's emergency password made a link for a founder account (server/lib/emergencyNotice.ts). To every admin.
+  emergency_password: {
     group: "village",
     celebrate: false,
   },

@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 import type { BeyondAnswers } from "@shared/beyondTheRole";
 import type { ProposalGoal } from "@shared/proposalGoals";
 import { authToken } from "@/lib/gameApi";
+import type { RenewalRisk } from "@shared/renewalPay";
 import type { ApplicationStatus } from "@shared/seatApplications";
 import type { ServedAlignment } from "@/components/alignment/alignmentsApi";
 import type { AdviceOut, ConsentOut } from "@/components/roleProposal/proposalApi";
@@ -31,6 +32,8 @@ export interface ServedApplication {
   readsSavedSplit?: boolean;
   /** Whether this reader has a walkthrough to read (the walkthrough route's own test). Only the one-application read says it. */
   readsWalkthrough?: boolean;
+  /** They hold the role now and accepting would be asked about first (shared/renewalPay.ts). Only the one-application read says it, to whoever may adopt. */
+  renewal?: RenewalRisk;
   candidate: { id: string; name: string | null };
   seats: Array<{ id: string; name: string; aim: string | null }>;
   note: string | null;
@@ -114,6 +117,4 @@ export const fetchApplication = (id: string) => call<{ application: ServedApplic
 /** Every application, for a reader holding terms.read. The profile keeps the reader's own open ones. */
 export const fetchApplications = () => call<{ applications: ServedApplication[] }>("/api/governance/role-applications");
 export const adoptApplication = (id: string) => call<{ status: ApplicationStatus; message?: string }>(`${base(id)}/adopt`, "POST");
-export const putApplicationToVillage = (id: string) =>
-  call<{ status: ApplicationStatus; ballot: { id: string } }>(`${base(id)}/put-to-village`, "POST");
 export const withdrawApplication = (id: string) => call<{ status: ApplicationStatus }>(`${base(id)}/withdraw`, "POST");

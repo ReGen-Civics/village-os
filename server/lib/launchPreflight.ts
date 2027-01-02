@@ -41,6 +41,7 @@
  *
  * PURE. Every input is a fact the route read (server/routes/launchPreflight.ts).
  */
+import { runsToItsEnd } from "./launchSeasonTurn";
 import type { CarryFacts, CarryLang, Person } from "./launchCarryChanges";
 import { civilDateKey } from "../../shared/lunar";
 
@@ -138,6 +139,7 @@ interface Words {
     turns(to: string, endsOn: string): [string, string];
     runs(name: string, endsOn: string): [string, string];
     noNext: [string, string];
+    runsOn(name: string, endsOn: string): [string, string];
     noEnd(name: string): [string, string];
   };
   handover: {
@@ -224,6 +226,7 @@ const EN: Words = {
     turns: (to, endsOn) => [`${to} begins the day the vote carries. A steward seated then holds the role until ${endsOn}.`, `${to} begins. Stewards until ${endsOn}.`],
     runs: (name, endsOn) => [`${name} began today, so a carry today begins no new season. A steward seated today holds the role until ${endsOn}.`, `${name} runs. Stewards until ${endsOn}.`],
     noNext: ["No next season is on the calendar. The vote can open without one, and then the season does not turn and nobody may be seated as a steward.", "No next season."],
+    runsOn: (name, endsOn) => [`${name} is running until ${endsOn}, so this vote turns no season. The next season can wait until after the vote. A steward seated now holds the role until ${endsOn}.`, `${name} runs. Stewards until ${endsOn}.`],
     noEnd: (name) => [`${name} has no end date. The vote can open without one, and then nobody can be seated as a steward, because a steward role ends with its season.`, `${name} has no end date.`],
   },
   handover: {
@@ -313,6 +316,7 @@ const ES: Words = {
     turns: (to, endsOn) => [`${to} empieza el día en que la votación se apruebe. Quien ocupe entonces el rol de custodia lo tiene hasta el ${endsOn}.`, `${to} empieza. Custodia hasta el ${endsOn}.`],
     runs: (name, endsOn) => [`${name} empezó hoy, así que una aprobación hoy no inicia una temporada nueva. Quien ocupe hoy el rol de custodia lo tiene hasta el ${endsOn}.`, `${name} en curso. Custodia hasta el ${endsOn}.`],
     noNext: ["No hay una temporada siguiente en el calendario. La votación puede abrirse sin ella, y entonces la temporada no cambia y puede que nadie ocupe el rol de custodia.", "Sin temporada siguiente."],
+    runsOn: (name, endsOn) => [`${name} está en curso hasta el ${endsOn}, así que esta votación no cambia de temporada. La temporada siguiente puede esperar hasta después de la votación. Quien ocupe ahora el rol de custodia lo tiene hasta el ${endsOn}.`, `${name} en curso. Custodia hasta el ${endsOn}.`],
     noEnd: (name) => [`${name} no tiene fecha de fin. La votación puede abrirse sin ella, y entonces nadie puede ocupar el rol de custodia, porque ese rol termina con su temporada.`, `${name} sin fecha de fin.`],
   },
   handover: {
@@ -405,6 +409,8 @@ export function launchPreflight(facts: PreflightFacts, lang: CarryLang = "en"): 
     add("season", !!term, false, term ? w.season.turns(turn.to.name, term) : w.season.noEnd(turn.to.name), "/admin?tab=season");
   } else if (turn.reason === "began_that_day" && turn.running) {
     add("season", !!term, false, term ? w.season.runs(turn.running.name, term) : w.season.noEnd(turn.running.name), "/admin?tab=season");
+  } else if (runsToItsEnd(turn) && term) {
+    add("season", true, false, w.season.runsOn(turn.running!.name, term), "/admin?tab=season");
   } else {
     add("season", false, false, w.season.noNext, "/admin?tab=season");
   }

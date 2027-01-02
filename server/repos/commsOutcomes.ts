@@ -25,6 +25,7 @@
  * Raw SQL lives here and nowhere else.
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
+import { sameAddressIn } from "./exactAddress";
 
 const VILLAGE = "local";
 
@@ -54,7 +55,7 @@ export async function journeyStepCounts(pool: Pool, journeyKey: string, goalStop
       "SUM(m.status = 'bounced' OR m.bounced_at IS NOT NULL) AS bounced, " +
       "SUM(EXISTS (SELECT 1 FROM comms_permissions p WHERE p.contact_id = m.contact_id AND p.kind = m.kind AND p.state = 'no' " +
       "  AND p.changed_at >= m.sent_at AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.evidence, '$.holdOnly')), '') <> 'true') " +
-      " OR EXISTS (SELECT 1 FROM comms_suppressions s WHERE s.village_id = m.village_id AND s.email_key = m.email_key " +
+      ` OR EXISTS (SELECT 1 FROM comms_suppressions s WHERE s.village_id = m.village_id AND ${sameAddressIn("s.email_key", "m.email_key")} ` +
       "  AND s.reason IN ('unsubscribed_all', 'complained') AND s.created_at >= m.sent_at)) AS unsubscribed, " +
       "SUM(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.user_id IN (COALESCE(m.user_id, ''), CONCAT('guest:', COALESCE(m.contact_id, ''))) " +
       "  AND r.status = 'going' AND r.updated_at > m.sent_at AND r.updated_at <= m.sent_at + INTERVAL ? DAY)) AS rsvpd, " +

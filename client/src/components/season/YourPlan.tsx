@@ -32,12 +32,16 @@ import { Link } from "wouter";
 import { Plus, Trash2 } from "lucide-react";
 import { BreathingLoader } from "@/components/natural";
 import ReadFailed from "./ReadFailed";
+import { planningLine } from "./planningLine";
+import { MY_SEASON_WORDS } from "./yourPlanWords";
+import { startsWords } from "./startsWords";
 import { ApplicationChip, QuestPips } from "@/components/seasonPlans/PlanCard";
 import RoleCarryOn from "@/components/seasonPlans/RoleCarryOn";
 import {
   fetchMine,
   fileMine,
   saveMine,
+  type HeldSeat,
   type MinePayload,
   type PlanBody,
 } from "@/components/seasonPlans/seasonPlansApi";
@@ -73,75 +77,8 @@ import {
 } from "@/components/journey/look";
 import type { SeasonGoalView } from "@shared/seasonGoalsView";
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
-
-const measuresMax = PLAN_MEASURES_MAX;
-
-export const MY_SEASON_WORDS = {
-  noSeason: msg({ message: "There is no season to plan yet.", context: "season, your plan tab: no season" }),
-  noSeasonLine: msg({ message: "Planning opens one moon before the next season starts. You will get a notice.", context: "season, your plan tab: no season line" }),
-  open: (closes: string) => {
-    const day = civilDayWords(closes);
-    return msg({ message: `Open until ${day}.`, context: "season, your plan tab: the planning window is open, until a day" });
-  },
-  before: (opens: string) => {
-    const day = civilDayWords(opens);
-    return msg({ message: `Opens on ${day}.`, context: "season, your plan tab: the planning window is not open yet, opens on a day" });
-  },
-  closed: msg({ message: "The window has closed. You can still file.", context: "season, your plan tab: closed" }),
-  rolesHeading: msg({ message: "Your roles", context: "season, your plan tab: roles heading" }),
-  noRoles: msg({ message: "You hold no roles yet.", context: "season, your plan tab: no roles" }),
-  carryOn: msg({ message: "Carry on", context: "season, your plan tab: carry on" }),
-  handBack: msg({ message: "Hand it back", context: "season, your plan tab: hand back" }),
-  notSure: msg({ message: "Not sure", context: "season, your plan tab: not sure" }),
-  handingBackLine: msg({ message: "You hand this role back when the season turns.", context: "season, your plan tab: handing back line" }),
-  carryingOn: msg({ message: "You asked to carry on", context: "season, your plan tab: carrying on" }),
-  heldThrough: msg({ message: "You hold it through your application", context: "season, your plan tab: held through" }),
-  applyMembersOnly: msg({ message: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.", context: "season, your plan tab: apply members only" }),
-  applyHeading: msg({ message: "Make a proposal for a role", context: "season, your plan tab: apply heading" }),
-  applyLine: msg({ message: "Ask the village for any role on the chart. You pick up to three in one proposal.", context: "season, your plan tab: apply line" }),
-  apply: msg({ message: "Make a proposal for a role", context: "season, your plan tab: apply" }),
-  applicationsHeading: msg({ message: "Your proposals this season", context: "season, your plan tab: applications heading" }),
-  partHeading: msg({ message: "Your part", context: "season, your plan tab: part heading" }),
-  partLine: msg({ message: "What you will do this season. You file it. Nobody votes on it.", context: "season, your plan tab: part line" }),
-  aim: msg({ message: "Your aim", context: "season, your plan tab: aim" }),
-  aimHelp: msg({ message: "What will be true at the end of the season because of you.", context: "season, your plan tab: aim help" }),
-  quests: msg({ message: "Quests a moon", context: "season, your plan tab: quests" }),
-  fewest: msg({ message: "Fewest", context: "season, your plan tab: fewest" }),
-  most: msg({ message: "Most", context: "season, your plan tab: most" }),
-  thisMoon: msg({ message: "Done this moon", context: "season, your plan tab: this moon" }),
-  measures: msg({ message: "How you measure your work", context: "season, your plan tab: measures" }),
-  measure: msg({ message: "Measure", context: "season, your plan tab: measure" }),
-  target: msg({ message: "Target", context: "season, your plan tab: target" }),
-  addMeasure: msg({ message: "Add a measure", context: "season, your plan tab: add measure" }),
-  removeMeasure: msg({ message: "Remove this measure", context: "season, your plan tab: remove measure" }),
-  suggested: msg({ message: "Suggested. Saved when you save.", context: "season, your plan tab: suggested" }),
-  fromRoles: msg({ message: "From your roles", context: "season, your plan tab: from roles" }),
-  fromRolesLine: msg({ message: "Add one, then set your own target.", context: "season, your plan tab: from roles line" }),
-  pickUpTo: msg({ message: `Pick up to ${measuresMax}.`, context: "season, your plan tab: pick up to" }),
-  add: msg({ message: "Add", context: "season, your plan tab: add" }),
-  added: msg({ message: "Added", context: "season, your plan tab: added" }),
-  addNamed: (measure: string) => msg({ message: `Add ${measure}`, context: "season, your plan tab: add named" }),
-  fromTerms: msg({ message: "From its terms", context: "season, your plan tab: from terms" }),
-  fromAnswersFor: msg({ message: "What it answers for", context: "season, your plan tab: from answers for" }),
-  termsTarget: (target: string) => msg({ message: `Aims for ${target}.`, context: "season, your plan tab: terms target" }),
-  noRoleMeasures: msg({ message: "Your roles do not list what they answer for yet.", context: "season, your plan tab: no role measures" }),
-  applyForMeasures: msg({ message: "Make a proposal for a role to see measures from its role.", context: "season, your plan tab: apply for measures" }),
-  save: msg({ message: "Save", context: "season, your plan tab: save" }),
-  file: msg({ message: "File my season", context: "season, your plan tab: file" }),
-  saved: msg({ message: "Saved.", context: "season, your plan tab: saved" }),
-  filedNow: msg({ message: "Filed. The village can read your season.", context: "season, your plan tab: filed now" }),
-  filedOn: (on: string) => {
-    const day = civilDayWords(on);
-    return msg({ message: `Filed on ${day}.`, context: "season, your plan tab: the plan was filed, on a day" });
-  },
-  changed: msg({ message: "You have changes that are not filed yet.", context: "season, your plan tab: changed" }),
-  notFiled: msg({ message: "Not filed yet.", context: "season, your plan tab: not filed" }),
-  commonsEyebrow: msg({ message: "What we tend together", context: "season, your plan tab: commons eyebrow" }),
-  commonsHeading: msg({ message: "The commons", context: "season, your plan tab: commons heading" }),
-} as const;
 
 interface Measure {
   measure: string;
@@ -154,6 +91,25 @@ const suggestedInputClass = inputClass.replace(
   "border-border bg-background",
   "border-dashed border-notice bg-notice/10"
 );
+
+/** Whether "Carry on" for the season is what this role is offered: never beside the moon's own, nor when its place is taken. */
+const asksSeason = (s: HeldSeat): boolean => !s.moonAsksOn && !s.placeTaken;
+
+/**
+ * What a member asked for on a role they hold. `app` speaks for the role: the application they hold it through, or their
+ * newest one that is open or accepted. A refusal is shown and stands in nobody's way, and nor do the terms a role was
+ * held on until they ended: after either, "Carry on" is offered again.
+ */
+function askedOn(seat: HeldSeat, applications: MinePayload["applications"]) {
+  const on = applications.filter(a => a.seats.some(s => s.id === seat.id));
+  const speaks = on.filter(
+    a => a.status !== "not-adopted" && !(seat.lapsed && a.id === seat.heldThrough)
+  );
+  return {
+    app: speaks.find(a => a.id === seat.heldThrough) ?? speaks.pop(),
+    refused: on.filter(a => a.status === "not-adopted").pop(),
+  };
+}
 
 /** The same measure in other words of case and spacing. */
 const measureKey = (s: string) =>
@@ -322,6 +278,8 @@ export function commonsFor(
 export interface PlanStatus {
   state: "loading" | "error" | "no-season" | "ready";
   filed: boolean;
+  /** No plan filed, and a role asked for: that counts. */
+  sent?: boolean;
   changed: boolean;
   window: "before" | "open" | "closed" | null;
   seasonName: string | null;
@@ -445,6 +403,7 @@ export default function YourPlan({
     onStatus({
       state: state === "ready" ? (season ? "ready" : "no-season") : state,
       filed: !!data?.filed?.filedOn,
+      sent: !!data?.sent,
       changed: !!data?.changedSinceFiling,
       window: data?.window?.state ?? null,
       seasonName: season?.name ?? null,
@@ -519,9 +478,6 @@ export default function YourPlan({
 
   const season = data?.season ?? null;
   const w = data?.window ?? null;
-  const appsBySeat = new Map<string, MinePayload["applications"][number]>();
-  for (const a of data?.applications ?? [])
-    for (const s of a.seats) if (!appsBySeat.has(s.id)) appsBySeat.set(s.id, a);
 
   if (state === "loading") {
     return (
@@ -556,21 +512,15 @@ export default function YourPlan({
         </p>
         <h2 className={`${H2} mt-1`}>{season.name}</h2>
         {w && (
-          <p className="mt-2 text-muted-foreground">
-            {w.state === "open"
-              ? i18n._(MY_SEASON_WORDS.open(w.closesOn))
-              : w.state === "before"
-                ? i18n._(MY_SEASON_WORDS.before(w.opensOn))
-                : i18n._(MY_SEASON_WORDS.closed)}
-          </p>
+          <p className="mt-2 text-muted-foreground">{planningLine(w)}</p>
         )}
         <p
-          className={`mt-2 text-sm font-semibold ${data.filed?.filedOn && !data.changedSinceFiling ? "text-open" : "text-notice"}`}
+          className={`mt-2 text-sm font-semibold ${(data.filed?.filedOn ? !data.changedSinceFiling : data.sent) ? "text-open" : "text-notice"}`}
           role="status"
         >
           {data.filed?.filedOn
             ? i18n._(MY_SEASON_WORDS.filedOn(data.filed.filedOn))
-            : i18n._(MY_SEASON_WORDS.notFiled)}
+            : i18n._(data.sent ? MY_SEASON_WORDS.sent : MY_SEASON_WORDS.notFiled)}
           {data.changedSinceFiling ? ` ${i18n._(MY_SEASON_WORDS.changed)}` : ""}
         </p>
       </header>
@@ -584,6 +534,15 @@ export default function YourPlan({
         <h2 id="ms-seats" className={`${H2} mt-1`}>
           {i18n._(MY_SEASON_WORDS.rolesHeading)}
         </h2>
+        {/* What "Carry on" does and when it takes effect, once for every role it is offered on. A reader who may not
+            propose yet reads that under the next heading, and gets no button here that ends in a refusal. */}
+        {data.mayApply !== false &&
+          data.heldSeats.some(s => asksSeason(s) && !askedOn(s, data.applications).app) && (
+            <p className="mt-2 text-muted-foreground" data-carry-on-line="">
+              {i18n._(MY_SEASON_WORDS.carryOnOpens)}{" "}
+              {startsWords(season.begun ? null : season.startsOn)}
+            </p>
+          )}
         {data.heldSeats.length === 0 ? (
           <p className="mt-2 text-muted-foreground">
             {i18n._(MY_SEASON_WORDS.noRoles)}
@@ -591,7 +550,8 @@ export default function YourPlan({
         ) : (
           <ul className="mt-3 space-y-3">
             {data.heldSeats.map(seat => {
-              const app = appsBySeat.get(seat.id);
+              const { app, refused } = askedOn(seat, data.applications);
+              const shown = app ?? refused;
               const back = handingBack.includes(seat.id);
               const lit = renew === seat.id;
               return (
@@ -605,7 +565,7 @@ export default function YourPlan({
                       {seat.name}
                       {/* The term warning's ?renew= names this role: a gold chip says so in both modes (the weathered
                           frame in light mode hides the ring). */}
-                      {lit && (
+                      {lit && !seat.placeTaken && (
                         <span className={CHIP} data-renew-chip="">
                           <Trans context="season page">Renew this role</Trans>
                         </span>
@@ -613,22 +573,49 @@ export default function YourPlan({
                     </p>
                     {seat.termEndsOn && (
                       <p className="text-sm text-muted-foreground">
-                        <Trans context="MySeason, p">
-                          Term until {civilDayWords(seat.termEndsOn)}
-                        </Trans>
+                        {seat.termOver ? (
+                          i18n._(MY_SEASON_WORDS.termEnded(seat.termEndsOn))
+                        ) : (
+                          <Trans context="MySeason, p">
+                            Term until {civilDayWords(seat.termEndsOn, i18n.locale)}
+                          </Trans>
+                        )}
                       </p>
                     )}
                   </div>
-                  {app ? (
+                  {/* Somebody who has asked reads where their asking stands below, and is not asked again. What the role
+                      lends is off until the village says yes, so that they still read. */}
+                  {seat.lapsed && !seat.termOver && (!app || seat.powersOff) && (
+                    <p className="mt-2 text-sm text-foreground">
+                      {i18n._(MY_SEASON_WORDS.chooseAgain)}
+                      {seat.powersOff && ` ${i18n._(MY_SEASON_WORDS.powersOff)}`}
+                    </p>
+                  )}
+                  {shown && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-sm text-muted-foreground">
-                        {seat.heldThrough === app.id
+                        {seat.heldThrough === shown.id
                           ? i18n._(MY_SEASON_WORDS.heldThrough)
                           : i18n._(MY_SEASON_WORDS.carryingOn)}
                         :
                       </span>
-                      <ApplicationChip app={app} />
+                      <ApplicationChip app={shown} />
                     </div>
+                  )}
+                  {app ? null : seat.moonAsksOn ? (
+                    <p className="mt-2 text-sm text-foreground">
+                      {i18n._(MY_SEASON_WORDS.byMoon(seat.moonAsksOn))}
+                    </p>
+                  ) : seat.placeTaken ? (
+                    <p className="mt-2 text-sm text-foreground">
+                      {i18n._(MY_SEASON_WORDS.placeTaken)}{" "}
+                      <Link
+                        href="/roles"
+                        className="inline-flex min-h-11 items-center font-semibold text-notice underline underline-offset-2"
+                      >
+                        {i18n._(MY_SEASON_WORDS.openRoles)}
+                      </Link>
+                    </p>
                   ) : (
                     <div
                       className="mt-3 flex flex-wrap gap-2"
@@ -638,16 +625,18 @@ export default function YourPlan({
                         context: "season page",
                       })}
                     >
-                      <Link
-                        href={applyHref({
-                          seasonId: season.id,
-                          renew: seat.id,
-                          supersedes: seat.heldThrough,
-                        })}
-                        className={BTN_PRIMARY}
-                      >
-                        {i18n._(MY_SEASON_WORDS.carryOn)}
-                      </Link>
+                      {data.mayApply !== false && (
+                        <Link
+                          href={applyHref({
+                            seasonId: season.id,
+                            renew: seat.id,
+                            supersedes: seat.heldThrough,
+                          })}
+                          className={BTN_PRIMARY}
+                        >
+                          {i18n._(MY_SEASON_WORDS.carryOn)}
+                        </Link>
+                      )}
                       <button
                         type="button"
                         aria-pressed={back}
@@ -927,6 +916,8 @@ export default function YourPlan({
           beside it, so it never covers the field being typed. On a wide screen it is the panel that closes the plan. */}
       <div
         className="z-20 flex items-center gap-2 border-t border-border bg-card p-2 max-sm:sticky max-sm:bottom-[var(--tabbar-h,0px)] max-sm:-mx-4 sm:rounded-2xl sm:border sm:p-6 sm:shadow-sm"
+        // The companion button stood on top of "File my season" on a phone.
+        data-hides-fab-phone=""
         data-plan-actions=""
       >
         <button

@@ -23,6 +23,7 @@
  * which imports the review lib that reads `invitationDoorOf`: the holders'
  * rule is handed in.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { closedLetter, DECIDE_WORDS, greetingName, openInviteId, openProposalHref } from "../../shared/openProposalDecide";
@@ -31,6 +32,7 @@ import { inviteById } from "../repos/memberInvites";
 import * as store from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import { languageOf } from "./applicantLanguage";
+import { roleNamesForLetter } from "./roleWords";
 import { statusLinkFor } from "./applicantUpdates";
 import { wordsIn } from "../../shared/applicantWords";
 import { escapeHtml } from "./comms/mailer";
@@ -58,7 +60,7 @@ export async function invitationDoorOf(pool: Pool, p: Pick<store.StoredOpenPropo
 export interface AskDeps {
   getPool(): Pool;
   notify(input: NotifyInput): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   now(): Date;
   /** Who may make a new invitation: the adopting power's rule (server/lib/openProposalDecide.ts `decideRule`). */
   rule(): Promise<HandOpenerRule>;
@@ -87,10 +89,10 @@ export async function askForNewInvitation(deps: AskDeps, ref: string): Promise<A
   const rule = await deps.rule();
   if (rule.who === "live-holders" && rule.holders.length) {
     for (const userId of rule.holders) {
-      await deps.notify({ userId, type: "application_new_invitation_asked", title, link, actorUserId: null, dedupeKey: `${key}:${userId}` });
+      await deps.notify({ userId, type: "application_new_invitation_asked", title, link, actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.newInvitationAsked", params: { roles } } });
     }
   } else {
-    await deps.notifyAdmins("application_new_invitation_asked", title, key, link);
+    await deps.notifyAdmins("application_new_invitation_asked", title, key, link, undefined, { words: { key: "application.newInvitationAsked", params: { roles } } });
   }
   return { ok: true, door: "asked" };
 }
@@ -125,7 +127,8 @@ export async function closedEmailFor(pool: Pool, deps: ClosingDeps, p: store.Sto
   if (!p.email) return null;
   const roleIds = p.body.roles.map((r) => r.roleId);
   const teamRole = deps.onboardingRole().trim();
-  const names = await review.roleNamesById(pool, teamRole ? [...roleIds, teamRole] : roleIds);
+  // In the applicant's language (rehearsal finding 5).
+  const names = await roleNamesForLetter(pool, teamRole ? [...roleIds, teamRole] : roleIds, languageOf(p));
   const village = deps.projectName();
   const site = deps.siteUrl().replace(/\/+$/, "");
   const firstName = greetingName(p.name);

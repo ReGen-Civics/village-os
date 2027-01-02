@@ -315,6 +315,7 @@ const RENDERED_FIELDS = [
   "withheld",
   "membersOnly",
   "movedToSecret",
+  "valueKind",
 ];
 
 /** What each type means, in a founder's words. Every member needs one. */
@@ -484,6 +485,7 @@ function readVariable(def, index, types, rings, timings, ringOf, applyTimingOf, 
     withheld: def.withheld === true,
     membersOnly: def.membersOnly === true,
     movedToSecret: def.movedToSecret ?? null,
+    valueKind: def.valueKind ?? null,
   };
 }
 
@@ -642,6 +644,8 @@ function variableSection(v) {
     ["Range", rangeOf(v)],
   ];
   if (v.unit) rows.push(["Counted in", v.unit]);
+  // A value of role ids is shown by the roles' names on every card and page (shared/roleIdsValue.ts).
+  if (v.valueKind === "roleIds") rows.push(["Holds", "role ids from the org chart, shown by the roles' names"]);
   if (v.blank) rows.push(["Left blank", `${v.blank}, and 0 is the number zero`]);
   rows.push(["Who may change it", RING_GLOSS[v.ring].short]);
   rows.push(["A change takes effect", TIMING_GLOSS[v.applyTiming].short]);

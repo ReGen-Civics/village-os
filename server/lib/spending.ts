@@ -94,10 +94,28 @@ export function sendRefusal(slug: string): string | null {
   if (MODULE_VOUCHERS.has(def.slug)) {
     return `${def.name} buys one thing from the village and cannot be passed on`;
   }
+  if (def.expiryPolicy) {
+    return `${def.name} is spent at the village's ventures and stays with the person it was given to`;
+  }
   if (!def.transferable) {
     return `${def.name} is set to stay put. An admin can open sending in the token registry`;
   }
   return null;
+}
+
+/**
+ * Why this token cannot be paid to a venture's account, or null when it can (credits lane, prototype).
+ *
+ * `sendRefusal` with one difference: a token that expires (a usage credit) may be paid to a venture even though it
+ * is never transferable, because spending it at a provider is the only thing it is for, and a provider's balance
+ * never expires. Every other condition is `sendRefusal`'s, by calling it, so the firewall has one spelling.
+ */
+export function providerPayRefusal(slug: string): string | null {
+  const def = tokenDef(slug);
+  if (def?.expiryPolicy && def.governance === "platform" && def.active && !def.isExample && SENDABLE_KINDS.has(def.kind) && !MODULE_VOUCHERS.has(def.slug)) {
+    return null;
+  }
+  return sendRefusal(slug);
 }
 
 /** Every token a member may send right now, in registry order. */
@@ -122,6 +140,28 @@ export function mayToggleTransferable(def: TokenDef): string | null {
   if (MODULE_VOUCHERS.has(def.slug)) {
     return `${def.name} belongs to a module that issues it against its own service, so it stays where it was issued`;
   }
+  if (def.expiryPolicy) {
+    return `${def.name} expires for the person it was given to, so it is never sent between members`;
+  }
+  return null;
+}
+
+/**
+ * May an admin set (or clear) this token's expiry policy? A refusal sentence or null (0465, credits lane).
+ *
+ * The policy is fixed from the token's first movement. Turning expiry ON for a token with history could meet
+ * member-to-member rows the boot check B2 refuses, and turning it OFF would hand members a token whose balances
+ * were promised to expire. A fresh token can be set either way. Sending must be closed first, because a token
+ * that expires is never sent between members (boot check B1).
+ */
+export function expiryPolicyRefusal(def: TokenDef, wanted: string | null, hasHistory: boolean): string | null {
+  if (def.governance !== "platform") return `${def.name} is a read-only mirror. What it does is decided where it is governed`;
+  if (def.isExample) return `${def.name} is a standing example. Create your own token first`;
+  if (def.kind !== "credit") return `Only a credit token can expire. ${def.name} is a ${def.kind} token`;
+  if (MODULE_VOUCHERS.has(def.slug)) return `${def.name} belongs to a module and keeps the rules that module gives it`;
+  if ((def.expiryPolicy ?? null) === wanted) return null;
+  if (hasHistory) return `${def.name} has already moved, so whether it expires stays as it was. Create a new token for credits that expire`;
+  if (wanted && def.transferable) return `Close sending on ${def.name} first. A token that expires stays with the person it was given to`;
   return null;
 }
 

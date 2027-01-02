@@ -26,6 +26,7 @@ import { live } from "@/components/seasonPlaces/liveWords";
 const PLAN_CARD_MSGS = {
   filed: msg({ message: "Filed", context: "season plan card: filed" }),
   notFiled: msg({ message: "Not filed yet", context: "season plan card: not filed" }),
+  sent: msg({ message: "Proposal sent", context: "season plan card: no plan filed, and a role asked for" }),
   changed: msg({ message: "Has changes not filed yet", context: "season plan card: changed" }),
   holds: msg({ message: "Holds", context: "season plan card: holds" }),
   handsBack: msg({ message: "Hands back", context: "season plan card: hands back" }),
@@ -186,11 +187,13 @@ export default function PlanCard({
           )}
         </H>
         <span
-          className={`text-sm font-semibold ${card.filed ? "text-open" : "text-muted-foreground"}`}
+          className={`text-sm font-semibold ${card.filed || card.sent ? "text-open" : "text-muted-foreground"}`}
         >
           {card.filed
             ? `${PLAN_CARD_WORDS.filed}${card.filedOn ? ` ${civilDayWords(card.filedOn)}` : ""}`
-            : PLAN_CARD_WORDS.notFiled}
+            : card.sent
+              ? PLAN_CARD_WORDS.sent
+              : PLAN_CARD_WORDS.notFiled}
         </span>
       </header>
 

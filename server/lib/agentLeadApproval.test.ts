@@ -485,7 +485,7 @@ describe.skipIf(!configured)("a write recorded first and then refused, on the re
 
 describe("the memory outbox sends an approval record as one Governance document", () => {
   const tools = new Map([["save_document", { name: "save_document", inputSchema: { properties: { title: {}, summary: {}, key_points: {}, category: {}, asserted_by: {}, source_date: {} } } }]]);
-  const payload = { record: "agent_approval", writeKey: "k1", what: "Changed a role card's words", target: "r-1", method: "PUT", changed: ["aim"], approvedBy: "The lead", approvalNote: "Yes.", at: "2026-11-11T10:00:00.000Z" };
+  const payload = { record: "agent_approval", writeKey: "k1", what: "Changed a role card's words", target: "r-1", method: "PUT", changed: ["aim"], approvedBy: "The lead", approvalNote: "Yes.", at: "2026-11-11T10:00:00.000Z", confirmedInAppAt: null };
 
   it("plans save_document with who approved it, the note and the date", () => {
     const plan = planSend(tools as any, { kind: "decision_record", payload });
@@ -496,6 +496,14 @@ describe("the memory outbox sends an approval record as one Governance document"
     expect(String(plan.args.key_points)).toContain("The agent says The lead approved it. No person confirmed this in the app.");
     expect(String(plan.args.key_points)).toContain("Approval, in the agent's words: Yes.");
     expect(String(plan.args.title)).toContain("(r-1)");
+  });
+
+  it("claims neither a press nor its absence when the queued record never knew", () => {
+    const { confirmedInAppAt: _unknown, ...old } = payload;
+    const plan = planSend(tools as any, { kind: "decision_record", payload: old });
+    const said = String(plan.tool === null ? "" : plan.args.key_points);
+    expect(said).toContain("The village's own audit record says whether a person confirmed it in the app.");
+    expect(said).not.toContain("No person confirmed");
   });
 
   it("waits, and is retried, while the memory offers no save_document", () => {

@@ -2,8 +2,10 @@
  * THE SQL FOR THE PORTAL'S ENTRIES (migration 0425; the contract is shared/entrance.ts).
  * Written by the entrance and read only by the admin list and its CSV (server/routes/entrance.ts).
  */
+import { LOOK_FREE_PREFIXES } from "../../shared/entrance";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { isInterest, isUpdatesAnswer, type Interest, type PortalEntry, type PortalView, type UpdatesAnswer, type VisitorJourney } from "../../shared/entrance";
+import { addressIn, addressIs, eachTwice, EMAIL_KEY_IN, EMAIL_KEY_IS, twice } from "./exactAddress";
 
 export interface NewPortalEntry {
   id: string;
@@ -103,7 +105,7 @@ export async function markPortalSync(db: Pool, id: string, outcome: { at: Date }
 
 /** The addresses kept for one person, so a forget can also take them off the email list. */
 export async function portalEmailsFor(db: Pool, emailKey: string): Promise<string[]> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT DISTINCT email FROM portal_entries WHERE email_key = ? AND synced_at IS NOT NULL", [emailKey]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT DISTINCT email FROM portal_entries WHERE ${EMAIL_KEY_IS} AND synced_at IS NOT NULL`, twice(emailKey));
   return rows.map((r) => String(r.email));
 }
 
@@ -112,10 +114,10 @@ export async function portalEmailsFor(db: Pool, emailKey: string): Promise<strin
  * (`open_role_proposals`), an account (`users`), and forms sent to the village (`submissions`, whose
  * address lives in the form's own JSON). Read-only. Matched on the trimmed, lowercased address.
  */
-/** Whether any account is filed at this address key, so an erasure keyed on the address leaves that account's records alone. */
+/** Whether any account holds this address key, as its main address or an extra one it proved, so an erasure keyed on the address leaves that account's records alone. */
 export async function hasAccountAt(db: Pool, emailKey: string): Promise<boolean> {
   if (!emailKey) return false;
-  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM users WHERE LOWER(TRIM(email)) = ? LIMIT 1", [emailKey]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT 1 FROM users WHERE ${addressIs("LOWER(TRIM(email))")} UNION ALL SELECT 1 FROM member_emails WHERE ${addressIs("email")} LIMIT 1`, [...twice(emailKey), ...twice(emailKey)]);
   return rows.length > 0;
 }
 
@@ -125,18 +127,18 @@ export async function journeysFor(db: Pool, emailKeys: string[]): Promise<Map<st
   if (!keys.length) return out;
   for (const k of keys) out.set(k, { applications: [], account: null, forms: [] });
   const [apps] = await db.query<RowDataPacket[]>(
-    "SELECT email_key, status, UNIX_TIMESTAMP(created_at) AS at_s FROM open_role_proposals WHERE email_key IN (?) AND status <> 'unconfirmed' ORDER BY created_at",
-    [keys],
+    `SELECT email_key, status, UNIX_TIMESTAMP(created_at) AS at_s FROM open_role_proposals WHERE ${EMAIL_KEY_IN} AND status <> 'unconfirmed' ORDER BY created_at`,
+    eachTwice(keys),
   );
   for (const r of apps) out.get(String(r.email_key))?.applications.push({ status: String(r.status), at: new Date(Number(r.at_s) * 1000).toISOString() });
-  const [users] = await db.query<RowDataPacket[]>("SELECT LOWER(TRIM(email)) AS k, id, joined_at, membership_granted, email_verified_at FROM users WHERE LOWER(TRIM(email)) IN (?) AND is_example = 0", [keys]);
+  const [users] = await db.query<RowDataPacket[]>(`SELECT LOWER(TRIM(email)) AS k, id, joined_at, membership_granted, email_verified_at FROM users WHERE ${addressIn("LOWER(TRIM(email))")} AND is_example = 0`, eachTwice(keys));
   for (const r of users) {
     const j = out.get(String(r.k));
     if (j) j.account = { id: String(r.id), joined: new Date(r.joined_at).toISOString(), member: Number(r.membership_granted) === 1, verified: r.email_verified_at != null };
   }
   const [forms] = await db.query<RowDataPacket[]>(
-    "SELECT LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')))) AS k, type, submitted_at FROM submissions WHERE LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')))) IN (?) ORDER BY submitted_at",
-    [keys],
+    `SELECT LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(data, '$.email')))) AS k, type, submitted_at FROM submissions WHERE ${addressIn("LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(data, '$.email'))))")} ORDER BY submitted_at`,
+    eachTwice(keys),
   );
   for (const r of forms) out.get(String(r.k))?.forms.push({ type: String(r.type), at: new Date(r.submitted_at).toISOString() });
   return out;
@@ -144,8 +146,8 @@ export async function journeysFor(db: Pool, emailKeys: string[]): Promise<Map<st
 
 /** Every row for one address goes, on that person's request. Answers how many went. */
 export async function deletePortalEntriesFor(db: Pool, emailKey: string): Promise<number> {
-  await db.query("DELETE v FROM portal_views v JOIN portal_entries e ON e.id = v.entry_id WHERE e.email_key = ?", [emailKey]);
-  const [r] = await db.query("DELETE FROM portal_entries WHERE email_key = ?", [emailKey]);
+  await db.query(`DELETE v FROM portal_views v JOIN portal_entries e ON e.id = v.entry_id WHERE ${addressIs("e.email_key")}`, twice(emailKey));
+  const [r] = await db.query(`DELETE FROM portal_entries WHERE ${EMAIL_KEY_IS}`, twice(emailKey));
   return Number((r as { affectedRows?: number }).affectedRows ?? 0);
 }
 
@@ -194,15 +196,22 @@ export interface EntryLook {
   codeRequired: boolean;
   verified: boolean;
   createdAt: number;
+  /** The pages that count toward the look: every page but the free ones (`lookFree`, shared/entrance.ts). */
   views: number;
+  /** When the first counted page was opened, ms since the epoch; null while none has been. The look's clock starts here. */
+  lookStartedAt: number | null;
   userId: string | null;
 }
+
+/** The SQL that leaves the free pages out of the look's count, and its arguments (`LOOK_FREE_PREFIXES`). */
+const COUNTED_VIEW = LOOK_FREE_PREFIXES.map(() => "v.path <> ? AND v.path NOT LIKE ?").join(" AND ");
+const COUNTED_ARGS = LOOK_FREE_PREFIXES.flatMap((x) => [x, `${x}/%`]);
 
 /** What the gate and the code routes need to know about one entry, or null when it is gone. */
 export async function entryLook(db: Pool, id: string): Promise<EntryLook | null> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT email, email_key, name, locale, is_test, code_required, verified_at, created_at, user_id, (SELECT COUNT(*) FROM portal_views v WHERE v.entry_id = e.id) AS views FROM portal_entries e WHERE id = ? LIMIT 1",
-    [id],
+    `SELECT email, email_key, name, locale, is_test, code_required, verified_at, created_at, user_id, (SELECT COUNT(*) FROM portal_views v WHERE v.entry_id = e.id AND ${COUNTED_VIEW}) AS views, (SELECT MIN(v.at) FROM portal_views v WHERE v.entry_id = e.id AND ${COUNTED_VIEW}) AS look_started FROM portal_entries e WHERE id = ? LIMIT 1`,
+    [...COUNTED_ARGS, ...COUNTED_ARGS, id],
   );
   const r = rows[0];
   if (!r) return null;
@@ -216,6 +225,7 @@ export async function entryLook(db: Pool, id: string): Promise<EntryLook | null>
     verified: r.verified_at != null,
     createdAt: new Date(r.created_at).getTime(),
     views: Number(r.views),
+    lookStartedAt: r.look_started == null ? null : new Date(r.look_started).getTime(),
     userId: r.user_id == null ? null : String(r.user_id),
   };
 }

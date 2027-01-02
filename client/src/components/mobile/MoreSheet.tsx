@@ -26,7 +26,7 @@
  * Roles is not here: it is a tab. It is a whole scene rather than a box of
  * words, so dark mode keeps it in the night (`data-scene`, index.css's
  * DIALOGUE IS SAND), and it is modal, so the corner button steps aside while it
- * is open (index.css hides [data-mobile-fab] under an md:hidden aria-modal).
+ * is open (index.css hides [data-mobile-fab] while an aria-modal is up).
  */
 import { useContext, useEffect, useRef, useState, type ComponentType, type TouchEvent } from "react";
 import { Link, useLocation } from "wouter";
@@ -45,11 +45,13 @@ import { recentPages } from "@/lib/navVisits";
 import { usePathState } from "@/lib/usePath";
 import { sayPath } from "@shared/yourPath";
 import { pageTitleFor } from "@shared/pageTitles";
+import { pageNameIn } from "@/i18n/pageTitleWords";
 import { Firefly, SeasonMark } from "@/components/nav/joyDoors";
 import AccountCount from "@/components/nav/AccountCount";
 import { MenuFirefly } from "@/components/nav/menuFolders";
 import SearchSlot from "@/components/search/SearchSlot";
 import SpeedCards from "./SpeedCards";
+import { usePhoneModal } from "./phoneModal";
 import EditWordsRow from "@/components/words/EditWordsMenuRow";
 
 type AccountLink = NavLink;
@@ -100,6 +102,7 @@ export default function MoreSheet(props: MoreSheetProps) {
 
 function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null }: MoreSheetProps) {
   const { t, i18n } = useLingui();
+  const modal = usePhoneModal();
   const { user, logout } = useAuth();
   const [location] = useLocation();
   // The group the page belongs to is the one shown, so the reader sees where they are before they choose; else the first.
@@ -143,12 +146,12 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
   // and a page shows once in the sheet (the menu's QA, 27 Nov 2026).
   const newcomer = useNewcomer();
   const rest: AccountLink[] = account.filter((a) => !onCards.includes(a.href));
-  // Recent: the last pages opened here, named as the menu names them, else by the page's own title.
+  // Recent: the last pages opened here, named as the menu names them, else by the page's own title in the reader's language.
   const named = new Map<string, string>();
   for (const e of entries) for (const l of isGroup(e) ? itemsOf(e) : [e]) named.set(l.href, l.label);
   for (const a of account) named.set(a.href, a.label);
   const [recent] = useState(() => (user ? recentPages([location.split(/[?#]/)[0] || "/", ...onCards], 4) : []));
-  const recentRows = recent.map((href) => ({ href, label: named.get(href) ?? pageTitleFor(href) })).filter((r) => r.label);
+  const recentRows = recent.map((href) => ({ href, label: named.get(href) ?? pageNameIn(pageTitleFor(href), i18n) })).filter((r) => r.label);
   // The greeting: the member's first name and their one next step (shared/yourPath.ts), as the root strip says it.
   const { path } = usePathState();
   const step = user && path && !path.visitor ? sayPath(path, i18n.locale).step : null;
@@ -179,7 +182,7 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
       <div
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal}
         aria-label={t({ message: "More", context: "the phone's More sheet, read aloud" })}
         data-scene=""
         className="fixed inset-x-0 z-[70] max-h-[calc(100svh-var(--tabbar-h,4rem)-4rem)] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-4 pt-2 text-card-foreground shadow-sm"

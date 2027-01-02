@@ -10,9 +10,11 @@ import { setupI18n } from "@lingui/core";
 import { cleanup, render } from "@testing-library/react";
 import { DEFAULT_SHARE_NAMES, type ShareNames } from "@shared/contributionToken";
 import { readApplyBy, readSections } from "@shared/roleCardSections";
-import { applyByParts, ceilingAmounts, frontKind, frontPay, payMixParts, payMixWords, pillKind, soonIsPaid, volunteerLine } from "./frontWords";
+import { applyByParts, ceilingAmounts, comingSoonSeat, filledSeat, frontKind, frontPay, payMixParts, payMixWords, pillKind, soonIsPaid, volunteerLine } from "./frontWords";
 import FoundingTeam, { type FoundingRole } from "./FoundingTeam";
 import ComingSoonRoles from "./ComingSoonRoles";
+import PaySplitMini from "./PaySplitMini";
+import { FillMeter } from "./lineupParts";
 
 vi.mock("@/lib/natureArt", () => ({ useRoleArt: () => () => null }));
 
@@ -48,6 +50,32 @@ describe("the front's words", () => {
     expect(pillKind(null)).toBe("open");
     expect(volunteerLine(i18n, "volunteer")).toBe("Volunteer role");
     expect(volunteerLine(i18n, "paid")).toBeNull();
+  });
+
+  it("never calls a coming-soon role open: its pill says upcoming (Nikita's QA, 9 Dec 2026)", () => {
+    expect(pillKind("paid", true)).toBe("upcomingPaid");
+    expect(pillKind("volunteer", true)).toBe("upcoming");
+    expect(pillKind(null, true)).toBe("upcoming");
+    expect(comingSoonSeat({ comingSoon: true })).toBe(true);
+    // A venture brings its own proposal, and a filled role is not waiting: neither is coming soon.
+    expect(comingSoonSeat({ comingSoon: true, futureVenture: true })).toBe(false);
+    expect(comingSoonSeat({ comingSoon: true, state: "filled" })).toBe(false);
+    expect(comingSoonSeat({ comingSoon: false })).toBe(false);
+    expect(comingSoonSeat(null)).toBe(false);
+  });
+
+  it("calls a covered role filled, never open, unless it still asks for more players (the roles e2e pass, 9 Dec 2026)", () => {
+    expect(pillKind("paid", false, true)).toBe("filled");
+    expect(pillKind("volunteer", true, true)).toBe("filled");
+    // The fill decides where it was sent: a shared role stays open below its target (ruling 4, 14 Nov 2026).
+    expect(filledSeat({ state: "filled" }, { covered: false })).toBe(false);
+    expect(filledSeat({ state: "open" }, { covered: true })).toBe(true);
+    // Without a fill, the seat's state decides.
+    expect(filledSeat({ state: "filled" })).toBe(true);
+    expect(filledSeat({ state: "partial" })).toBe(false);
+    // "More players welcome" stays open whatever it holds.
+    expect(filledSeat({ state: "filled", recruiting: true }, { covered: true })).toBe(false);
+    expect(filledSeat(null)).toBe(false);
   });
 
   it("keeps the credits share at 0% only when asked, for the mini split", () => {
@@ -192,6 +220,39 @@ describe("the team sheet's front", () => {
   });
 });
 
+describe("the bar that says how much of a role is held", () => {
+  afterEach(cleanup);
+  // Two thin bars of one shape, the pay split's and this one (the live site, 22 Dec 2026).
+  it("is a short, edged gauge on the line of its words, where the pay split's bar runs the width of its legend", () => {
+    const { container } = render(<><PaySplitMini shape={[{ label: "Cash", pct: 60 }, { label: "Equity", pct: 40 }]} names={NAMES} /><FillMeter f={{ heldPct: 0, targetPct: 100, openPct: 100, covered: false }} /></>);
+    const meter = container.querySelector("[data-fill-meter]") as HTMLElement;
+    const bar = meter.querySelector("[data-fill-bar]") as HTMLElement;
+    expect(meter.className).toContain("flex items-center");
+    expect(bar.className).toMatch(/w-16 .*border-border/);
+    expect(bar.className).not.toContain("w-full");
+    expect(bar.nextElementSibling?.textContent).toBe("0% held · 100% open");
+    expect((container.querySelector("[data-pay-segment]")?.parentElement as HTMLElement).className).toContain("w-full");
+  });
+});
+
+describe("the pay split's middle dots", () => {
+  afterEach(cleanup);
+  // The live site at 1151px (22 Dec 2026): "60% cash · 40% Amora tokens ·", then the credits share on the next line.
+  it("stand in front of a share in a gutter the row clips, so a wrapped line neither ends nor starts with one", () => {
+    const { container } = render(<PaySplitMini shape={[{ label: "Cash", pct: 60 }, { label: "Equity", pct: 40 }]} names={NAMES} />);
+    const row = container.querySelector("[data-pay-split-words]") as HTMLElement;
+    const shares = Array.from(row.children);
+    expect(shares).toHaveLength(3);
+    expect(shares.map((s) => (s.textContent ?? "").endsWith("·"))).toEqual([false, false, false]);
+    expect(shares.map((s) => (s.textContent ?? "").startsWith("·"))).toEqual([false, true, true]);
+    // The dot takes a gutter as wide as the row hangs outside the edge that clips it.
+    expect(row.className).toContain("-ml-4");
+    expect(row.parentElement?.className).toContain("overflow-x-clip");
+    for (const s of shares) expect(s.className).toContain("pl-4");
+    for (const d of Array.from(row.querySelectorAll("[data-pay-dot]"))) expect(d.className).toMatch(/absolute left-0 w-4/);
+  });
+});
+
 describe("the team sheet's front with the pay at the top (the lead, 1 Dec 2026)", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })));
@@ -200,6 +261,24 @@ describe("the team sheet's front with the pay at the top (the lead, 1 Dec 2026)"
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("a covered role says Role filled, gives no last day to apply, and is counted filled rather than open", () => {
+    const roles: FoundingRole[] = [
+      { seat: { id: "a", name: "Role A", state: "open", archetypes: [], card: { track: "contractor" } }, circleName: "Anchor Circle", sections: { ...SECTIONS, applyBy: "2099-01-31" } },
+      { seat: { id: "h", name: "Role H", state: "filled", archetypes: [], card: { track: "contractor" } }, circleName: "Anchor Circle", sections: { ...SECTIONS, applyBy: "2099-01-31" } },
+    ];
+    const fill = { a: { heldPct: 0, targetPct: 100, openPct: 100, covered: false }, h: { heldPct: 100, targetPct: 100, openPct: 0, covered: true } };
+    const { container } = render(<FoundingTeam roles={roles} fill={fill} villagePay={{ shape: [{ label: "Cash", pct: 100 }], atRisk: "", note: "" }} />);
+    const frame = (id: string) => container.querySelector(`[data-role-frame="${id}"]`) as HTMLElement;
+    expect(frame("a").querySelector("[data-status-pill]")?.textContent).toBe("Open paid role");
+    expect(frame("a").querySelector("[data-apply-stamp]")).toBeTruthy();
+    expect(frame("h").querySelector("[data-status-pill]")?.textContent).toBe("Role filled");
+    expect(frame("h").querySelector("[data-apply-stamp]")).toBeNull();
+    expect(frame("h").querySelector("[data-apply-ribbon]")).toBeNull();
+    const tally = container.querySelector('[data-testid="lineup-tally"]')?.textContent ?? "";
+    expect(tally).toContain("1 open now");
+    expect(tally).toContain("1 filled");
   });
 
   it("shows the ceiling under the pill and each part's amount, only where the card carries a ceiling for this reader", () => {

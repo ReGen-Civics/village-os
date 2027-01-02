@@ -4,6 +4,7 @@
  *
  *   - From 1024px, under "Read the card" in the card's right column.
  *   - Below 1024px, in one row above the painting.
+ *   - On the role's own page, in the same one row right under the card's act (FullRoleCard.tsx, 23 Dec 2026).
  *
  * Both draw "Apply by 30 November" in semibold, and inside the last week the days left in the accent. The date is
  * real text; a screen reader hears one sentence instead ("Applications close Monday 30 November. 6 days left."). Nothing
@@ -48,7 +49,7 @@ export function ApplyByStamp({ parts, className = "" }: { parts: ApplyByParts; c
   );
 }
 
-/** Below 1024px: the same words in one quiet row above the painting, in place of the gold ribbon. */
+/** The same words in one quiet row: above the painting below 1024px (once a gold ribbon), and under the opened card's act. */
 export function ApplyByRibbon({ parts, className = "" }: { parts: ApplyByParts; className?: string }) {
   return (
     <div className={`flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 px-3 py-2 text-center ${className}`} data-apply-ribbon="">

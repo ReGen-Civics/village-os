@@ -41,6 +41,7 @@ vi.mock("./governanceApi", () => ({
   saveDraft: async (input: { id: string | null }) => ({ ok: true, data: { draft: { id: input.id ?? "d1" } } }),
   deleteDraft: async () => ({ ok: true, data: {} }),
   publishProposal: async () => ({ ok: true, data: {} }),
+  fetchSeatAsked: async () => null, // nobody here is asked for again (SeatAgainCard.test.tsx)
   openAdvisory: async () => ({ ok: true, data: {} }),
 }));
 

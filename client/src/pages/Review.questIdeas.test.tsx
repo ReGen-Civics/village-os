@@ -84,11 +84,34 @@ function serve(quests: unknown[], drops: unknown[] = []) {
   return fetchMock;
 }
 
+/**
+ * Every desk group starts folded (the lead, 8 Dec 2026). These cases are about what each section does once open, so the
+ * page is drawn and then every group is opened, the way a person would before working.
+ */
+function openTheDesk(r: ReturnType<typeof render>) {
+  // The page draws its groups after its first read, so each one is opened as it appears, once: a test that folds one
+  // keeps it folded.
+  const opened = new Set<string>();
+  const open = () => {
+    for (const b of Array.from(r.container.querySelectorAll('[data-testid^="desk-toggle-"]'))) {
+      const id = b.getAttribute("data-testid")!;
+      if (opened.has(id)) continue;
+      opened.add(id);
+      if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+    }
+  };
+  open();
+  new MutationObserver(open).observe(r.container, { childList: true, subtree: true });
+  return r;
+}
+
 const renderReview = () =>
-  render(
-    <Router>
-      <Review />
-    </Router>,
+  openTheDesk(
+    render(
+      <Router>
+        <Review />
+      </Router>,
+    ),
   );
 
 describe("a quest idea on /review says where it came from, and what the person answered", () => {

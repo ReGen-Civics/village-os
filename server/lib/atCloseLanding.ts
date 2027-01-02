@@ -39,8 +39,8 @@
  * at-close executor a later lane adds waits for a person until somebody reads
  * it and adds it here.
  *
- *   `village_launch`: SAFE TO RUN TWICE. Its closer in `server/index.ts` moves
- *   no value. `recordGameStart` is an INSERT IGNORE on `app_config['game-start']`
+ *   `village_launch`: SAFE TO RUN TWICE. Its closer in `server/index.ts` sends
+ *   value only through owed postings keyed by their line, which a second run cannot post twice. `recordGameStart` is an INSERT IGNORE on `app_config['game-start']`
  *   read straight back, and `recordLaunchCarried` is a JSON_SET guarded on
  *   `launchedAt` being absent, so a second run leaves the first instant and the
  *   first ballot. Both notices and the admin bell in its held branch carry a
@@ -256,6 +256,7 @@ export async function tellRollItTookEffect(
     title,
     body: TOOK_EFFECT_BODY,
     keySuffix: "took-effect",
+    words: { key: "ballot.tookEffect", params: { title: b.title } },
     except: [proposerTold],
   });
   if (!b.openedBy || b.openedBy === proposerTold) return rung;
@@ -267,6 +268,7 @@ export async function tellRollItTookEffect(
       body: TOOK_EFFECT_BODY,
       link: decisionLink(b),
       dedupeKey: `bal:${b.id}:took-effect:u${b.openedBy}`,
+      words: { key: "ballot.tookEffect", params: { title: b.title } },
     });
   } catch (e) {
     console.error(`[governance] telling the proposer that ballot ${b.id} took effect failed (the landing stands)`, e);

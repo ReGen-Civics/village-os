@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { Coins, MessageSquare, Wrench } from "lucide-react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { useSeededDraft } from "@/lib/keepTyped";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const inputCls =
@@ -45,26 +46,6 @@ const btnCls =
  * Exported so a panel kept in its own file (`SaberraConfigPanel.tsx`) saves
  * through this same re-read-then-write path instead of a second one.
  */
-/**
- * Fill a panel's boxes from the stored config in the SAME render that first
- * shows them, and again whenever the stored config changes (a load, a save).
- *
- * This was an effect, `useEffect(reset, [config])`, and an effect runs after
- * the paint: for one frame the boxes showed their defaults, and an edit made
- * in that frame was overwritten when the effect landed, so the save bar never
- * rose for it. A loaded runner made that frame long enough for a test to type
- * into (ModuleConfigPanels.saveBar.test.tsx, 1.3.74 batch). Setting state
- * while rendering, keyed on what was last seen, is React's documented way to
- * adjust state when an input changes, and it leaves no frame in between.
- */
-export function useSeedFrom(config: unknown, seed: () => void) {
-  const [seen, setSeen] = useState<unknown>(undefined);
-  if (seen !== config) {
-    setSeen(config);
-    seed();
-  }
-}
-
 export function useModuleConfig(moduleId: string, password: string) {
   const { t } = useLingui();
   const saveFailed = t({ message: "That did not save", context: "module config panels, fallback when the server gives no reason" });
@@ -221,9 +202,7 @@ const toRefs = (rows: CampaignRow[]) =>
 export function CrowdpoolCampaignsEditor({ password, onSaved }: { password: string; onSaved?: () => void }) {
   const { t } = useLingui();
   const { config, lifecycle, loading, write } = useModuleConfig("crowdpool", password);
-  const [rows, setRows] = useState<CampaignRow[]>([]);
-
-  useSeedFrom(config, () => setRows(toRows(config?.villageCampaigns)));
+  const { draft: rows, setDraft: setRows, send } = useSeededDraft<CampaignRow[]>(config, () => toRows(config?.villageCampaigns));
 
   if (loading) return <p className="text-sm text-gray-500"><Trans context="ModuleConfigPanels, p">Loading…</Trans></p>;
 
@@ -281,7 +260,7 @@ export function CrowdpoolCampaignsEditor({ password, onSaved }: { password: stri
         <ConfigSaveBar
           draft={toRefs(rows)}
           stored={toRefs(toRows(config?.villageCampaigns))}
-          write={() => write({ villageCampaigns: toRefs(rows) })}
+          write={() => send(() => write({ villageCampaigns: toRefs(rows) }))}
           onDiscard={() => setRows(toRows(config?.villageCampaigns))}
           onSaved={onSaved}
           what={t({ message: "the linked campaigns", context: "ModuleConfigPanels, save bar" })}
@@ -397,9 +376,17 @@ export function CategoryListEditor({
 }) {
   const { t } = useLingui();
   const { config, lifecycle, loading, write } = useModuleConfig(moduleId, password);
-  const [rows, setRows] = useState<CategoryRow[]>([]);
-
-  useSeedFrom(config, () => setRows(toCategories(config?.categories)));
+  const { draft: rows, setDraft: setRows, send } = useSeededDraft<CategoryRow[]>(
+    config,
+    () => toCategories(config?.categories),
+    // Rows written on while the save ran stay, and the ones it stored are locked from here on. One row for each id: a new
+    // row whose id is still being typed may read like another's for a moment, and stays open.
+    (kept) => {
+      const stored = new Set(toCategories(config?.categories).map((c) => c.id));
+      for (const r of kept) if (r.locked) stored.delete(r.id);
+      return kept.map((r) => (!r.locked && stored.delete(r.id) ? { ...r, locked: true } : r));
+    },
+  );
 
   if (loading) return <p className="text-sm text-gray-500"><Trans context="ModuleConfigPanels, p">Loading…</Trans></p>;
 
@@ -457,7 +444,7 @@ export function CategoryListEditor({
       <ConfigSaveBar
         draft={categoryPayload(rows)}
         stored={categoryPayload(toCategories(config?.categories))}
-        write={() => write({ categories: categoryPayload(rows) })}
+        write={() => send(() => write({ categories: categoryPayload(rows) }))}
         onDiscard={() => setRows(toCategories(config?.categories))}
         what={t({ message: `the ${moduleName} categories`, context: "ModuleConfigPanels, save bar" })}
       />
@@ -491,19 +478,14 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
   const { t } = useLingui();
   const { config, loading, write } = useModuleConfig("resources", password);
   const forum = useModuleConfig("forum", password);
-  const [category, setCategory] = useState("");
-  const [visibleTo, setVisibleTo] = useState("members");
-
   const storedRouting = () => ({
     requestCategory: String(config?.requestCategory ?? "governance"),
     measuredVisibleTo: config?.measuredVisibleTo === "admins" ? "admins" : "members",
   });
-  const reset = () => {
-    const r = storedRouting();
-    setCategory(r.requestCategory);
-    setVisibleTo(r.measuredVisibleTo);
-  };
-  useSeedFrom(config, reset);
+  const { draft, setDraft, send } = useSeededDraft(config, storedRouting);
+  const { requestCategory: category, measuredVisibleTo: visibleTo } = draft;
+  const setCategory = (requestCategory: string) => setDraft((d) => ({ ...d, requestCategory }));
+  const setVisibleTo = (measuredVisibleTo: string) => setDraft((d) => ({ ...d, measuredVisibleTo }));
 
   if (loading) return <p className="text-sm text-gray-500"><Trans context="ModuleConfigPanels, p">Loading…</Trans></p>;
 
@@ -555,10 +537,10 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
       </div>
 
       <ConfigSaveBar
-        draft={{ requestCategory: category, measuredVisibleTo: visibleTo }}
+        draft={draft}
         stored={storedRouting()}
-        write={() => write({ requestCategory: category, measuredVisibleTo: visibleTo })}
-        onDiscard={reset}
+        write={() => send(() => write(draft))}
+        onDiscard={() => setDraft(storedRouting())}
         what={t({ message: "the resources routing", context: "ModuleConfigPanels, save bar" })}
       />
     </div>
@@ -582,16 +564,16 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
 export function AutomationConfigEditor({ password }: { password: string }) {
   const { t } = useLingui();
   const { config, lifecycle, loading, write } = useModuleConfig("automation", password);
-  const [channel, setChannel] = useState("");
-  const [queue, setQueue] = useState("15");
-  const [category, setCategory] = useState("");
-
-  const reset = () => {
-    setChannel(String(config?.youtubeChannelId ?? ""));
-    setQueue(String(config?.maxReadyQueue ?? 15));
-    setCategory(String(config?.forumCategory ?? ""));
-  };
-  useSeedFrom(config, reset);
+  const storedBoxes = () => ({
+    channel: String(config?.youtubeChannelId ?? ""),
+    queue: String(config?.maxReadyQueue ?? 15),
+    category: String(config?.forumCategory ?? ""),
+  });
+  const { draft, setDraft, send } = useSeededDraft(config, storedBoxes);
+  const { channel, queue, category } = draft;
+  const setChannel = (v: string) => setDraft((d) => ({ ...d, channel: v }));
+  const setQueue = (v: string) => setDraft((d) => ({ ...d, queue: v }));
+  const setCategory = (v: string) => setDraft((d) => ({ ...d, category: v }));
   const automationPayload = (c: string, q: string, f: string) => ({ youtubeChannelId: c.trim(), maxReadyQueue: Number(q), forumCategory: f.trim() });
 
   if (loading) return <p className="text-sm text-gray-500"><Trans context="ModuleConfigPanels, p">Loading…</Trans></p>;
@@ -627,8 +609,8 @@ export function AutomationConfigEditor({ password }: { password: string }) {
       <ConfigSaveBar
         draft={automationPayload(channel, queue, category)}
         stored={automationPayload(String(config?.youtubeChannelId ?? ""), String(config?.maxReadyQueue ?? 15), String(config?.forumCategory ?? ""))}
-        write={() => write(automationPayload(channel, queue, category))}
-        onDiscard={reset}
+        write={() => send(() => write(automationPayload(channel, queue, category)))}
+        onDiscard={() => setDraft(storedBoxes())}
         what={t({ message: "the call automation settings", context: "ModuleConfigPanels, save bar" })}
       />
     </div>

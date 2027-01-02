@@ -2,13 +2,17 @@
  * THE START CARD'S CHECKLIST: what members brought that this session can take
  * up. The circle chosen above it decides what is offered (`offeredFor`): that
  * circle's waiting items, then the ones for no circle in particular, each
- * oldest first. A session for no circle is offered only those for no circle.
+ * newest first (the lead, 7 Dec 2026: "whenever showing agenda items show
+ * latest first"). A session for no circle is offered only those for no circle.
  *
  * The page keeps the ticks (`picked`) and drops any that no longer fit, when
  * the circle changes and whenever the list is read again, so a tick is never
- * kept out of sight. The agenda takes the ticked items in the order shown here,
- * and the room reorders them as it likes. Under the list, the minutes they
- * would plan against the session's length, the line the agenda stage shows.
+ * kept out of sight. THE AGENDA DOES NOT TAKE THE ORDER SHOWN HERE: it takes
+ * the ticked items as it always has, whatever has waited longest first
+ * (`agendaOrderFor`), and the room reorders them as it likes. The list turned
+ * newest first; the order a meeting walks its items in did not. Under the
+ * list, the minutes they would plan against the session's length, the line
+ * the agenda stage shows.
  *
  * Each row is one label, at least 44px tall, so the whole row is the tap
  * target. The list scrolls inside a capped box, so a long one never pushes
@@ -16,7 +20,7 @@
  *
  * Nothing is offered: the checklist draws nothing.
  */
-import { LIBRARY_MINUTES, agendaAimFor, offeredFor, type LibraryCard } from "@shared/sessionLibrary";
+import { LIBRARY_MINUTES, agendaAimFor, agendaOrderFor, offeredFor, type LibraryCard } from "@shared/sessionLibrary";
 import { CHIP, HINT, LABEL } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
@@ -53,9 +57,9 @@ export default function StartChecklist({
   if (!offered.length) return null;
   const planned = plannedMinutes(offered, picked);
   const toggle = (id: number) => {
-    // The order shown is the agenda's order, whatever order the ticks came in.
+    // The ticks are kept in the agenda's order (oldest first), whatever order they came in and whatever order is shown.
     const next = picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id];
-    onPicked(offered.map((o) => o.id).filter((o) => next.includes(o)));
+    onPicked(agendaOrderFor(items, circleId).map((o) => o.id).filter((o) => next.includes(o)));
   };
   return (
     <fieldset className="space-y-2">
@@ -66,7 +70,7 @@ export default function StartChecklist({
           const aim = agendaAimFor(c.aim);
           return (
             <li key={c.id}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border bg-muted px-3 py-2.5 text-sm has-[:checked]:border-notice">
+              <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border bg-muted px-3 py-2.5 text-sm ${picked.includes(c.id) ? "border-notice" : "border-border"}`}>
                 <input
                   type="checkbox"
                   className="mt-0.5 size-5 shrink-0 accent-notice"

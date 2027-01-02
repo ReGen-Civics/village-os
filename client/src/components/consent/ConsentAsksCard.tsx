@@ -12,20 +12,24 @@ import type { ProposalCard } from "@shared/circleConsent";
 import { BTN_SECONDARY, CARD, EYEBROW, H2, HINT } from "@/components/journey/look";
 import { ConsentRow } from "./ConsentSection";
 import { fetchMine, fetchStart } from "./consentClient";
+import { useMemberReads } from "@/lib/memberReads";
 
 export default function ConsentAsksCard() {
   const [asks, setAsks] = useState<ProposalCard[] | null>(null);
   const [circle, setCircle] = useState<string | null>(null);
   const [mayPropose, setMayPropose] = useState(false);
 
+  // The circle's consent asks a member: not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
   useEffect(() => {
+    if (!member) return;
     void fetchMine().then((r) => setAsks(r.ok ? r.data.asks : []));
     void fetchStart().then((r) => {
       if (!r.ok) return;
       setCircle(r.data.circle?.name ?? null);
       setMayPropose(!!r.data.circle && r.data.seats.length > 0 && r.data.askedCount > 0);
     });
-  }, []);
+  }, [member]);
 
   // Nothing to answer and nothing this member can send: the card stays out of the way.
   if (asks === null || (asks.length === 0 && !mayPropose)) return null;

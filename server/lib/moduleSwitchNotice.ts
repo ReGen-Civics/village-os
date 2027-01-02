@@ -15,6 +15,7 @@
  */
 import { MODULES_BY_ID, type ModuleLifecycle } from "../../shared/modules";
 import { MODULE_SWITCH_KEY } from "../../shared/moduleSwitch";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 type Notify = (input: {
   userId: string;
@@ -24,6 +25,7 @@ type Notify = (input: {
   link?: string | null;
   actorUserId?: string | null;
   dedupeKey: string;
+  words?: NoticeWordsRef | null;
 }) => unknown;
 
 export interface SwitchNoticeDeps {
@@ -71,6 +73,7 @@ export async function tellSwitchHolders(
         link: `/modules/${ids[0]}`,
         actorUserId: p.proposerId,
         dedupeKey: `module-switch-proposal:${p.proposalId}:${userId}`,
+        words: { key: "governance.proposedTurning", params: { proposerFirstName: p.proposerFirstName, what } },
       });
       sent++;
     }

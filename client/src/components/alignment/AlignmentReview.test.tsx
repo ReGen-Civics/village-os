@@ -75,6 +75,16 @@ describe("the words at Review", () => {
     await waitFor(() => expect(states.at(-1)).toEqual({ words: WORDS, ready: true }));
   });
 
+  it("never says ready before it is known who must confirm, or the button lights up and is taken back", async () => {
+    money = true;
+    fresh = false;
+    const states: ReviewAlignment[] = [];
+    render(<AlignmentReview body={{ seatIds: ["s-1"] }} onState={(s) => states.push(s)} />);
+    await screen.findByPlaceholderText("Your password");
+    await waitFor(() => expect(states.at(-1)?.words).toBe(WORDS));
+    expect(states.filter((s) => s.ready)).toEqual([]);
+  });
+
   it("the password box is labelled, offers the saved password, and Enter confirms (red team U8)", async () => {
     money = true;
     fresh = false;

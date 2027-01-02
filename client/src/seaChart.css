@@ -109,8 +109,10 @@
 :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :not(:only-child):nth-child(3n+2) { --wm-fox: 14% 40%; }
 :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :not(:only-child):nth-child(3n+3) { --wm-fox: 62% 64%; }
 
-/* Cards and the bordered tiles (look.ts TILE, the route doors on /roles) sit on weathered pages, each torn its own way. */
-:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is(.bg-card, .bg-muted.border):is(.rounded-2xl, .rounded-xl):not(button, input, select, textarea, .jw-btn) {
+/* Cards and the bordered tiles (look.ts TILE, the route doors on /roles) sit on weathered pages, each torn its own way.
+   Never inside the admin garden's scope (`.garden`), which the road to launch draws in: its words are light on dark in every
+   mode, so on paper they could not be read (the condition list and Start the Game, 28 Dec 2026). */
+:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is(.bg-card, .bg-muted.border):is(.rounded-2xl, .rounded-xl):not(button, input, select, textarea, .jw-btn):not(.garden *) {
   background:
     radial-gradient(circle at var(--wm-fox), rgb(150 92 34 / 0.16), transparent 6%),
     radial-gradient(ellipse 58% 42% at var(--wm-stain), rgb(168 110 44 / 0.13), transparent 70%),
@@ -125,15 +127,16 @@
 }
 /* A bordered tile (the route doors, py-2) has as little as 8px inside its edge, so its tear is drawn at 9px: the deepest
    bite (the 7 units of inset and the 8 the displacement can move, at 9/18) stays clear of its words. */
-:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) .bg-muted.border:is(.rounded-2xl, .rounded-xl):not(button, input, select, textarea, .jw-btn) {
+:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) .bg-muted.border:is(.rounded-2xl, .rounded-xl):not(button, input, select, textarea, .jw-btn):not(.garden *) {
   border-image: var(--wm-burn) 18 / 9px / 0 round;
   -webkit-mask-box-image: var(--wm-tear) 18 fill / 9px round;
   mask-border: var(--wm-tear) 18 fill / 9px round;
 }
 /* The menus (the header's dropdowns and the account menu) are weathered pages too, but solid: a menu floats over the
    page, and a see-through page let the headline under it show through its labels (the menu's QA, round 3). The same
-   foxing and stain, laid on the solid paper the dialogs use. */
-:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is([data-nav-dropdown], #account-menu) {
+   foxing and stain, laid on the solid paper the dialogs use. So is a card that lies on a film (the camp's first card
+   and its door), for the same reason. */
+:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is([data-nav-dropdown], [data-on-film], #account-menu) {
   background:
     radial-gradient(circle at var(--wm-fox), rgb(150 92 34 / 0.16), transparent 6%),
     radial-gradient(ellipse 58% 42% at var(--wm-stain), rgb(168 110 44 / 0.13), transparent 70%),
@@ -142,7 +145,7 @@
 :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-cream, .bg-cream\/90):not(input, select, textarea) {
   background-color: var(--pal-day-panel) !important;
 }
-:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) .bg-muted:not(a, button, input, select, textarea, .jw-btn) {
+:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) .bg-muted:not(a, button, input, select, textarea, .jw-btn):not(.garden *) {
   background-color: var(--pal-day-tile-glass) !important;
 }
 
@@ -162,7 +165,7 @@
   box-shadow: 0 1px 0 var(--pal-day-rule), 0 4px 0 -2px var(--pal-day-rule);
 }
 /* The torn edge replaces a link tile's hover border, so the hover deepens the scorch. */
-:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) a.bg-muted.border:is(.rounded-2xl, .rounded-xl):hover {
+:root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) a.bg-muted.border:is(.rounded-2xl, .rounded-xl):hover:not(.garden *) {
   box-shadow: inset 0 0 8px rgb(70 32 6 / 0.7), inset 0 0 30px rgb(128 66 16 / 0.55) !important;
 }
 /* The mask would cut a focus ring off with the edge, so a focused sheet shows whole. */
@@ -304,5 +307,5 @@
   :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) { background-image: none !important; }
   :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) body::before { display: none; }
   :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) main h1.font-display::after { display: none; }
-  :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is(.bg-card, .bg-muted.border):is(.rounded-2xl, .rounded-xl) { border-image: none; -webkit-mask-box-image: none; mask-border: none; border-radius: 1rem !important; background: var(--pal-day-panel) !important; box-shadow: none !important; }
+  :root[data-mode="light"][data-paper="sea-chart"]:not(:has(.admin-root)) :is(.bg-card, .bg-muted.border):is(.rounded-2xl, .rounded-xl):not(.garden *) { border-image: none; -webkit-mask-box-image: none; mask-border: none; border-radius: 1rem !important; background: var(--pal-day-panel) !important; box-shadow: none !important; }
 }

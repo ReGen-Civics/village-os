@@ -109,6 +109,7 @@ export default function GatheringSeed({
             body: JSON.stringify({
               status: "going",
               occurrenceKey: g.occurrenceKey,
+              seatPrice: 0, // the yes is to a free evening
             }),
           })
         : await gameFetch(

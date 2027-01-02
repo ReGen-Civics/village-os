@@ -46,13 +46,14 @@ import {
   type ExportDelivery,
 } from "../repos/exportGrants";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export { DATABASE_EXPORT };
 
 export interface ExportVoteDeps {
   pool: Pool;
   members: { byId(id: string): Promise<any | null> };
-  notify(input: { userId: string; type: string; title: string; body: string; link?: string; actorUserId?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify(input: { userId: string; type: string; title: string; body: string; link?: string; actorUserId?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
 }
 
 export type PutExportToVillage =
@@ -150,9 +151,9 @@ export async function putExportToVillage(
  * IDEMPOTENT: a second `execute` finds the grant already recorded.
  */
 export function exportVoteCloser(deps: ExportVoteDeps): SubjectCloser {
-  const tell = async (userId: string, b: BallotRow, title: string, body: string, key: string, actorId: string | null) => {
+  const tell = async (userId: string, b: BallotRow, title: string, body: string, key: string, actorId: string | null, words?: NoticeWordsRef | null) => {
     try {
-      await deps.notify({ userId, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });
+      await deps.notify({ userId, type: "governance", title, body, link: decisionLink(b), actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}`, words });
     } catch (e) {
       console.error("[export vote] could not tell", userId, "how an export vote ended:", b.id, e);
     }
@@ -162,7 +163,7 @@ export function exportVoteCloser(deps: ExportVoteDeps): SubjectCloser {
       const out: CloseRouting = { applied: [], held: null, proposerTold: null };
       if (outcome === "passed") return out;
       out.proposerTold = b.openedBy;
-      await tell(b.openedBy, b, `The village did not authorise this export: ${b.title}`, "Nothing leaves.", "export-not-carried", actorId);
+      await tell(b.openedBy, b, `The village did not authorise this export: ${b.title}`, "Nothing leaves.", "export-not-carried", actorId, { key: "governance.exportNotAuthorised", params: { title: b.title } });
       return out;
     },
     execute: async (b, actorId) => {
@@ -176,8 +177,9 @@ export function exportVoteCloser(deps: ExportVoteDeps): SubjectCloser {
         "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes.",
         "export-granted",
         actorId,
+        { key: "governance.exportAuthorised", params: {} },
       );
-      await tell(b.openedBy, b, `The village carried this: ${b.title}`, "The steward it names may now download one copy.", "export-carried", actorId);
+      await tell(b.openedBy, b, `The village carried this: ${b.title}`, "The steward it names may now download one copy.", "export-carried", actorId, { key: "governance.exportCarried", params: { title: b.title } });
       return out;
     },
   };

@@ -36,7 +36,7 @@ export const ORG_REDEMPTION_RATE_KEY = "ledger.org_redemption_rate";
 export const ORG_REDEMPTION_CURRENCIES_KEY = "ledger.org_redemption_currencies";
 /**
  * The cash-out fee, a percentage of what a redemption is worth, snapshotted on each request at the ask as basis
- * points (0467). Ships at 0, which is no fee: the lead sets it (8 Dec 2026). A fee is not a cap, so 0 here means
+ * points. Ships at 0, which is no fee: the lead sets it (8 Dec 2026). A fee is not a cap, so 0 here means
  * nothing is kept, never "closed".
  */
 export const ORG_REDEMPTION_FEE_KEY = "ledger.org_redemption_fee_pct";
@@ -92,7 +92,7 @@ export interface OrgRedemptionQuote {
   fxAsOf: string | null;
   /** Minor units of `currency` for one whole credit. */
   rateMinor: number;
-  /** Minor units of `currency` the Treasury is asked to pay. */
+  /** Minor units of `currency` the credits are worth. What the Treasury pays is this less the fee (`orgRedemptionNet`). */
   grossMinor: number;
 }
 
@@ -135,7 +135,7 @@ export function quoteOrgRedemption(input: {
   };
 }
 
-/** A fee percentage as the whole basis points a row stores (0467). Broken or negative is 0; above 100% is 100%. */
+/** A fee percentage as the whole basis points a row stores. Broken or negative is 0; above 100% is 100%. */
 export function feeBpsOf(pct: number): number {
   const n = Math.round(Number(pct) * 100);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 10000) : 0;
@@ -147,7 +147,7 @@ export function feeBpsOf(pct: number): number {
  * THE FEE COMES OUT OF THE PAYMENT AND NEVER OFF THE BURN, the member redemption's ruling 23 ("take the fee from the
  * payment, happens off platform, platform just informs") applied to a venture. The credits retired at confirmation
  * are the credits asked for, in full; the village keeps the fee out of the money it pays off the platform, and
- * nothing about the fee is posted to the ledger. A row from before 0467 (null) has no fee.
+ * nothing about the fee is posted to the ledger. A row from before the fee (null) has none.
  */
 export function orgRedemptionNet(grossMinor: number, feeBps: number | null): { feeMinor: number; netMinor: number } {
   const bps = feeBps != null && Number.isFinite(feeBps) ? Math.min(10000, Math.max(0, Math.trunc(feeBps))) : 0;
@@ -277,6 +277,11 @@ export function orgDecideRefusal(ask: OrgDecideAsk): string | null {
  * The rate actually paid, from what the confirmer says went out. Minor units of
  * the paid currency per whole credit, and, when the paid currency is not the
  * peg, units of it per one unit of the peg (the bank's rate on the day).
+ *
+ * THE FEE IS ADDED BACK FIRST: what went out is the worth less the fee the
+ * request was asked under, and a rate read straight off it would record the
+ * fee as a worse exchange rate. With no fee the amount is used as it stands.
+ * At a fee of the whole payment there is no rate to read.
  */
 export function paidFigures(input: {
   paidMinor: number;
@@ -284,11 +289,16 @@ export function paidFigures(input: {
   credits: number;
   pegCurrency: string;
   pegRate: number;
+  /** The fee the request was asked under. Null is none. */
+  feeBps: number | null;
 }): { rateMinor: number; fxRate: number | null } {
-  const rateMinor = input.credits > 0 ? Math.round(input.paidMinor / input.credits) : 0;
+  const keptBps = orgRedemptionNet(10000, input.feeBps).netMinor;
+  if (keptBps <= 0) return { rateMinor: 0, fxRate: null };
+  const worthMinor = (input.paidMinor * 10000) / keptBps;
+  const rateMinor = input.credits > 0 ? Math.round(worthMinor / input.credits) : 0;
   if (input.paidCurrency === input.pegCurrency || !(input.credits > 0) || !(input.pegRate > 0)) return { rateMinor, fxRate: null };
-  const paidMajor = input.paidMinor / Math.pow(10, exponentOf(input.paidCurrency));
-  return { rateMinor, fxRate: paidMajor / (input.credits * input.pegRate) };
+  const worthMajor = worthMinor / Math.pow(10, exponentOf(input.paidCurrency));
+  return { rateMinor, fxRate: worthMajor / (input.credits * input.pegRate) };
 }
 
 /** The last four characters of where to pay, the only part most readers see. */
@@ -316,7 +326,7 @@ export interface OrgRedemptionView {
   grossMinor: number;
   /** Formatted once on the server, so every surface agrees. */
   grossText: string;
-  /** The fee this request was asked under, in basis points (0467), and what it keeps of the payment. 0 with no fee. */
+  /** The fee this request was asked under, in basis points, and what it keeps of the payment. 0 with no fee. */
   feeBps: number;
   feeMinor: number;
   feeText: string;

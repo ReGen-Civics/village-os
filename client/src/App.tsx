@@ -2,14 +2,15 @@ import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
 import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
-import EditWordsRoot from "@/components/words/EditWordsRoot";
+import EditWordsDoor from "@/components/words/EditWordsDoor";
 import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
 import Layout from "@/components/Layout";
 import { useLingui } from "@lingui/react/macro";
-import { Redirect, Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Router as Wouter, Switch, useLocation } from "wouter";
+import { usePageLocation } from "@/lib/pageLocation";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { LucideProvider } from "lucide-react";
 import { LIVING_STROKE } from "@/components/sacred/livingCore";
@@ -17,6 +18,9 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ScrollToTop from "./components/ScrollToTop";
 import EntranceGate from "./components/EntranceGate";
+import { entranceAhead, entranceLikely } from "./lib/entranceStatus";
+import { firstViewDone } from "./lib/afterFirstView";
+import { lateExtra } from "./lib/lateExtra";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ModuleProvider } from "./modules/ModuleProvider";
@@ -134,8 +138,11 @@ function PageTitle() {
     // already waits on config, the server has written the same title into the
     // HTML (server/lib/pageMeta.ts), and every route's first view is at its
     // budget (scripts/route-first-view.json). A failed fetch keeps that title.
+    // In the reader's language (client/src/i18n/pageTitleWords.ts; Rye, 10 Dec 2026).
+    // And after the first view (lib/afterFirstView.ts): the table's file shares a chunk with pieces no
+    // first view draws, and the tab already reads right. Once that moment has passed this goes straight on.
     let live = true;
-    import("@shared/pageTitles").then(
+    firstViewDone().then(() => import("@/i18n/pageTitleWords")).then(
       ({ documentTitle }) => {
         if (live) document.title = documentTitle(storyPageShown(switches, location) ? location : "/", village, { commitment, names });
       },
@@ -177,12 +184,15 @@ function PageTitle() {
  * fetch starts at boot on "/" so it runs in parallel with that config request.
  */
 const loadHome = () => import("./pages/Home");
-if (typeof window !== "undefined" && window.location.pathname === "/") void loadHome();
+// Never for a visitor the entrance stands in front of: their page is the entrance, and Home would only compete with it.
+if (typeof window !== "undefined" && window.location.pathname === "/" && !entranceLikely()) void loadHome();
 const Home = lazy(loadHome);
 import Login from "./pages/Login";
 
-// The animation engine, after the first page: see lib/motionFeatures.ts.
+// The animation engine, after the first page: see lib/motionFeatures.ts. Asked for as soon as this file runs, ahead of the
+// thirty-odd lazy pieces a page then fetches: a reveal holds its words at opacity 0 until the engine is here.
 const loadMotionFeatures = () => import("./lib/motionFeatures").then((mod) => mod.default);
+if (typeof window !== "undefined") void loadMotionFeatures();
 
 const lazyPage = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(loader);
 const VillageWelcome = lazyPage(() => import("./pages/VillageWelcome"));
@@ -284,7 +294,7 @@ const Messages = lazyPage(() => import("./pages/Messages"));
 const Introductions = lazyPage(() => import("./pages/Introductions"));
 const RequestMembership = lazyPage(() => import("./pages/RequestMembership"));
 const ProposeARole = lazyPage(() => import("./pages/ProposeARole"));
-const ConfirmProposal = lazyPage(() => import("./pages/ProposeARole").then((m) => ({ default: m.ConfirmProposal })));
+const ConfirmProposal = lazyPage(() => import("./components/fireflyPath/Thresholds").then((m) => ({ default: m.ConfirmProposal })));
 const OpenProposal = lazyPage(() => import("./pages/OpenProposal"));
 const ApplicationReferences = lazyPage(() => import("./pages/ApplicationReferences"));
 const ApplicationStatus = lazyPage(() => import("./pages/ApplicationStatus"));
@@ -311,9 +321,17 @@ const Modules = lazyPage(() => import("./pages/Modules"));
 const ModuleDetail = lazyPage(() => import("./pages/ModuleDetail"));
 const Crowdpool = lazyPage(() => import("./pages/Crowdpool"));
 const CrowdpoolCampaign = lazyPage(() => import("./pages/CrowdpoolCampaign"));
+// The village's own campaign (crowdpool program, lane MEMBER): the list, the campaign, the builder, the status page.
+const CrowdpoolHome = lazyPage(() => import("./pages/CrowdpoolHome"));
+const CrowdpoolVillage = lazyPage(() => import("./pages/CrowdpoolVillage"));
+const CrowdpoolOffer = lazyPage(() => import("./pages/CrowdpoolOffer"));
+const CrowdpoolOfferStatus = lazyPage(() => import("./pages/CrowdpoolOfferStatus"));
+const CrowdpoolHolderConfirm = lazyPage(() => import("./pages/CrowdpoolHolderConfirm"));
 const Journal = lazyPage(() => import("./pages/Journal"));
 const Protocols = lazyPage(() => import("./pages/Protocols"));
 const HiddenMap = lazyPage(() => import("./pages/HiddenMap"));
+const Camp = lazyPage(() => import("./pages/Camp"));
+const CampDesk = lazyPage(() => import("./pages/CampDesk"));
 const FundingRounds = lazyPage(() => import("./pages/FundingRounds"));
 const Sessions = lazyPage(() => import("./pages/Sessions"));
 const SessionRoom = lazyPage(() => import("./pages/SessionRoom"));
@@ -351,7 +369,9 @@ export function PageLoading() {
   // own wait without one, so a shell does not flash up and vanish.
   // The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset): lib/shellLess.ts.
   if (isShellLess(location)) return quiet;
-  return <Layout>{quiet}</Layout>;
+  // For a visitor the entrance stands in front of, the wait is the entrance's own: no bar, no strip and no breadcrumb of the page
+  // behind it, which would show for a moment, move the page as they left, and be ten files fetched for nobody.
+  return <Layout atEntrance={entranceAhead(location)}>{quiet}</Layout>;
 }
 
 /**
@@ -369,7 +389,22 @@ function NavVisits() {
   return null;
 }
 
-const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
+// A page opened at an anchor asks for it at once; every other first view asks after it is drawn (lib/afterFirstView.ts),
+// because the hook's file shares a chunk with the search dialog and all that dialog reaches.
+const ArrivalHighlight = lateExtra(() => import("@/hooks/useArrivalHighlight"), () => window.location.hash.length > 1);
+
+/**
+ * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles
+ * shows its own address and is still the roles page (lib/pageLocation.ts, lib/roleInPlace.ts; Rye, 11 Dec 2026).
+ * Exported for its test (App.roleInPlace.test.tsx); nothing else imports it.
+ */
+export function Routes() {
+  return (
+    <Wouter hook={usePageLocation}>
+      <Router />
+    </Wouter>
+  );
+}
 
 function Router() {
   const [location] = useLocation();
@@ -420,6 +455,14 @@ function Router() {
           in the map's language. Both behind ModuleGate("crowdpool"). */}
       <Route path="/campaigns" component={Crowdpool} />
       <Route path="/campaign/:slug" component={CrowdpoolCampaign} />
+      {/* The village's own campaign, behind the visitor gate like every page inside (R29 item 6). The two
+          fixed paths come before /crowdpool/:slug so a slug never shadows them. */}
+      <Route path="/crowdpool" component={CrowdpoolHome} />
+      <Route path="/crowdpool/offer/:id" component={CrowdpoolOfferStatus} />
+      <Route path="/crowdpool/status/:token" component={CrowdpoolOfferStatus} />
+      <Route path="/crowdpool/holders/confirm" component={CrowdpoolHolderConfirm} />
+      <Route path="/crowdpool/:slug/offer" component={CrowdpoolOffer} />
+      <Route path="/crowdpool/:slug" component={CrowdpoolVillage} />
       {/* The geographic map is what /map means now. The nested-circles org
           view keeps its own address: it holds the concierge, the contact
           relay and raise-your-hand, which read live data behind the
@@ -504,7 +547,10 @@ function Router() {
       {/* How roles are going, its own page (the lead, 27 Nov 2026). The /admin/ path gates nothing: a circle's lead opens it too. */}
       <Route path="/admin/role-progress" component={RoleProgress} />
       <Route path="/admin/road" component={AdminRoad} />
+      {/* Notices sent before 24 Dec 2026 carry this address, /my-moon and /governance/ballots/:id: each opens the page it meant. */}
+      <Route path="/admin/store">{() => <Redirect to="/admin?place=store&view=crowdpool" replace />}</Route>
       <Route path="/admin/road/:stone" component={AdminRoad} />
+      <Route path="/my-moon">{() => <Redirect to="/profile#my-moon" replace />}</Route>
       <Route path="/profile" component={Profile} />
       {/* The class select. Under /profile because a party is part of who you
           are here, not a separate account setting. */}
@@ -581,6 +627,7 @@ function Router() {
       <Route path="/governance/decisions/changes">{() => <Redirect to="/governance/decisions#changes" replace />}</Route>
       <Route path="/governance/decisions/changes/:id" component={ChangeRequest} />
       <Route path="/governance/decisions/:id" component={Decision} />
+      <Route path="/governance/ballots/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}`} replace />}</Route>
       {/* The old addresses, in links already sent (notifications, emails), keep working. */}
       <Route path="/decisions">{() => <Redirect to={`/governance/decisions${window.location.search}${window.location.hash}`} replace />}</Route>
       <Route path="/decisions/:id">{(p) => <Redirect to={`/governance/decisions/${encodeURIComponent(p.id)}${window.location.search}${window.location.hash}`} replace />}</Route>
@@ -617,6 +664,9 @@ function Router() {
       <Route path="/protocols" component={Protocols} />
       {/* The members-only map of logged places, behind ModuleGate("hidden-map") and sign-in. */}
       <Route path="/hidden-map" component={HiddenMap} />
+      {/* An invited gathering: its guests' page, open to a guest with no account, and the desk its team plans on (module `camp`). */}
+      <Route path="/camp" component={Camp} />
+      <Route path="/camp/admin" component={CampDesk} />
       {/* The village chooses which quests to fund, within a pot. Behind
           ModuleGate("funding-rounds") and sign-in. */}
       <Route path="/funding-rounds" component={FundingRounds} />
@@ -688,9 +738,9 @@ function App() {
               * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
               */}
             <FixDeskRoot />
-            {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
-            <EditWordsRoot />
-            <Router />
+            {/* Edit words' door (components/words/EditWordsDoor.tsx): its shortcut, and its root for the few who may edit words. */}
+            <EditWordsDoor />
+            <Routes />
           </TooltipProvider>
 
         </ModuleProvider>

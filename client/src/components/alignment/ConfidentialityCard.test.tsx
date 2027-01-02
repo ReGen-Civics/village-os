@@ -19,6 +19,7 @@ vi.mock("@/components/auth/ConfirmWithGoogle", () => ({
 }));
 
 import { ALIGN_WORDS } from "@shared/alignments";
+import { PROFILE_REFRESH_EVENT } from "@/lib/profileRefresh";
 import ConfidentialityCard from "./ConfidentialityCard";
 
 const AGREEMENT = { title: "Confidentiality agreement", body: "Keep it to yourself.\n", intent: "I align with the Confidentiality agreement.", version: "cv-0123456789abcdef" };
@@ -76,6 +77,23 @@ describe("the confidentiality card", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Align" }));
     expect(await screen.findByText(ALIGN_WORDS.reconfirmAgreementLine)).toBeTruthy();
     expect(screen.queryByText(/carry money/)).toBeNull();
+  });
+  it("tells the profile once the align lands, so the next step moves on, and never when it is refused", async () => {
+    const heard = vi.fn();
+    window.addEventListener(PROFILE_REFRESH_EVENT, heard);
+    let answer: () => Response = () => json({ error: "Try again in a minute." }, 429);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => (url === "/api/confidentiality" ? json({ agreement: { ...AGREEMENT, document: null }, you: { holds: false, confirmFresh: true } }) : answer())),
+    );
+    render(<ConfidentialityCard />);
+    fireEvent.click(await screen.findByRole("button", { name: ALIGN_WORDS.align }));
+    await screen.findByRole("alert");
+    expect(heard).not.toHaveBeenCalled();
+    answer = () => json({ alignedAt: "2026-12-22T10:00:00.000Z" });
+    fireEvent.click(screen.getByRole("button", { name: ALIGN_WORDS.align }));
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    window.removeEventListener(PROFILE_REFRESH_EVENT, heard);
   });
   it("asks for the password BEFORE sending the align when the server says the confirmation is stale, so no 403 is drawn", async () => {
     const posts: string[] = [];

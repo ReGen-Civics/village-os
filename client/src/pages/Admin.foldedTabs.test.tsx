@@ -13,14 +13,21 @@
  *                  has its address rewritten in place, keeping the rest of the
  *                  address, with no new history entry, on arrival and on Back.
  *
- * The page is rendered signed out, so everything past the gate is not drawn:
- * what is held here happens before it.
+ *   THE SHARED PAGE  an address copied from Admin opens the page itself for
+ *                  anybody without Admin: signed out, a member, or an account
+ *                  nobody has let in yet.
+ *
+ * The page is rendered signed out (the last group signs a person in who has no
+ * Admin), so everything past the gate is not drawn: what is held here happens
+ * before it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { Route } from "wouter";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => ({ user: null, loading: false }) }));
+const who = vi.hoisted(() => ({ auth: { user: null as null | Record<string, unknown>, loading: false } }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => who.auth, useOptionalAuth: () => who.auth }));
 vi.mock("@/components/admin/AdminGate", () => ({ default: () => <div data-testid="gate" /> }));
 
 import Admin from "./Admin";
@@ -31,6 +38,7 @@ const here = () => `${window.location.pathname}${window.location.search}${window
 
 beforeEach(() => {
   localStorage.clear();
+  who.auth = { user: null, loading: false };
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })));
   vi.stubGlobal("scrollTo", vi.fn());
 });
@@ -82,6 +90,18 @@ describe("Admin(): a key whose control left Admin redirects to that page", () =>
   });
 });
 
+describe("Admin(): the Module Library's old address, for a person who is not an admin", () => {
+  it("lands on the public library, the module named kept, and no sign-in is asked", async () => {
+    for (const [from, to] of [["/admin?tab=modules", "/modules"], ["/admin?tab=modules&module=stays", "/modules/stays"]]) {
+      window.history.replaceState({}, "", from);
+      render(<Admin />);
+      await waitFor(() => expect(here(), from).toBe(to));
+      expect(screen.queryByTestId("gate"), from).toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe("Admin(): a key whose control moved to another tab is settled in place", () => {
   it("every such key has its address rewritten to the tab that holds the control, with what the tab needs to open on it", async () => {
     for (const [key, moved] of Object.entries(MOVED_TABS)) {
@@ -125,5 +145,46 @@ describe("Admin(): a key whose control moved to another tab is settled in place"
       expect(here(), address).toBe(address);
       cleanup();
     }
+  });
+});
+
+describe("Admin(): an address copied from Admin's bar, opened by somebody without Admin", () => {
+  const PAGE = "/governance/decisions/42";
+  const SHARED = [`/admin?place=fire&view=page&page=${encodeURIComponent(PAGE)}`, `/admin?tab=outside&page=${encodeURIComponent(PAGE)}`];
+  const PEOPLE: Array<[string, null | Record<string, unknown>]> = [
+    ["signed out", null],
+    ["a member", { id: 9, name: "Fay Willow", role: "member" }],
+    ["an account nobody has let in yet", { id: 10, name: "Hal Tern", role: "visitor" }],
+  ];
+
+  for (const [name, user] of PEOPLE) {
+    it(`${name}: opens the page itself, in place, with no admin sign-in asked`, async () => {
+      who.auth = { user, loading: false };
+      for (const address of SHARED) {
+        window.history.replaceState({}, "", `${address}#terms`);
+        const entries = window.history.length;
+        // On its route, as the site mounts it: once the page itself is the address, Admin is gone.
+        render(<Route path="/admin" component={Admin} />);
+        await waitFor(() => expect(here(), address).toBe(`${PAGE}#terms`));
+        expect(window.history.length).toBe(entries);
+        expect(screen.queryByTestId("gate")).toBeNull();
+        cleanup();
+      }
+    });
+  }
+
+  it("waits while the person is still being recognised, so an admin's own link is never sent away", async () => {
+    who.auth = { user: null, loading: true };
+    window.history.replaceState({}, "", SHARED[0]);
+    render(<Admin />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(here()).toBe(SHARED[0]);
+  });
+
+  it("an address that names no page of the garden's is not followed", async () => {
+    window.history.replaceState({}, "", `/admin?tab=outside&page=${encodeURIComponent("https://example.test/x")}`);
+    render(<Admin />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.location.pathname).toBe("/admin");
   });
 });

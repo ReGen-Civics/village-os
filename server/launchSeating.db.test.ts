@@ -415,8 +415,9 @@ describe.skipIf(!configured)("the launch seats the village's founders as steward
 
   it("leaves one line the village can read, and reloads the caches the gate reads", async () => {
     expect(log.pulse).toHaveLength(1);
-    expect(log.pulse[0]).toContain("Steward");
-    expect(log.pulse[0]).toContain(SEASON_ENDS_ON);
+    // The day is the role's. The veto goes with it, and no day is said beside the other powers, which have none.
+    expect(log.pulse[0]).toMatch(new RegExp(`^The founders this village named and who accepted hold the Steward role until ${SEASON_ENDS_ON}, by the vote that started the Game\\. They hold every power this village has to give`));
+    expect(log.pulse[0]).toMatch(/\. The power to stop a decision before it lands ends with the role\. Every other power stays theirs until they pass it on\.$/);
     expect(log.reloads(), "or the capability gate serves the old answer until the process restarts").toBeGreaterThan(0);
     expect(log.admins, "nothing here needs an administrator").toEqual([]);
   });
@@ -672,6 +673,100 @@ describe.skipIf(!configured)("a founder who already holds the seat", () => {
       "SELECT COUNT(*) AS n FROM role_holder_terms WHERE user_id = 'cat-1'",
     );
     expect(Number(terms[0].n), "and no second mandate is opened over the one they hold").toBe(0);
+  });
+});
+
+/*
+ * A PLACE THAT HAS ENDED IS NO SEAT. `role_holders` keeps the row when a term is over, and the gate gives nothing for it, so
+ * at a launch it seats nobody already and stands in nobody's way. Whoever the proposal named, and who accepted, is given
+ * the place again.
+ */
+describe.skipIf(!configured)("founders whose places there have ended", () => {
+  const YESTERDAY = new Date(Math.floor((Date.now() - 86400000) / 1000) * 1000);
+  const LONG_AGO = new Date(YESTERDAY.getTime() - 90 * 86400000);
+
+  /** A village whose last stewards' terms are all over: three founders, and a member an administrator once seated. */
+  async function village(accepts: readonly string[]) {
+    const db = await provisionTestDb();
+    const pool = connect(db.url);
+    await loadVariables(pool);
+    for (const [id, name, role] of [["cat-1", "Wren Alder", "founder"], ["cat-2", "Iris Fenn", "founder"], ["cat-3", "Tam Reyes", "founder"], ["mem-9", "Juno Ash", "member"]] as const) await member(pool, id, name, role);
+    for (const id of ["cat-1", "cat-2"]) {
+      await namedOnTheSlate(pool, id);
+      await stoodAtLaunch(pool, id, accepts.includes(id));
+    }
+    await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema
+      "INSERT INTO roles (id, name, capabilities) VALUES (?,?,?)",
+      [STEWARD_ROLE_ID, "Steward", JSON.stringify([STEWARD_VETO])],
+    );
+    for (const id of ["cat-1", "cat-2", "cat-3", "mem-9"]) {
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema
+        "INSERT INTO role_holders (id, role_id, user_id, granted_by, granted_at, term_ends_at, season_id, term_follows_season) VALUES (?,?,?,?,?,?,?,?)",
+        [`rh-last-${id}`, STEWARD_ROLE_ID, id, "u-admin", LONG_AGO, YESTERDAY, "last-season", 0],
+      );
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema
+        "INSERT INTO role_holder_terms (id, role_id, user_id, term_started_at, term_ends_at, season_id) VALUES (?,?,?,?,?,?)",
+        [`rht-last-${id}`, STEWARD_ROLE_ID, id, LONG_AGO, YESTERDAY, "last-season"],
+      );
+    }
+    return { db, pool, log: recorder(pool) };
+  }
+  const termsOf = async (pool: Pool, userId: string) => {
+    const [rows]: any = await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      "SELECT id, UNIX_TIMESTAMP(ended_at) AS ended, ended_by FROM role_holder_terms WHERE user_id = ? ORDER BY term_started_at",
+      [userId],
+    );
+    return rows.map((r: any) => ({ last: r.id === `rht-last-${userId}`, ended: r.ended === null ? null : Number(r.ended) * 1000, by: r.ended_by }));
+  };
+
+  it("gives the place again to everybody named who accepted, and to nobody else", async () => {
+    const { db, pool, log } = await village(["cat-1", "cat-2"]);
+    try {
+      expect((await breakGlassFactsFor(pool, "cat-1")).roleCapabilities, "control: before the launch the ended place gives nothing").toEqual([]);
+      const out = await seatFoundersAtLaunch(log.deps());
+      expect(out.report?.error).toBeUndefined();
+      expect(out).toMatchObject({ ok: true, held: null });
+      expect([...out.seated].sort()).toEqual(["cat-1", "cat-2"]);
+      expect(out.alreadySeated, "a place that is over seats nobody already").toEqual([]);
+
+      for (const id of ["cat-1", "cat-2"]) {
+        const seat = await seatOf(pool, id);
+        expect(seat, id).toMatchObject({ id: stewardHoldingId(id), endsAtMs: civilDateInstant(SEASON_ENDS_ON, TZ)!.getTime(), grantedBy: LAUNCH_BALLOT, followsSeason: true });
+        expect((await breakGlassFactsFor(pool, id)).roleCapabilities.sort(), `${id} holds what the vote says`).toEqual([...HANDOVER_SET].sort());
+        expect(await termsOf(pool, id), "the last term closed on its own day by nobody, and the new one is open").toEqual([{ last: true, ended: YESTERDAY.getTime(), by: null }, { last: false, ended: null, by: null }]);
+      }
+      expect(log.rung.map((r) => r.userId).sort(), "both are told").toEqual(["cat-1", "cat-2"]);
+
+      // Not named, and never voted in: their places are over, they hold nothing, and they stood in nobody's way.
+      for (const id of ["cat-3", "mem-9"]) {
+        expect(await seatOf(pool, id), id).toMatchObject({ id: `rh-last-${id}`, endsAtMs: YESTERDAY.getTime() });
+        expect((await breakGlassFactsFor(pool, id)).roleCapabilities).toEqual([]);
+      }
+
+      const again = await seatFoundersAtLaunch(log.deps());
+      expect(again.seated, "a retried close seats nobody twice").toEqual([]);
+      expect([...again.alreadySeated].sort()).toEqual(["cat-1", "cat-2"]);
+      expect(await termsOf(pool, "cat-1")).toHaveLength(2);
+      expect(log.rung).toHaveLength(2);
+    } finally {
+      await pool.end();
+      await db.drop();
+    }
+  });
+
+  it("with nobody accepting, the role stands empty and no power is handed to it", async () => {
+    const { db, pool, log } = await village([]);
+    try {
+      const out = await seatFoundersAtLaunch(log.deps());
+      expect(out).toMatchObject({ ok: true, seated: [], alreadySeated: [] });
+      expect(out.held, "the village hears that nobody holds it").toContain("The role stands empty");
+      expect(out.report?.holdingHeld).toContain("Nobody holds the steward role");
+      expect(await entrusted(pool)).toEqual([]);
+      expect(log.rung).toEqual([]);
+    } finally {
+      await pool.end();
+      await db.drop();
+    }
   });
 });
 

@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { mayDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
+import { mayResolveOrDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
 
 const room = { facilitatorNo: 7, secretaryNo: 8 };
 
@@ -43,13 +43,13 @@ describe("room rights, in the one gate", () => {
     const host = roomRights(room, { no: 7, admin: false });
     const admin = roomRights(room, { no: 9, admin: true });
     const adder = roomRights(room, { no: 9, admin: false });
-    expect(mayDismissRoomItem(host, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
-    expect(mayDismissRoomItem(admin, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
-    expect(mayDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
-    expect(mayDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
-    expect(mayDismissRoomItem(adder, { broughtIt: true, hasCircle: false, onThisAgenda: false })).toBe(true);
-    expect(mayDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
-    expect(mayDismissRoomItem(roomRights(room, { no: 8, admin: false }), { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
-    expect(mayDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(false);
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
+    expect(mayResolveOrDismissRoomItem(adder, { broughtIt: true, hasCircle: false, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(roomRights(room, { no: 8, admin: false }), { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(false);
   });
 });

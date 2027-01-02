@@ -93,8 +93,9 @@ describe.skipIf(!configured)("a role proposal's card names the season it is for,
     // The season has not begun, so the pill names today's moon and counts no day of it.
     expect(card.header.moon.day).toBeNull();
     expect(card.header.moon.words).not.toMatch(/Day/);
-    // My moon cycle runs over that season, from its first day.
-    expect(card.timeline.moons[0].startsAt).toBe((civilDateInstant(NEXT_STARTS, "UTC") as Date).toISOString());
+    // My moon cycle runs over that season, from its first day. A season that opens on a new moon's own day opens in
+    // that moon (shared/playerCard.ts, `timeline`), so the first span may begin later on that day, and never on another.
+    expect(card.timeline.moons[0].startsAt.slice(0, 10)).toBe(NEXT_STARTS);
 
     h.as(OWNER);
     const on = await h.call("POST", `${P}/${d.id}/share`);

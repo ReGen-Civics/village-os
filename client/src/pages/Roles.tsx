@@ -18,6 +18,7 @@ import NotListedChip from "@/components/NotListedChip";
 import { ComingSoonChip, HeldByAgentLine, VentureChip } from "@/components/ComingSoon";
 import { FourWaysSection, GiftSection, StartVentureButton, useVentureHref } from "@/components/ContributorRoutes";
 import { oldLink, roleForOldLink, ROLES_SECTIONS, useLandOnSection } from "@/lib/sectionAnchor";
+import { leaveRoleInPlace, showRoleInPlace } from "@/lib/roleInPlace";
 export { roleForOldLink };
 import Layout from "@/components/Layout";
 import { Link, useLocation } from "wouter";
@@ -25,6 +26,7 @@ import { m, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { WovenBasket } from "@/components/sacred/living";
 import { iconFor } from "@/lib/circleIcons";
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { GROUP_BREAK, GROUP_H2 } from "@/components/roleCard/groupLook";
 import { AnchorCircleTip } from "@/components/roleCard/CardTips";
@@ -42,7 +44,7 @@ import { useModule } from "@/modules/ModuleProvider";
 import { useAuth, useIsAdmin } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import ComingSoonRoles, { type SoonRole } from "@/components/roleCard/ComingSoonRoles";
-import { soonIsPaid } from "@/components/roleCard/frontWords";
+import { filledSeat, soonIsPaid } from "@/components/roleCard/frontWords";
 import { waitlistHash } from "@shared/roleWaitlist";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import { rolesWithinReach } from "@shared/commitment";
@@ -69,6 +71,7 @@ import { useRootsFilter } from "@/components/roots/useRootsFilter";
 
 // The org chart door beside the roster (Rye, 16 Nov 2026) loads after the first view: it sits below the open roles.
 const OrgPreview = lazy(() => import("@/components/roleCard/OrgPreview"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // the way back to a proposal begun here and not sent, fetched only where this browser keeps one
 // Who asked to hear when a coming-soon role opens: admins only, loaded only for them.
 const WaitlistAdmin = lazy(() => import("@/components/roleCard/WaitlistAdmin"));
 // A role row's opened body and the conflict steps at the foot of the page load when they are drawn, off the
@@ -285,7 +288,7 @@ function RoleCard({ role, expanded, onToggle, canTagNeeds, sheet }: RoleCardProp
                   when it keeps its org chart in a document. Fetched only once
                   a reader opens the card. */}
               {!role.isExample && (
-                <div className="pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border empty:hidden">
                   <SeatHistory roleId={role.id} canSeePeople={sheet.historyShown} />
                 </div>
               )}
@@ -294,7 +297,7 @@ function RoleCard({ role, expanded, onToggle, canTagNeeds, sheet }: RoleCardProp
                   who may sit here is decided by `org.seat` and by nothing
                   written on this line. */}
               {!role.isExample && (
-                <div className="pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border empty:hidden">
                   <SeatNeeds roleId={role.id} canEdit={canTagNeeds} />
                 </div>
               )}
@@ -322,6 +325,7 @@ export default function Roles() {
   // An old link to one role, read once on arrival; it lands on that role's own page once the roles load.
   const [, navigate] = useLocation();
   const [link] = useState(oldLink);
+  const [unsent] = useState(keepsAny);
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const [linkMissed, setLinkMissed] = useState(false);
   // The page holds the view: on the team sheet it draws the roles held now below its groups.
@@ -354,11 +358,11 @@ export default function Roles() {
   const [showUnlisted, setShowUnlisted] = useState(false);
   useEffect(() => {
     let live = true;
-    void readFoundingTeam().then((a) => live && setFounding(a));
+    void readFoundingTeam(locale).then((a) => live && setFounding(a));
     return () => {
       live = false;
     };
-  }, [foundingTries]);
+  }, [foundingTries, locale]);
   // Who may say what a seat is held for. The server refuses everybody else by
   // itself; this only decides whether the control is drawn.
   const { user } = useAuth();
@@ -444,8 +448,11 @@ export default function Roles() {
     }
   }, [roles, link, navigate]);
 
+  // An opened row shows its role's own address, and /roles once it closes (lib/roleInPlace.ts; Rye, 11 Dec 2026).
+  useEffect(() => leaveRoleInPlace, []);
   const toggle = (id: string) => {
     setExpandedRole(expandedRole === id ? null : id);
+    showRoleInPlace(expandedRole === id ? null : (roles?.find((r) => r.id === id)?.path ?? null));
     setLinkMissed(false);
   };
   const sheet: SheetSource = {
@@ -570,10 +577,12 @@ export default function Roles() {
   const teamTitle = t({ message: `${withDates.length} roles, one timeline`, context: "founding team: every open role's dated outcomes on one timeline" });
   const teamTimeline = teamRows.length > 0 ? <FoldedTeamTimeline rows={teamRows} title={teamTitle} /> : null;
   const roleCount = (n: number) => <span className="text-lg font-normal text-muted-foreground">({n})</span>;
+  // A featured role its holders cover is not counted open (filledSeat, the roles e2e pass, 9 Dec 2026).
+  const featuredOpen = featuredVisible.filter((f) => !filledSeat(f.seat, founding?.fill?.[String(f.seat.id)])).length;
   // The first group's heading, over the founding team's roles and the roles opening next.
   const openHeading = (
     <h2 id="open-now-heading" className={GROUP_H2}>
-      {t({ message: "Open roles", context: "team sheet group" })} {roleCount(featuredVisible.length + openingNext.length)}
+      {t({ message: "Open roles", context: "team sheet group" })} {roleCount(featuredOpen + openingNext.length)}
     </h2>
   );
   // The rest of the founding circle, for the team view (Rye, 14 Nov): the roles someone already holds
@@ -694,6 +703,7 @@ export default function Roles() {
               </div>
             )}
           </div>
+          {unsent && <Suspense fallback={null}><UnfinishedProposals className="mx-auto mb-10 max-w-4xl" /></Suspense>}
           {/* FOUR WAYS TO BUILD (the lead, 23 Nov 2026), at the top. Join the team scrolls down to the founding team and Start a
               venture to the open ventures, on this page; with no founding team leading, neither section is drawn, so they go to
               the role board and the venture form. */}

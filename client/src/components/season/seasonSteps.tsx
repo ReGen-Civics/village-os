@@ -64,6 +64,7 @@ export function seasonSteps(
     planLine: {
       filed: string;
       changed: string;
+      sent: string;
       notFiled: string;
       before: (on: string) => string;
     };
@@ -88,13 +89,13 @@ export function seasonSteps(
   }
   const p = input.plan;
   if (p && p.state === "ready") {
-    const done = p.filed && !p.changed;
+    const done = p.filed ? !p.changed : !!p.sent;
     const before = p.window === "before";
     out.push({
       tab: "plan",
       title: words.plan,
       line: done
-        ? words.planLine.filed
+        ? words.planLine[p.filed ? "filed" : "sent"]
         : p.filed
           ? words.planLine.changed
           : before && opensOn

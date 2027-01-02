@@ -5,8 +5,9 @@
  *
  * What each case holds: the room offers what this viewer may bring and leaves
  * out what is already on its agenda; only somebody in the room gets the
- * button; the checklist follows the circle and keeps the order it shows; the
- * section groups by circle with the viewer's own first, asks for a circle
+ * button; the checklist follows the circle, shows the newest first and hands
+ * the agenda its ticks oldest first; the section groups by circle with the
+ * viewer's own first and each circle's newest first, asks for a circle
  * before it sends, offers only the controls a card's rights allow, and says
  * where each item stands in one line. No member-facing word is "library".
  */
@@ -294,13 +295,14 @@ describe("the start card's checklist", () => {
     card({ id: 5, title: "On an agenda", circleId: "water", status: "on_agenda" }),
   ];
 
-  it("offers the circle's waiting items oldest first, then those for no circle, and keeps the order it shows", () => {
+  // The lead, 7 Dec 2026: "whenever showing agenda items show latest first".
+  it("offers the circle's waiting items newest first, then those for no circle", () => {
     const onPicked = vi.fn();
     render(<StartChecklist items={items} circleId="water" circleName="Water" picked={[]} onPicked={onPicked} durationMin={60} />);
     const group = screen.getByRole("group", { name: broughtFor("Water") });
     expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
     const labels = within(group).getAllByRole("listitem").map((li) => li.querySelector("span span")?.textContent);
-    expect(labels).toEqual(["Pump", "Water rota", "Picnic"]);
+    expect(labels).toEqual(["Water rota", "Pump", "Picnic"]);
     expect(within(group).getAllByRole("listitem")[0]!.querySelector("label")!.className).toContain("min-h-11");
     fireEvent.click(within(group).getByRole("checkbox", { name: /Picnic/ }));
     expect(onPicked).toHaveBeenLastCalledWith([2]);
@@ -313,6 +315,15 @@ describe("the start card's checklist", () => {
     expect(onPicked).toHaveBeenLastCalledWith([3, 2]);
     // 15 minutes for a decision and 10 for the picnic, against the hour.
     expect(screen.getByText(ROOM_COPY.agendaFitLine(10, 50))).toBeInTheDocument();
+  });
+
+  // The list reads newest first; the order a meeting walks its items in stays as it was.
+  it("hands the agenda its ticks oldest first, as before, though the list shows the newest first", () => {
+    const onPicked = vi.fn();
+    render(<StartChecklist items={items} circleId="water" circleName="Water" picked={[1]} onPicked={onPicked} durationMin={60} />);
+    // Water rota (id 1, 2 October) is shown above Pump (id 3, 1 October), and is ticked already.
+    fireEvent.click(screen.getByRole("checkbox", { name: /Pump/ }));
+    expect(onPicked).toHaveBeenLastCalledWith([3, 1]);
   });
 
   it("offers a session for no circle only what was brought for no circle, and draws nothing when nothing fits", () => {
@@ -349,6 +360,21 @@ describe("waiting for a circle, on /sessions", () => {
     expect(within(lately).getByText("Old roof")).toBeInTheDocument();
     // Every card has its anchor, so a notice can land on it.
     expect(document.getElementById("brought-3")).not.toBeNull();
+  });
+
+  // The lead, 7 Dec 2026: "whenever showing agenda items show latest first".
+  it("lists each circle's items newest first, whatever order the server sent them in", () => {
+    const items = [
+      card({ id: 11, title: "Oldest", circleId: "water", broughtAt: "2026-12-01T09:00:00.000Z" }),
+      card({ id: 13, title: "Newest", circleId: "water", broughtAt: "2026-12-07T15:00:00.000Z" }),
+      card({ id: 12, title: "Middle", circleId: "water", broughtAt: "2026-12-05T09:00:00.000Z" }),
+      card({ id: 14, title: "Any circle, old", circleId: null, circleName: null, broughtAt: "2026-11-01T09:00:00.000Z" }),
+      card({ id: 15, title: "Any circle, new", circleId: null, circleName: null, broughtAt: "2026-12-06T09:00:00.000Z" }),
+    ];
+    render(<WaitingForCircle library={payload(items, ["water"])} circles={circles} onChanged={() => undefined} />);
+    const section = screen.getByRole("region", { name: LIBRARY_COPY.sectionTitle });
+    const order = Array.from(section.querySelectorAll('[id^="brought-"]')).map((el) => el.id);
+    expect(order).toEqual(["brought-13", "brought-12", "brought-11", "brought-15", "brought-14"]);
   });
 
   it("says plainly when nothing waits", () => {

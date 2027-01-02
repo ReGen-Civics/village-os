@@ -36,8 +36,10 @@ export const ROLE_PROPOSAL_MIN_CONSENTS_KEY = "org.role_proposal_min_consents";
  * yeses is set higher than the number of people asked, the settings page refuses the number and says why"). PURE.
  *
  * `asked` is the most people a round can ask now: the distinct live holders of the consenting roles (`byRole`), or,
- * with that dial blank, of every role seated in a circle, since a round asks the circles its proposed roles sit in. A
- * minimum above it is a round that can never be consented. 0 stays allowed (today's rule), and so does any number
+ * with that dial blank, of every role seated in a circle, since a round asks the circles its proposed roles sit in. The
+ * proposer is never asked, so a minimum above `sureYeses(asked)` is a round some holder's proposal can never pass
+ * (finding 57, the lead, 8 Dec 2026). The same check runs when the consenting roles move and when a change set moves
+ * either dial (server/lib/minYesCheck.ts). 0 stays allowed (today's rule), and so does any number
  * while nobody is asked at all: such a round has nobody to answer whatever the minimum says, and refusing would only
  * stop a village setting the number before it seats anybody. A value that is not a whole number is left to the
  * variable's own validation. The sentences are written at the dial write (server/lib/dialWrite.ts), one code each,
@@ -51,11 +53,23 @@ export function minYesesWanted(value: unknown): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-export function minYesesAboveAsked(value: unknown, asked: number, byRole: boolean): { kind: MinYesesRefusal; values: { asked: number; value: number } } | null {
+/**
+ * The most yeses EVERY round can reach when `asked` people hold the roles asked (the lead, 8 Dec 2026: "count only
+ * distinct live holders, never the proposer"). A holder who proposes is never asked about their own proposal, and any
+ * holder may propose, so a round asks one fewer than hold the roles. A lone holder is the exception: their own round
+ * asks nobody and goes to a holder of the power (`no-other-holders`), so it has no minimum to miss, and a round from
+ * anybody else asks that one person. PURE.
+ */
+export function sureYeses(asked: number): number {
+  return asked >= 2 ? asked - 1 : Math.max(0, asked);
+}
+
+export function minYesesAboveAsked(value: unknown, asked: number, byRole: boolean): { kind: MinYesesRefusal; values: { asked: number; value: number; sure: number } } | null {
   const n = minYesesWanted(value);
-  if (n === null || asked <= 0 || n <= asked) return null;
+  const sure = sureYeses(asked);
+  if (n === null || asked <= 0 || n <= sure) return null;
   const kind: MinYesesRefusal = byRole ? (asked === 1 ? "rolesOne" : "roles") : asked === 1 ? "circleOne" : "circle";
-  return { kind, values: { asked, value: n } };
+  return { kind, values: { asked, value: n, sure } };
 }
 
 /** The word that names every role seated in the village's anchor circle, in the consenting roles' dial. */
@@ -63,6 +77,14 @@ export const ANCHOR_WORD = "anchor";
 
 /** How many roles one dial may list: a consenting circle, never a roster. */
 export const ASKED_ROLES_MAX = 20;
+/**
+ * The two dials that hold a list of role ids. They are `text` settings, but a list of role ids is not a line: seven
+ * uuid ids are 258 characters, past the 255 a short text setting holds, and the lead was refused on Approve with
+ * "Too long (255 characters maximum)" (8 Dec 2026). validateVariable holds these to this file's rule instead.
+ */
+export const ROLE_ID_LIST_KEYS: readonly string[] = [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_ADVISE_ROLES_KEY];
+/** The most a list of role ids may run: twenty of the longest ids the rule allows (64 characters), with room for separators. */
+export const ROLE_IDS_TEXT_MAX = 1500;
 const ROLE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The role ids a dial holds, in order, each once. Commas, spaces and new lines all separate. PURE. */
@@ -77,6 +99,7 @@ export function roleIdsOf(value: unknown): string[] {
 
 /** Why a dial's value cannot be stored, or null when it can. Blank passes. PURE. */
 export function askedRolesProblem(value: unknown): string | null {
+  if (String(value ?? "").length > ROLE_IDS_TEXT_MAX) return `Too long (${ROLE_IDS_TEXT_MAX} characters maximum).`;
   const ids = roleIdsOf(value);
   const bad = ids.find((id) => !ROLE_ID.test(id));
   if (bad) return `"${bad.slice(0, 40)}" is not a role id. Paste role ids from the org chart, separated by commas.`;

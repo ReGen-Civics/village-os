@@ -9,6 +9,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { readAccessBundle, type AccessItem } from "../../shared/accessBundle";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   accessBundleOf,
   insertTaskIfAbsent,
@@ -19,8 +20,8 @@ import {
 } from "../repos/roleAccess";
 
 export interface AccessNoticeDeps {
-  notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /**
@@ -71,7 +72,12 @@ async function tell(
     const holders = item.grantingRoleId ? await liveHolderIds(pool, item.grantingRoleId) : [];
     if (holders.length) {
       for (const userId of holders) {
-        await deps.notify({ userId, type: "role_access", title, body: null, link: ACCESS_TASKS_LINK, dedupeKey: `${key}:${userId}` });
+        // One key for each way the sentence reads: access to give, and access to take back.
+        if (kind === "grant") {
+          await deps.notify({ userId, type: "role_access", title: `Access to give for ${roleName}: ${item.label}`, body: null, link: ACCESS_TASKS_LINK, dedupeKey: `${key}:${userId}`, words: { key: "role.accessToGive", params: { roleName, item: item.label } } });
+        } else {
+          await deps.notify({ userId, type: "role_access", title: `Access to take back for ${roleName}: ${item.label}`, body: null, link: ACCESS_TASKS_LINK, dedupeKey: `${key}:${userId}`, words: { key: "role.accessToTakeBack", params: { roleName, item: item.label } } });
+        }
       }
     } else {
       await deps.notifyAdmins("role_access", title, `${key}:admins`, ACCESS_TASKS_LINK);
@@ -133,6 +139,18 @@ export async function raiseRevokeTasks(pool: Pool, assignmentId: string, deps?: 
     }
   }
   return made;
+}
+
+/**
+ * Access still to be given on a role that was carried on: never given, or taken back while the role waited for its
+ * renewal (`carryAccessOver`). Whoever gives it is asked, once for the new seating.
+ */
+export async function remindGrants(pool: Pool, assignmentId: string, deps?: AccessNoticeDeps): Promise<void> {
+  const seat = await seatingFacts(pool, assignmentId);
+  if (!seat) return;
+  for (const t of await tasksForAssignment(pool, assignmentId)) {
+    if (t.kind === "grant" && t.state === "open") await tell(pool, deps, { key: t.itemKey, label: t.itemLabel, grantingRoleId: t.grantingRoleId }, "grant", assignmentId, seat.roleName);
+  }
 }
 
 /** What the new holder sees: each item and where it stands. */

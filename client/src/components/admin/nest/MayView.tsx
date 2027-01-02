@@ -126,6 +126,7 @@ export default function MayView({ token }: { token: string }) {
                     ))}
                   </ul>
                   <p className="kit-label">{w.listTitle}</p>
+                  <p className="kit-small" data-list-shared="">{w.listShared}</p>
                   <p className="kit-small">{paths.body.edited ? w.listEdited : w.listShipped}</p>
                   {s.list.length === 0 ? (
                     <p className="kit-quiet">{w.listEmpty}</p>

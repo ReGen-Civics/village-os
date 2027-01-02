@@ -6,12 +6,14 @@
  *     (`FIRST_DAYS`). A buddy or the onboarding role reading somebody else's
  *     path sees the list, never the strip;
  *   - each step sits on the day it is due, in the order the path holds it;
- *   - the next step is the earliest open one, whoever it waits on, so a
- *     welcome the onboarding role still owes is named as the next thing;
+ *   - the next step is the one the path stands on (`standingStep`, the rule the
+ *     card above it reads too): the earliest open one, whoever walks it;
  *   - a step due after day 14 stays in the list under the strip, never on it.
  *
  * Nothing here counts a person: the strip shows steps (work) on days (time).
  */
+import { standingStep } from "@shared/onboardingPath";
+
 /**
  * How many days the first stretch is: the same 14 as `FIRST_DAYS` in
  * shared/roleStartWords.ts (fourteenDays.test.ts holds the two together). Not
@@ -82,7 +84,7 @@ export function fourteenDays(p: StripPath): Strip {
     return { day, date: dateOfDay(p.openedOn, day), steps: onStrip.filter((s) => Math.max(1, s.dueDay) === day), today: day === p.day, past: day < p.day };
   });
   const open = onStrip.filter((s) => !s.doneAt);
-  const next = open.reduce<StripStep | null>((best, s) => (best === null || s.dueDay < best.dueDay ? s : best), null);
+  const next = standingStep(onStrip, p.day, (s) => s.mayTick);
   const whole = onStrip.length > 0 && open.length === 0;
   const focus = next ? Math.min(FIRST_DAYS, Math.max(1, next.dueDay)) : Math.min(FIRST_DAYS, Math.max(1, p.day));
   return { days, next, whole, focus };

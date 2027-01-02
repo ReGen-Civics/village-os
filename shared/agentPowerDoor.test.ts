@@ -185,6 +185,10 @@ describe("the holder", () => {
     expect(powerDoorProblem("group_holder", { userId: "u-ana" }, { group: group(), person: person({ id: "u-other" }) }, HOLDER)).toBe(POWER_DOOR_WORDS.noPerson);
     expect(powerDoorProblem("group_holder", {}, { group: group(), person: null }, HOLDER)).toBe(POWER_DOOR_WORDS.noPerson);
     expect(powerDoorProblem("group_holder", { userId: "u-ana", action: "promote" }, { group: group(), person: person() }, HOLDER)).toBe(POWER_DOOR_WORDS.action);
+    // Moving the end of a place that runs is not what the person's Yes says, so it never goes through here.
+    expect(powerDoorProblem("group_holder", { userId: "u-ana", termEndsOn: "2030-01-31", insteadOf: "2030-03-31" }, { group: group(), person: person() }, HOLDER)).toBe(POWER_DOOR_WORDS.moveEnd);
+    expect(powerDoorProblem("group_holder", { userId: "u-ana", termEndsOn: "2030-01-31", insteadOf: null }, { group: group(), person: person() }, HOLDER)).toBe(POWER_DOOR_WORDS.moveEnd);
+    expect(powerDoorProblem("group_holder", { userId: "u-ana", termEndsOn: "2030-01-31" }, { group: group(), person: person() }, HOLDER)).toBeNull();
   });
 
   it("lets a person be added or taken out", () => {

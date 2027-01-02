@@ -18,6 +18,7 @@
  * This file holds only what the browser and the server both need: the shapes,
  * the limits and the one pure rule for where mail goes.
  */
+import { emailKeyOf } from "./comms/address";
 
 /** Where a member's mail goes. `main` (or nothing chosen) is how every account behaved before 0430. */
 export const EMAIL_DELIVERIES = ["main", "other", "both"] as const;
@@ -60,9 +61,9 @@ export interface AccountEmails {
   pending?: { email: string; expiresAt: string } | null;
 }
 
-/** An address as it is stored and compared: trimmed and lower-cased. */
+/** An address as it is stored and compared (`emailKeyOf`). */
 export function normalizeAddress(raw: unknown): string {
-  return String(raw ?? "").trim().toLowerCase();
+  return emailKeyOf(String(raw ?? ""));
 }
 
 /**

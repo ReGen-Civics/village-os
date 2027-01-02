@@ -38,6 +38,8 @@ export interface DeskTools {
   voices: ReadonlyMap<string, DeskVoice>;
   /** Whether a recording can be written down now (the server says so to an admin alone). */
   transcribeOn: boolean;
+  /** Whether the neutral AI note is on for this reader (the server says so to a person reviewing alone; CardNote.tsx). */
+  aiNote: boolean;
 }
 
 const isLink = (l: unknown): l is DeskLink => {
@@ -64,7 +66,7 @@ export function deskToolsOf(body: unknown): DeskTools {
     const voice: ServedVoice = { notes: Array.isArray(v.notes) ? v.notes : [], transcript: "", clips: Array.isArray(v.clips) ? v.clips : [], written: v.written && typeof v.written === "object" ? v.written : {} };
     if (recordingsOf(voice).length) voices.set(row.id, { voice, adopted: row.adopted === true });
   }
-  return { links, voices, transcribeOn: b.transcribeOn === true };
+  return { links, voices, transcribeOn: b.transcribeOn === true, aiNote: b.aiNote === true };
 }
 
 /** Recordings with no AI transcript yet, on proposals still waiting for a decision: the desk's own count. */

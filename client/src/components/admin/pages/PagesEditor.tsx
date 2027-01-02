@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { PAGE_SPECS } from "@shared/pageContent";
@@ -35,6 +36,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { KitTextBox } from "@/components/kit/textBox";
 import { TICK } from "@/components/journey/look";
+import PictureUpload, { PictureUploadPassword } from "./PictureUpload";
 
 type Doc = Record<string, any>;
 
@@ -98,7 +100,7 @@ function FieldBox({
           {field.label}
           {field.optional && <span className="ml-1 font-normal text-muted-foreground"><Trans context="PagesEditor, span">(optional)</Trans></span>}
         </label>
-        <span className={`text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
+        <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
           {n} / {field.max}
         </span>
       </div>
@@ -107,6 +109,7 @@ function FieldBox({
         // The picture the address names, at the share card's shape, so a wrong address shows as a broken box here and not in somebody's chat.
         <img src={value.trim()} alt="" loading="lazy" className="mt-1.5 w-48 aspect-[1200/630] object-cover rounded-lg border border-border bg-muted/30" />
       )}
+      {field.picture && <PictureUpload onUploaded={onChange} />}
       <div className="flex items-start justify-between gap-2 mt-0.5">
         {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : <span />}
         {onReset && !isDefault && (
@@ -387,7 +390,8 @@ export default function PagesEditor({ password }: { password: string }) {
       });
       if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))));
       setSaved(doc);
-      setDraft(doc);
+      // From the boxes as they stood, which are not always what was sent: "Keep these words as ours" sends every box filled in.
+      setDraft(keepTyped(draft, doc));
       setMessage({ kind: "ok", text: done });
       setSaving(false);
       return { ok: true };
@@ -400,6 +404,7 @@ export default function PagesEditor({ password }: { password: string }) {
   };
 
   return (
+    <PictureUploadPassword.Provider value={password}>
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div className="min-w-0 flex-1 basis-64">
@@ -409,7 +414,7 @@ export default function PagesEditor({ password }: { password: string }) {
           </Trans></p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={load} aria-label={t({ message: "Reload the saved words", context: "PagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
+          <button type="button" onClick={load} disabled={saving} aria-label={t({ message: "Reload the saved words", context: "PagesEditor, aria-label" })} className="p-2 text-muted-foreground hover:bg-muted rounded-lg">
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
@@ -491,5 +496,6 @@ export default function PagesEditor({ password }: { password: string }) {
         what={spec.label}
       />
     </div>
+    </PictureUploadPassword.Provider>
   );
 }

@@ -75,7 +75,7 @@ async function sendFirst(form: unknown = FORM, { remember = true }: { remember?:
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
   fireEvent.change(screen.getByLabelText(/Your city and country/), { target: { value: "San José" } });
-  fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+  fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
   fillValue();
   fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: "50" } });
@@ -99,7 +99,7 @@ async function expectCarried() {
   expect(value(OPEN_WORDS.whyLabel)).toBe("");
   expect(value(OPEN_WORDS.aimLabel)).toBe("");
   expect(value("Reference 1: name")).toBe("");
-  expect((screen.getByLabelText(/agree to the background check/i) as HTMLInputElement).checked).toBe(false);
+  expect(((await screen.findByLabelText(/agree to the background check/i)) as HTMLInputElement).checked).toBe(false);
   expect(value("Your commitment")).toBe("");
 }
 

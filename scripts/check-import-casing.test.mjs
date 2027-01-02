@@ -12,7 +12,7 @@
  *
  * Run: node scripts/check-import-casing.test.mjs
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -153,10 +153,27 @@ scenario(
   (r) => check("a folder with an index beside a file of the same name in another case fails", r.status === 1, JSON.stringify(r.json?.faults)),
 );
 
-// ── 7. This repository ──────────────────────────────────────────────────────
+// ── 7. A file that is gone by the time it is read ───────────────────────────
+// The self-tests run side by side, and one of them may keep a file of its own in the tree for a moment. The guard used
+// to die on it and answer nothing ("files undefined", 27 Dec 2026). A second process makes files come and go here
+// while the guard reads: the unmended guard answered nothing in about half of its runs.
+{
+  const root = tree(Object.fromEntries(Array.from({ length: 300 }, (_, n) => [`client/src/lib/stays${n}.ts`, "export {};\n"])));
+  const comeAndGo = `const fs=require("fs"),path=require("path");const all=Array.from({length:40},(_,n)=>path.join(process.argv[1],"client/src/lib","goes"+n+".ts"));for(;;){for(const f of all)fs.writeFileSync(f,"export {};\\n");for(const f of all)fs.rmSync(f,{force:true});}`;
+  const other = spawn(process.execPath, ["-e", comeAndGo, root], { stdio: "ignore" });
+  const ended = new Promise((done) => other.once("exit", done));
+  const runs = Array.from({ length: 8 }, () => run(root));
+  other.kill();
+  await ended;
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  check("files that come and go beside it never leave it without an answer", runs.every((r) => r.json?.faults?.length === 0), runs.map((r) => (r.json ? "answered" : r.stderr.split("\n").find((l) => /Error/.test(l)))).join("; "));
+  check("and it read the files that stayed, each time", runs.every((r) => (r.json?.files ?? 0) >= 300), runs.map((r) => r.json?.files).join(", "));
+}
+
+// ── 8. This repository ──────────────────────────────────────────────────────
 {
   const r = run(null);
-  check("this repository is clean", r.status === 0 && r.json?.faults?.length === 0, JSON.stringify(r.json?.faults));
+  check("this repository is clean", r.status === 0 && r.json?.faults?.length === 0, JSON.stringify(r.json?.faults) ?? `no answer: ${r.stderr.slice(0, 400)}`);
   check("and it read the tree, not nothing", (r.json?.files ?? 0) > 1000, `files ${r.json?.files}`);
 }
 

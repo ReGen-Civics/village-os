@@ -118,6 +118,41 @@ describe("MoonDock", () => {
     expect(dock.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("steps aside on a phone while the reader scrolls down, and comes back on a scroll up or near the top", async () => {
+    answers({ events: [], lunar, moonOneCycle: 300 });
+    render(<MoonDock />);
+    const dock = await screen.findByRole("button", { name: /Moon 41/i });
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+    };
+    scrollTo(0);
+    expect(dock.hasAttribute("data-moon-aside")).toBe(false);
+    scrollTo(400);
+    await waitFor(() => expect(dock.hasAttribute("data-moon-aside")).toBe(true));
+    // Only below `md`: from `md` up it stays pressable where it stands.
+    expect(dock.className).toContain("max-md:pointer-events-none");
+    expect(dock.className).toContain("md:pointer-events-auto");
+    scrollTo(300);
+    await waitFor(() => expect(dock.hasAttribute("data-moon-aside")).toBe(false));
+    scrollTo(700);
+    await waitFor(() => expect(dock.hasAttribute("data-moon-aside")).toBe(true));
+    scrollTo(20);
+    await waitFor(() => expect(dock.hasAttribute("data-moon-aside")).toBe(false));
+  });
+
+  it("never steps aside while its calendar is open", async () => {
+    answers({ events: [], lunar, moonOneCycle: 300 });
+    render(<MoonDock />);
+    const dock = await screen.findByRole("button", { name: /Moon 41/i });
+    fireEvent.click(dock);
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    fireEvent.scroll(window);
+    Object.defineProperty(window, "scrollY", { value: 500, configurable: true });
+    fireEvent.scroll(window);
+    expect(dock.hasAttribute("data-moon-aside")).toBe(false);
+  });
+
   it("prints the phase and the window with NO number when the village has not anchored a count", async () => {
     answers({ events: [], lunar, moonOneCycle: null });
     render(<MoonDock />);

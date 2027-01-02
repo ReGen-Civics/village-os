@@ -15,8 +15,10 @@
  *   the alignment the applicant's click, method `click`, bound to that hash.
  *
  * The address is never stored in the party key: the key is a fingerprint of the
- * address as one person writes it (`identityKey`), so the store holds nothing an
- * erasure would have to find.
+ * address (`emailKeyOf`), so the store holds nothing an erasure would have to
+ * find, and it says whose letter it is after the proposal's own address has gone.
+ * A letter may also be filed under the fingerprint of the address without its tag
+ * or dots (`identityKey`), which says less: `textsAtAddress` has the rule for it.
  *
  * CARRIED TO THE ACCOUNT, SO NOBODY IS ASKED AGAIN (`carryToAccount`). When an
  * account with that address exists (a sign-up through the adoption's
@@ -33,11 +35,13 @@
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { CAPACITY, userParty, VILLAGE_PARTY } from "../../shared/alignments";
+import { emailKeyOf } from "../../shared/comms/address";
 import { civilDateKey } from "../../shared/lunar";
 import { letterIntent, MEMBERSHIP, membershipRef, readMembershipRef, type ServedLetter } from "../../shared/membershipLetter";
 import { SIGNING_TYPE } from "../../shared/membershipSigning";
 import { identityKey } from "../../shared/openProposals";
 import { insertEnding, textsForParty, textsForPartyKey, type StoredParty } from "../repos/alignments";
+import { addressesOfProposals, letterVersionsFrom } from "../repos/openProposals";
 import { contentHashOf, endingIdFor, recordAlignment, viewTexts, writePreparedText } from "./alignmentSubjects";
 import { prepareMembershipText } from "./membershipLetter";
 
@@ -48,15 +52,40 @@ import { prepareMembershipText } from "./membershipLetter";
  * Never the address or the words: a yes or a no.
  */
 export async function membershipAlignedFor(db: Pool | PoolConnection, email: string | null, accountId: string | null): Promise<boolean> {
-  if (email && (await textsForPartyKey(db, addressParty(email))).some((t) => t.subjectType === MEMBERSHIP)) return true;
+  if (email && (await textsAtAddress(db, email)).length > 0) return true;
   if (accountId && (await textsForParty(db, accountId)).some((t) => t.subjectType === MEMBERSHIP)) return true;
   return false;
 }
 
-/** The party key for an address that has no account yet. */
+/** The party key for an address that has no account yet. No address holds a space, so no other fingerprint is the same. */
 export function addressParty(email: string): string {
-  const key = identityKey(email);
-  return `address:${crypto.createHash("sha256").update(key, "utf8").digest("hex").slice(0, 32)}`;
+  return partyOf(`exactly ${emailKeyOf(email)}`);
+}
+
+/** The other fingerprint a letter may be filed under. */
+export function untaggedParty(email: string): string {
+  return partyOf(identityKey(email));
+}
+
+const partyOf = (key: string): string => `address:${crypto.createHash("sha256").update(key, "utf8").digest("hex").slice(0, 32)}`;
+
+const isLetter = (t: { subjectType: string }): boolean => t.subjectType === MEMBERSHIP;
+
+/**
+ * The membership texts aligned from this address, its own first. One filed under the address itself is the
+ * address's. One filed under the untagged fingerprint is the address's when the proposal it was made on came from there; and
+ * when that proposal's address has gone, when another application from this very address aligned with the same words.
+ */
+async function textsAtAddress(db: Pool | PoolConnection, email: string) {
+  const own = (await textsForPartyKey(db, addressParty(email))).filter(isLetter);
+  const untagged = (await textsForPartyKey(db, untaggedParty(email))).filter(isLetter);
+  if (!untagged.length) return own;
+  const from = await addressesOfProposals(db, untagged.map((t) => t.createdBy));
+  const aligned = await letterVersionsFrom(db, emailKeyOf(email));
+  return [
+    ...own,
+    ...untagged.filter((t) => (from.has(t.createdBy) ? from.get(t.createdBy) === emailKeyOf(email) : aligned.has(readMembershipRef(t.subjectRef)?.letterVersion ?? ""))),
+  ];
 }
 
 export const isAddressParty = (partyKey: string): boolean => partyKey.startsWith("address:");
@@ -65,14 +94,15 @@ export const isAddressParty = (partyKey: string): boolean => partyKey.startsWith
  * Record an applicant's alignment with the letter against their confirmed
  * address, inside the caller's transaction. `letter` is the letter as the
  * village renders it now, and the caller has checked the form drew this
- * version. An address already aligned with these words writes nothing.
+ * version. An address that already holds a text of its own with these words
+ * writes nothing.
  */
 export async function alignAtApplication(
   conn: PoolConnection,
   input: { letter: ServedLetter; email: string; proposalId: string; now: Date },
 ): Promise<{ textId: string; already: boolean }> {
   const party = addressParty(input.email);
-  const held = await openAddressTexts(conn, party, input.now);
+  const held = await inForce(conn, (await textsForPartyKey(conn, party)).filter(isLetter), input.now);
   const same = held.find((v) => readMembershipRef(v.text.subjectRef)?.letterVersion === input.letter.version);
   if (same) return { textId: same.text.id, already: true };
 
@@ -110,8 +140,9 @@ export async function alignAtApplication(
   return { textId: id, already: false };
 }
 
-async function openAddressTexts(conn: Pool | PoolConnection, party: string, now: Date) {
-  const texts = (await textsForPartyKey(conn, party)).filter((t) => t.subjectType === MEMBERSHIP);
+const openAddressTexts = async (conn: Pool | PoolConnection, email: string, now: Date) => inForce(conn, await textsAtAddress(conn, email), now);
+
+async function inForce(conn: Pool | PoolConnection, texts: Awaited<ReturnType<typeof textsForPartyKey>>, now: Date) {
   const views = await viewTexts(conn, texts, civilDateKey(now, "UTC"), "UTC", now);
   return views.filter((v) => v.derived.state === "in-force");
 }
@@ -154,7 +185,7 @@ export async function carryToAccount(
   let open: { text: { id: string } } | null = null;
   let mine: Awaited<ReturnType<typeof textsForParty>> = [];
   try {
-    from = (await openAddressTexts(conn, addressParty(input.email), input.now))[0];
+    from = (await openAddressTexts(conn, input.email, input.now))[0];
     if (!from) return null;
     mine = (await textsForParty(conn, input.userId)).filter((t) => t.subjectType === MEMBERSHIP);
     const myViews = await viewTexts(conn, mine, civilDateKey(input.now, "UTC"), "UTC", input.now);

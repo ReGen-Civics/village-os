@@ -30,7 +30,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import type { MergeValues } from "../../../shared/comms/mergeFields";
-import { gatheringWhen } from "../../../shared/comms/mergeFields";
+import { gatheringDay, gatheringWhen, gatheringWhenBoth, localizedValue, type MergeValue } from "../../../shared/comms/mergeFields";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
 import { recapComposerPath } from "../../../shared/comms/recap";
 import type { AttendanceMode, CalendarKind, CalendarLayer, EventStatus } from "../../../shared/gatherings";
@@ -238,6 +238,12 @@ export function whenValues(g: Pick<GatheringSnapshot, "startsAt" | "allDay">, vi
   return { when: w.when.split(" at ")[0] ?? w.when, whenLocal: "" };
 }
 
+/** The same, for an email: the time in BOTH languages, for the render to resolve to the one language it decides. */
+export function whenValuesBoth(g: Pick<GatheringSnapshot, "startsAt" | "allDay">, villageZone: string, readerZone: string | null): { when: MergeValue; whenLocal: MergeValue } {
+  if (!g.allDay) return gatheringWhenBoth(g.startsAt, villageZone, readerZone);
+  return { when: localizedValue(gatheringDay(g.startsAt, villageZone), gatheringDay(g.startsAt, villageZone, "es")), whenLocal: "" };
+}
+
 export interface GatheringValuesInput {
   origin: string;
   villageZone: string;
@@ -252,7 +258,7 @@ export interface GatheringValuesInput {
 
 /** Every `gathering.*` field for one evening and one reader. */
 export async function gatheringValues(pool: Pool, g: GatheringSnapshot, input: GatheringValuesInput): Promise<MergeValues> {
-  const { when, whenLocal } = whenValues(g, input.villageZone, input.readerZone);
+  const { when, whenLocal } = whenValuesBoth(g, input.villageZone, input.readerZone);
   const hostName = input.hostName !== undefined ? input.hostName : await memberName(pool, await hostUserIdOf(pool, g.eventId));
   const page = gatheringUrl(input.origin, g.eventId);
   const values: MergeValues = {
@@ -262,7 +268,12 @@ export async function gatheringValues(pool: Pool, g: GatheringSnapshot, input: G
     "gathering.where": g.attendanceMode === "online" ? "" : g.where ?? "",
     "gathering.joinLink": meetsOnline(g) ? joinUrl(input.origin, g.eventId) : "",
     "gathering.url": page,
-    "gathering.calendarLinks": { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone)) },
+    // The add-to-calendar links carry the online room's label in their details, so they are written in both languages and the render
+    // picks the one it decided for the email (the same rule as the dates above).
+    "gathering.calendarLinks": localizedValue(
+      { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone), "en") },
+      { links: calendarLinks(icsGatheringOf(g, input.origin, input.villageZone), "es") },
+    ),
     "gathering.hostName": hostName ?? "",
     "gathering.description": g.description && g.description.trim() ? { markdown: g.description } : null,
     // The host's composer for this very evening (C3's panel opens from it).

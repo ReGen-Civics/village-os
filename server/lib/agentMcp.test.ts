@@ -12,7 +12,7 @@
  *             an unknown method is an error
  */
 import { describe, expect, it } from "vitest";
-import { handleMcpMessage, MCP_TOOLS, redactToolResult, matchCircle, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
+import { handleMcpMessage, MCP_TOOLS, isRedactedKey, redactToolResult, matchCircle, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
 import { CONFIRM_REASON_SENTENCE, CONFIRM_TTL_MS, createConfirmSpendBook, mintConfirmToken, verifyConfirmToken, type AgentScope } from "./agentTokens";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "../../shared/agentAdmin";
 
@@ -168,12 +168,31 @@ describe("a write answers the echo first (check 31)", () => {
 
 describe("no tool sends, approves, issues, pays or touches a pay route (check 32)", () => {
   const NEVER = /send|approve|issue|pay|invoice|return|take-?back|mark-?paid|pay-?route|routes\/|settle|cash/i;
+  /**
+   * THE ONE TOOL THAT SENDS (the lead, 24 Dec 2026: "You definitely need to be able to do this for me from my account when
+   * I give you explicit permissions to do so!"): a person's own letters to applicants, on their quoted yes. It is excused
+   * the word "send" at the start of its name and nothing else; its routes are held to the whole rule like every tool's.
+   */
+  const SENDS_BY_NAME: Record<string, RegExp> = { send_applicant_letters: /^send_/ };
 
   it("names no such route anywhere in the table", () => {
     for (const t of MCP_TOOLS) {
       for (const r of t.routes) expect(r, `${t.name} names ${r}`).not.toMatch(NEVER);
-      expect(t.name).not.toMatch(NEVER);
+      expect(SENDS_BY_NAME[t.name] ? t.name.replace(SENDS_BY_NAME[t.name]!, "") : t.name).not.toMatch(NEVER);
     }
+  });
+
+  it("only the letters' token may come back unspent: every write it covers is held once by the mail record", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const files = readdirSync(__dirname).filter((f) => /^agentMcp.*\.ts$/.test(f) && !f.endsWith(".test.ts"));
+    expect(files.filter((f) => /again: true/.test(readFileSync(`${__dirname}/${f}`, "utf8")))).toEqual(["agentMcpLetters.ts"]);
+  });
+
+  it("CONTROL: the one named sender is excused its one word and no other, and no other tool is excused it", () => {
+    expect(Object.keys(SENDS_BY_NAME)).toEqual(["send_applicant_letters"]);
+    expect(MCP_TOOLS.filter((t) => /send/i.test(t.name)).map((t) => t.name)).toEqual(["send_applicant_letters"]);
+    expect("send_applicant_letters".replace(/^send_/, "")).not.toMatch(NEVER);
+    for (const planted of ["send_invoice", "send_recap_paid"]) expect(planted.replace(/^send_applicant_letters$/, "")).toMatch(NEVER);
   });
 
   it("carries no redacted key in a result, at any depth", async () => {
@@ -191,6 +210,17 @@ describe("no tool sends, approves, issues, pays or touches a pay route (check 32
   it("redacts the pack's forbidden keys and the connector's own", () => {
     const out = redactToolResult({ ok: 1, nested: [{ currency: "USD", taxId: "x", legalName: "y", address: "z", route: "r", keep: true }] });
     expect(out).toEqual({ ok: 1, nested: [{ keep: true }] });
+  });
+
+  it("reads a key word by word: money stays hidden, words that only look like money show (8 Dec 2026)", () => {
+    const money = ["pay", "payment", "payments", "payout", "payoutRoute", "amount", "amountMinor", "pay_amount", "total-fee", "fxRate", "priceUsd", "salary", "bankAccount", "iban", "taxId", "paywall", "payamount", "PAYMENT"];
+    for (const k of money) expect(isRedactedKey(k), k).toBe(true);
+    const shown = ["payload", "feedback", "syntax", "generatedAt", "operator", "separateLine", "feedbackId", "payloads"];
+    for (const k of shown) expect(isRedactedKey(k), k).toBe(false);
+    // An org draft's change keeps its payload, and the money inside it still goes.
+    expect(redactToolResult({ echo: { body: { changes: [{ op: "create_seat", payload: { name: "Steward", payAmount: 5, feedback: "ok" } }] } } })).toEqual({
+      echo: { body: { changes: [{ op: "create_seat", payload: { name: "Steward", feedback: "ok" } }] } },
+    });
   });
 });
 
@@ -218,7 +248,7 @@ describe("admin_request (check 52)", () => {
 
   it("is listed only for the admin scope", () => {
     expect(toolsFor(["moon.read", "tasks.write"]).map((t) => t.name)).not.toContain("admin_request");
-    expect(toolsFor(["admin"]).map((t) => t.name)).toEqual(["admin_request", "propose_changes", "read_proposal_lessons", "read_proposal_queue", "discard_my_proposals", "accept_proposals", "read_seat_terms"]);
+    expect(toolsFor(["admin"]).map((t) => t.name)).toEqual(["admin_request", "admin_read", "admin_batch", "propose_changes", "read_proposal_lessons", "read_proposal_queue", "discard_my_proposals", "accept_proposals", "read_seat_terms"]);
   });
 
   it("reads an allowed path at once and records the call", async () => {

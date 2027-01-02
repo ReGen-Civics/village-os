@@ -80,6 +80,7 @@ describe("module settings on the one save bar", () => {
     fireEvent.change(box, { target: { value: "Something else" } });
     await screen.findByText("1 change not saved yet");
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Throw away" }));
     expect(await screen.findByDisplayValue("Village life")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/not saved yet/)).toBeNull());
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
@@ -106,9 +107,9 @@ describe("module settings on the one save bar", () => {
     fireEvent.click(await screen.findByLabelText("Admins only"));
     fireEvent.change(await screen.findByDisplayValue("UC123"), { target: { value: "UC999" } });
     expect(await screen.findByText("2 changes not saved yet")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Save all" })).toHaveLength(1);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save all" }));
     });
     await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(2));
     expect(configs.resources.measuredVisibleTo).toBe("admins");

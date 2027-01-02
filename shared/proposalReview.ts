@@ -45,8 +45,8 @@ export interface RouteRef {
   path: string;
 }
 
-/** The calendar's own write routes: a new gathering, and one gathering changed. */
-const CALENDAR_ROUTE = /^\/api\/admin\/events(?:\/[^/]+)?$/;
+/** The calendar's own write routes: a new gathering, and one gathering changed. Read in any letter case, as the router matches them. */
+const CALENDAR_ROUTE = /^\/api\/admin\/events(?:\/[^/]+)?$/i;
 
 export function faceOf(kind: ProposalKind, route: RouteRef): ChangeFace {
   switch (kind) {
@@ -74,7 +74,7 @@ export function faceOf(kind: ProposalKind, route: RouteRef): ChangeFace {
     case "session_agenda":
       return "meeting_agenda";
     case "setting":
-      return CALENDAR_ROUTE.test(route.path) && route.path !== "/api/admin/events/calendars" ? "calendar_event" : "admin_setting";
+      return CALENDAR_ROUTE.test(route.path) && route.path.toLowerCase() !== "/api/admin/events/calendars" ? "calendar_event" : "admin_setting";
   }
 }
 
@@ -84,7 +84,7 @@ export const CHANGE_FLAGS = ["whole_document", "public_page", "money_words", "ca
 export type ChangeFlag = (typeof CHANGE_FLAGS)[number];
 
 /** Settings whose document a visitor reads verbatim on a public page. */
-const PUBLIC_SETTINGS = /^\/api\/admin\/(?:investor-summary|brand|visit-config|work-with-us-config|brochure-pages|purpose|village-paths|land)$/;
+const PUBLIC_SETTINGS = /^\/api\/admin\/(?:investor-summary|brand|visit-config|work-with-us-config|brochure-pages|purpose|village-paths|land)$/i;
 
 /** Words about money: pay, rewards, dues, prices. Read on keys and paths, never on the prose itself. */
 const MONEY = /pay|reward|dues|price|fee|stipend|compens|salary|wage|token|treasur|budget|econom|credit|cost|fund|invest/i;

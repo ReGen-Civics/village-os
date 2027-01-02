@@ -369,14 +369,50 @@ describe.skipIf(!configured)("seat fees and the refunds that make them honest", 
     expect(await escrow()).toBe(units(12));
 
     const first = await settleFinishedSeats(pool);
-    expect(first).toEqual({ settled: 1, amount: units(12) });
+    expect(first).toEqual({ settled: 1, amount: units(12), returned: 0 });
     expect(await escrow()).toBe(0);
     expect(await balanceOf(pool, "sys:treasury", TOKEN)).toBe(units(12));
     await conserves();
 
     // A second sweep finds nothing held and moves nothing.
-    expect(await settleFinishedSeats(pool)).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool)).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await balanceOf(pool, "sys:treasury", TOKEN)).toBe(units(12));
+    await conserves();
+  });
+
+  it("keeps the seated fee and returns the fee of somebody who only ever stood in the line, once", async () => {
+    await gathering("ev-1", { price: 12, capacity: 1 });
+    await member("u-seat", 40);
+    await member("u-queue", 40);
+    await rsvp(pool, "ev-1", "u-seat", "going");
+    await joinWaitlist(pool, "ev-1", "u-queue");
+    expect(await escrow()).toBe(units(24));
+    const later = new Date(Date.now() + 30 * 86_400_000);
+
+    expect(await settleFinishedSeats(pool, { now: later })).toEqual({ settled: 1, amount: units(12), returned: 1 });
+    expect(await held("u-queue")).toBe(units(40));
+    expect(await held("u-seat")).toBe(units(28));
+    expect(await balanceOf(pool, "sys:treasury", TOKEN)).toBe(units(12));
+    expect(await escrow()).toBe(0);
+    await conserves();
+
+    // A second sweep, and the person stepping out of the line afterwards, both move nothing.
+    expect(await settleFinishedSeats(pool, { now: later })).toEqual({ settled: 0, amount: 0, returned: 0 });
+    await leaveWaitlist(pool, "ev-1", "u-queue", "");
+    expect(await held("u-queue")).toBe(units(40));
+    await conserves();
+  });
+
+  it("keeps the fee of somebody the line seated", async () => {
+    await gathering("ev-1", { price: 12, capacity: 1 });
+    await member("u-seat", 40);
+    await member("u-queue", 40);
+    await rsvp(pool, "ev-1", "u-seat", "going");
+    await joinWaitlist(pool, "ev-1", "u-queue");
+    await withdrawRsvp(pool, "ev-1", "u-seat", "");
+    const later = new Date(Date.now() + 30 * 86_400_000);
+    expect(await settleFinishedSeats(pool, { now: later })).toEqual({ settled: 1, amount: units(12), returned: 0 });
+    expect(await held("u-queue")).toBe(units(28));
     await conserves();
   });
 
@@ -384,7 +420,7 @@ describe.skipIf(!configured)("seat fees and the refunds that make them honest", 
     await gathering("ev-1", { price: 12 });
     await member("u-1", 40);
     await rsvp(pool, "ev-1", "u-1", "going");
-    expect(await settleFinishedSeats(pool)).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool)).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await escrow()).toBe(units(12));
     await conserves();
   });
@@ -533,7 +569,7 @@ describe.skipIf(!configured)("seat fees and the refunds that make them honest", 
       await member("u-1", PURSE);
       await chargeForPlace(pool, "ev-1", "u-1", "", "seat");
 
-      expect(await settleFinishedSeats(pool)).toEqual({ settled: 1, amount: PRICE * SCALE });
+      expect(await settleFinishedSeats(pool)).toEqual({ settled: 1, amount: PRICE * SCALE, returned: 0 });
       expect(await legs("keep")).toEqual(await legs("pay"));
       expect(await balanceOf(pool, "sys:treasury", TOKEN)).toBe(PRICE * SCALE);
       expect(await escrow()).toBe(0);

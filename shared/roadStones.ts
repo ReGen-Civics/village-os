@@ -262,6 +262,7 @@ export const NEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "funding-rounds/pot-holder": "seating",
   "places/registry-keeper": "seating",
   "hidden-map/map-keeper": "seating",
+  "camp/camp-host": "seating",
   "moon-review/work-approver": "seating",
   "moon-review/invoice-approver": "seating",
   "comms/who-runs-comms": "seating",
@@ -352,6 +353,17 @@ export function stoneOfWizardStep(step: string): Placed {
   const typed = (WIZARD_STEP_STONES as Record<string, { stone: RoadStoneId }>)[step];
   if (typed) return { stone: typed.stone, placed: "table" };
   return { stone: "name", placed: "fallback" };
+}
+
+/** The `setting=` an address names a setup step by: `step.needs`. The old Setup tab's address opens that step's stone. */
+const STEP_SETTING = "step.";
+export function wizardStepSetting(step: RoadWizardStep): string {
+  return `${STEP_SETTING}${step}`;
+}
+/** The setup step a `setting=` names, or null when it names none. */
+export function stepOfSetting(setting: string): RoadWizardStep | null {
+  const step = setting.startsWith(STEP_SETTING) ? setting.slice(STEP_SETTING.length) : "";
+  return (ROAD_WIZARD_STEPS as readonly string[]).includes(step) ? (step as RoadWizardStep) : null;
 }
 
 /**

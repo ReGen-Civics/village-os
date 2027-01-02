@@ -10,6 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { i18n } from "@lingui/core";
 
 const gameFetch = vi.fn();
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (...args: unknown[]) => gameFetch(...args) }));
@@ -30,6 +31,7 @@ const list = (over: Partial<InviteList> = {}): InviteList => ({
 });
 
 beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   gameFetch.mockReset();
 });
 
@@ -63,7 +65,9 @@ describe("InvitePanel", () => {
     const field = (await screen.findByLabelText(/your invitation link/i)) as HTMLInputElement;
     expect(field.value).toBe(`${window.location.origin}/register?invite=TOKEN`);
     expect(gameFetch).toHaveBeenCalledWith("/api/invites", expect.objectContaining({ method: "POST" }));
-    expect(screen.getByRole("button", { name: /copy link/i })).toBeInTheDocument();
+    // The link copies itself in the press that made it.
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(field.value);
     expect(await screen.findByText(/14 days left/)).toBeInTheDocument();
   });
 

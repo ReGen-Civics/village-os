@@ -81,15 +81,12 @@ describe("searchAdmin", () => {
   });
 
   it("marks which settings may be proposed and withholds a credential-shaped value", () => {
-    const withheld = VARIABLES.find((v) => v.withheld);
     const out = searchAdmin("calendar hemisphere moon", [], dials);
     expect(out.settings.length).toBeGreaterThan(0);
     for (const s of out.settings) expect(typeof s.proposable).toBe("boolean");
-    if (withheld) {
-      const hit = searchAdmin(withheld.label, [], dials.map((d) => (d.key === withheld.key ? { ...d, value: "https://x.example/v2/abcdef0123456789abcdef0123456789" } : d)));
-      const row = hit.settings.find((s) => s.key === withheld.key);
-      if (row) expect(row.value).toContain("withheld");
-    }
+    const v = VARIABLES.find((d) => d.type === "text" && guideMaySee(d))!;
+    const hit = searchAdmin(v.label, [], dials.map((d) => (d.key === v.key ? { ...d, value: "https://x.example/v2/abcdef0123456789abcdef0123456789" } : d)), { tabs: 8, dials: 1000 });
+    expect(hit.settings.find((s) => s.key === v.key)?.value).toContain("withheld");
   });
 });
 
@@ -213,15 +210,29 @@ describe("the guide's rules", () => {
     expect(VARIABLES.filter((v) => (proposalRefusal(v) ?? "").includes("is about money") && /applica|candidate|interview|selection|shortlist/i.test(`${v.key} ${v.label}`))).toEqual([]);
   });
 
-  it("she sees every dial but a sealed one under the wide rules, and exactly what she saw before under the others", () => {
+  it("she sees every dial but a sealed one under the wide rules, and under the others no sealed, money or selection dial", () => {
     for (const v of VARIABLES) {
       expect(guideMaySee(v, OPEN), v.key).toBe(!sealed(v));
       expect(guideMaySee(v, ADVISING), v.key).toBe(!sealed(v));
+      if (sealed(v)) expect(guideMaySee(v), v.key).toBe(false);
     }
     expect(guideMaySee(undefined, OPEN)).toBe(false);
-    const withheld = VARIABLES.find((v) => v.withheld && !v.movedToSecret);
-    if (withheld) expect(guideMaySee(withheld)).toBe(true);
     expect(VARIABLES.filter((v) => inMoney(v)).every((v) => !guideMaySee(v))).toBe(true);
+  });
+
+  it("the addresses that hear about crashes are hers to see under no rules, and she may say where a person sets them", () => {
+    const key = "ops.crash_alert_recipients";
+    const dial = VARIABLES_BY_KEY[key];
+    expect(dial.withheld).toBe(true);
+    const now = "ana@example.test, ops@example.test";
+    const held = dials.map((d) => (d.key === key ? { ...d, value: now } : d));
+    for (const rules of EVERY) {
+      expect(guideMaySee(dial, rules)).toBe(false);
+      expect(JSON.stringify(searchAdmin(`${dial.label} ${key}`, [], held, { tabs: 8, dials: 1000 }, rules))).not.toMatch(/example\.test|crash_alert_recipients/);
+      expect(buildAdvice({ key, value: "x@example.test", why: "w" }, () => now, rules)).toBeNull();
+      const card = buildProposal({ key, value: "x@example.test" }, () => now, rules);
+      expect(card).toEqual({ ok: false, error: `${dial.label} can hold a key or people's private details, so only a person changes it: open Game Mechanics to set it.`, held: true });
+    }
   });
 
   it("a word every object answers to is not a dial, on either road", () => {

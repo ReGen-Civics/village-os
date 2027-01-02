@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** A recording with no written words says so, plainly, under its player (the Gate's voice line, 29 Nov 2026). */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StoredWordsSlot } from "./VoiceHeard";
 
 const LINE = "The words of this recording are not written down. You can listen to it here.";
@@ -34,6 +34,19 @@ describe("a recording with no written words", () => {
 describe("a recording whose words are written", () => {
   it("says nothing about missing words", async () => {
     const { container } = render(<StoredWordsSlot href="/api/voice/n1" on written={written} poster={poster} />);
+    expect(container.querySelector("[data-voice-no-words]")).toBeNull();
+    expect(container.textContent ?? "").not.toContain("not written down");
+  });
+});
+
+describe("a recording written down by a press on this page (Rye's screenshot, 11 Dec 2026)", () => {
+  it("stops saying its words are not written down once the transcript is there", async () => {
+    const writes = async () => new Response(JSON.stringify({ written: { text: "Abro el portón.", by: "selfhosted", at: "2026-12-11T10:00:00.000Z" } }), { status: 200 });
+    const { container } = render(<StoredWordsSlot href="/api/voice/n1" on written={null} poster={writes} />);
+    // CONTROL: before the press the line is true, and drawn.
+    expect(container.querySelector("[data-voice-no-words]")).not.toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /write down the words/i }));
+    await waitFor(() => expect(container.querySelector("[data-ai-transcript]")?.textContent).toContain("Abro el portón."));
     expect(container.querySelector("[data-voice-no-words]")).toBeNull();
     expect(container.textContent ?? "").not.toContain("not written down");
   });

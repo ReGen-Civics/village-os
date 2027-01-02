@@ -31,6 +31,8 @@ export interface MoreRolesRole extends TermsRole {
   held?: boolean;
   /** Every place taken, still recruiting: offered, marked "More players welcome". */
   stillRecruiting?: boolean;
+  /** Its holders already give its whole commitment (rehearsal finding 19). */
+  full?: boolean;
   /** Not open yet: its waitlist first, and added only as an early application (the lead, 20 Nov 2026). */
   comingSoon?: boolean;
   /** A future venture asks for a pitch of its own: never added here. */
@@ -60,6 +62,8 @@ export default function MoreRoles({
   onChange,
   max,
   problemOf,
+  fixed = false,
+  onFirst,
 }: {
   offered: ReadonlyArray<MoreRolesRole>;
   first: MoreRolesRole;
@@ -68,19 +72,31 @@ export default function MoreRoles({
   onChange: (next: ExtraRole[]) => void;
   max: number;
   problemOf: (index: number) => string | null;
+  /**
+   * The roles are fixed, as on a sent application whose terms are in a counter-offer (shared/proposalEdits.ts): each
+   * role's own terms still change there, and no role is added or removed.
+   */
+  fixed?: boolean;
+  /**
+   * A sent application being changed (lane C3; the lead, 8 Dec 2026: roles may change after sending): another role in
+   * the first one's place. The page starts that role's own answers afresh; the review follows the new roles.
+   */
+  onFirst?: (roleId: string) => void;
 }) {
   const { t, i18n } = useLingui();
   const giftHeading = useGiftHeading();
   const byId = new Map(offered.map((r) => [r.id, r]));
   const chosen = new Set([first.id, ...extras.map((x) => x.roleId)]);
   // Open roles and held roles still recruiting; never a fully held role, a future venture, or a role not open yet.
-  const addable = offered.filter((r) => !chosen.has(r.id) && !r.held && !r.futureVenture && !r.comingSoon);
+  const addable = fixed ? [] : offered.filter((r) => !chosen.has(r.id) && !r.held && !r.futureVenture && !r.comingSoon);
   // Not open yet: shown under the picker, each with its waitlist and then "Apply early" (the lead, 20 Nov 2026).
-  const notYet = offered.filter((r) => !chosen.has(r.id) && r.comingSoon && !r.futureVenture);
+  const notYet = fixed ? [] : offered.filter((r) => !chosen.has(r.id) && r.comingSoon && !r.futureVenture);
   const optionName = (r: MoreRolesRole) =>
     r.stillRecruiting
       ? t({ message: `${r.name}: More players welcome`, context: "founding application, a held role that is still recruiting, to add" })
-      : r.name;
+      : r.full
+        ? t({ message: `${r.name}: Every place is taken for now`, context: "founding application, a role whose places are all taken, to add" })
+        : r.name;
   const circles = Array.from(new Set(addable.map((r) => r.circle)));
   const set = (i: number, terms: TermsStepValue) => onChange(extras.map((x, j) => (j === i ? { ...x, terms } : x)));
   const remove = (i: number) => onChange(extras.filter((_, j) => j !== i));
@@ -106,6 +122,26 @@ export default function MoreRoles({
           {t({ message: `Up to ${max} roles in one proposal, in any circle, each with its own commitment, compensation and agreement. The amounts add up: two roles at 50% are compensated like one whole role.`, context: "founding application, roles added to one application" })}
         </p>
       </div>
+      {onFirst && !fixed && addable.length > 0 && (
+        <div className="grid gap-2" data-replace-first="">
+          <label htmlFor="more-roles-first" className={LABEL}>
+            {t({ message: `Apply for another role in place of ${first.name}`, context: "founding application, changing a sent application's main role" })}
+          </label>
+          <select id="more-roles-first" value="" onChange={(e) => e.target.value && onFirst(e.target.value)} className={`${FIELD} min-h-11 py-3 sm:max-w-md`} data-replace-first-pick="">
+            <option value="">{t({ message: "Choose a role", context: "founding application, roles added to one application" })}</option>
+            {circles.map((c) => (
+              <optgroup key={c} label={c}>
+                {addable.filter((r) => r.circle === c).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {optionName(r)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className={HINT}>{t({ message: "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role.", context: "founding application, changing a sent application's main role" })}</p>
+        </div>
+      )}
       {extras.map((x, i) => {
         const role = byId.get(x.roleId);
         if (!role) return null;
@@ -117,9 +153,11 @@ export default function MoreRoles({
                 <p className={EYEBROW}>{role.circle}</p>
                 <p className="break-words font-display text-xl text-foreground">{role.name}</p>
               </div>
-              <button type="button" onClick={() => remove(i)} className={`${BTN_SECONDARY} jw-btn min-h-11`} data-remove-role={x.roleId}>
-                {t({ message: `Remove ${role.name}`, context: "founding application, roles added to one application" })}
-              </button>
+              {!fixed && (
+                <button type="button" onClick={() => remove(i)} className={`${BTN_SECONDARY} jw-btn min-h-11`} data-remove-role={x.roleId}>
+                  {t({ message: `Remove ${role.name}`, context: "founding application, roles added to one application" })}
+                </button>
+              )}
             </div>
             {role.comingSoon && (
               <p className="border-l-4 border-notice pl-3 text-sm text-foreground" data-more-role-early="">

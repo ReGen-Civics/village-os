@@ -26,9 +26,10 @@ import * as proposals from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import { trustedAccountFor } from "./applicantAccount";
 import { languageOf } from "./applicantLanguage";
+import { applicationRoleNames, roleNamesForLetter } from "./roleWords";
 import { applicantTrackFactsOf } from "./applicantOnboarding";
 import { stepBookingOf } from "./applicationReview";
-import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type TellDeps } from "./applicantUpdates";
+import { framedLetter, framedLetterWithButton, statusLinkFor, statusLinkIn, withoutStatusLink, type LetterLink, type StageSay, type TellDeps } from "./applicantUpdates";
 import { numberVar, stringVar } from "./variables";
 import { referencesEditable } from "../repos/applicantOnboarding";
 import { wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
@@ -41,11 +42,14 @@ const WENT_NOW: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]
 const isLetterStage = (s: string): s is StageLetterStage => (STAGE_LETTER_STAGES as readonly string[]).includes(s);
 
 /** A role's name as the applicant reads it: its short label, else its full name; null for no role. */
-async function roleWord(deps: Pick<TellDeps, "getPool">, roleId: string): Promise<string | null> {
+async function roleWord(deps: Pick<TellDeps, "getPool">, roleId: string, lang: ApplicantLanguage): Promise<string | null> {
   const id = roleId.trim();
   if (!id) return null;
   const name = (await review.roleNamesById(deps.getPool(), [id])).get(id);
-  return name ? roleShortLabel(id, name, stringVar(ROLE_SHORT_LABELS_VARIABLE)) : null;
+  if (!name) return null;
+  // The accepted name in the applicant's language comes first: the short labels are English only (rehearsal finding 5).
+  const translated = lang !== "en" ? (await roleNamesForLetter(deps.getPool(), [id], lang)).get(id) : undefined;
+  return translated && translated !== name ? translated : roleShortLabel(id, name, stringVar(ROLE_SHORT_LABELS_VARIABLE));
 }
 
 /** How many times a stage letter is tried again after a provider fault, each under its own key. */
@@ -54,15 +58,15 @@ export const STAGE_LETTER_RETRIES = 3;
 /** A pending attempt this old is taken as lost (a restart mid-send) and tried again. */
 const PENDING_LOST_MS = 15 * 60_000;
 
-/** One attempt at a stage's letter: whether it went (null while its post has not answered), and when it began. */
-type Attempt = { went: boolean | null; at: number };
+/** One attempt at a stage's letter: whether it went (null while its post has not answered), when it began, and the note it was to carry while it has not gone. */
+type Attempt = { went: boolean | null; at: number; note: string | null };
 
 /** The attempts at one stage's letter, oldest first. */
 async function attemptsOf(deps: Pick<TellDeps, "getPool">, ref: string, kind: StageLetterKind): Promise<Attempt[]> {
   const steps = (await review.stepsOf(deps.getPool(), ref)).filter((s) => s.kind === "stage_mail" && s.subject.startsWith(`${kind}:`));
   return steps
     .sort((a, b) => Number(a.subject.split(":")[1]) - Number(b.subject.split(":")[1]))
-    .map((s) => ({ went: s.detail?.went === true ? true : s.detail?.went === false ? false : null, at: s.at.getTime() }));
+    .map((s) => ({ went: s.detail?.went === true ? true : s.detail?.went === false ? false : null, at: s.at.getTime(), note: typeof s.detail?.note === "string" ? s.detail.note : null }));
 }
 
 /** The one booking reminder's key, per conversation (shared/applicantStageLetters.ts `bookingNudgeKey`, written here so the economics reader can follow it). */
@@ -80,13 +84,15 @@ function attemptKey(ref: string, kind: StageLetterKind, attempt: number): string
  * THE ATTEMPT IS WRITTEN BEFORE THE POST (QA round 5): a pending row first, so two triggers at once post once (the
  * second finds the row and stops), and a restart mid-send leaves a row the retry pass can see. The row is updated with
  * the post's answer; an answer of `duplicate` means this key went before, and counts as gone, never as a new attempt.
+ * `note` is the one the words carry: kept on the row until the letter has gone, so a retry carries it too, and no longer.
  */
-async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: StageLetterKind, words: { subject: string; text: string }, attempt = 0, links: readonly LetterLink[] = []): Promise<boolean> {
+async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: StageLetterKind, words: { subject: string; text: string }, attempt = 0, links: readonly LetterLink[] = [], note: string | null = null): Promise<boolean> {
   if (!p.email) return false;
   const pool = deps.getPool();
   const recorded = STAGE_LETTER_STAGES.includes(kind as StageLetterStage);
   const subject = `${kind}:${attempt}`;
-  if (recorded && !(await review.stampStep(pool, { ref: p.id, kind: "stage_mail", subject, at: new Date(), detail: { went: null, status: "pending" } }))) return false;
+  const kept = note ? { note } : {};
+  if (recorded && !(await review.stampStep(pool, { ref: p.id, kind: "stage_mail", subject, at: new Date(), detail: { went: null, status: "pending", ...kept } }))) return false;
   const name = greetingName(p.name);
   const lang = languageOf(p);
   // The page by its words, wherever the letter names it, and each booking as a button (QA round 5, item 9).
@@ -108,7 +114,7 @@ async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: Stage
     ).status;
   } finally {
     const went = status !== "error" && (WENT_NOW.has(status) || status === "queued" || status === "rehearsed" || status === "duplicate");
-    if (recorded) await review.setStepDetail(pool, p.id, "stage_mail", subject, { went, status });
+    if (recorded) await review.setStepDetail(pool, p.id, "stage_mail", subject, { went, status, ...(went ? {} : kept) });
   }
   const went = WENT_NOW.has(status as PostResult["status"]) || status === "queued" || status === "rehearsed";
   if (attempt > 0) return went;
@@ -129,8 +135,7 @@ async function send(deps: TellDeps, p: proposals.StoredOpenProposal, kind: Stage
 
 /** The roles the application is for, by name, for "your application to hold ...". */
 async function roleNamesOf(deps: Pick<TellDeps, "getPool">, p: proposals.StoredOpenProposal): Promise<string[]> {
-  const names = await review.roleNamesById(deps.getPool(), p.body.roles.map((r) => r.roleId));
-  return p.body.roles.map((r) => names.get(r.roleId) ?? "").filter(Boolean);
+  return applicationRoleNames(deps.getPool(), p.body.roles.map((r) => r.roleId), languageOf(p));
 }
 
 /**
@@ -145,7 +150,7 @@ async function roleNamesOf(deps: Pick<TellDeps, "getPool">, p: proposals.StoredO
  * so it waits until the references are asked for and the first conversation is written up. Whichever comes second
  * sends it; nothing else goes at this stage.
  */
-export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0): Promise<boolean> {
+export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0, say: StageSay = {}): Promise<boolean> {
   try {
     const pool = deps.getPool();
     const p = await proposals.readOpenProposal(pool, ref);
@@ -163,7 +168,7 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
     }
     // The conversation open NOW at this stage: the final's only at Final conversation, a community one only before.
     const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && (now === "final_interview" ? i.final : !i.final));
-    const step = open && now !== "agreement" ? await stepBookingOf(pool, ref, open.roleId) : null;
+    const step = open && now !== "agreement" ? await stepBookingOf(pool, ref, open.roleId, languageOf(p)) : null;
     const account = await trustedAccountFor(deps.members, p, pool);
     const origin = deps.siteUrl?.().replace(/\/+$/, "");
     const words = stageLetter({
@@ -171,8 +176,8 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
       firstName: greetingName(p.name),
       roleNames: await roleNamesOf(deps, p),
       booking: step ? { role: step.label, links: step.links.map((l) => l.url) } : null,
-      followupRole: await roleWord(deps, stringVar(FOLLOWUP_ROLE_VARIABLE)),
-      finalCallRole: await roleWord(deps, stringVar(FINAL_CALL_ROLE_VARIABLE)),
+      followupRole: await roleWord(deps, stringVar(FOLLOWUP_ROLE_VARIABLE), languageOf(p)),
+      finalCallRole: await roleWord(deps, stringVar(FINAL_CALL_ROLE_VARIABLE), languageOf(p)),
       anchorCircle: await review.anchorCircleName(pool),
       // The Agreement letter's village and days (the lead, 30 Nov 2026): the brand's name and a dial, never typed here.
       villageName: deps.projectName?.() ?? null,
@@ -182,12 +187,15 @@ export async function tellStageLetter(deps: TellDeps, ref: string, attempt = 0):
       referencesIn: read.facts.refsGiven,
       referencesEditable: read.facts.refsGiven ? await referencesEditable(pool, ref) : false,
       refineOpen: mayRefine({ stage: now, decided: false, finalFrozen: finalFreezes({ sentToCircle: read.facts.sentToCircle ?? false }) }),
+      // Straight from our review, for a role with no conversations: this letter is the only one, so it thanks them.
+      reviewed: !read.facts.interviews.length && read.facts.reviewStage === "invited",
+      note: say.note ?? null,
       statusLink: await statusLinkFor(deps, ref),
       profileLink: account && origin ? `${origin}/profile` : null,
       lang: languageOf(p),
     });
     const bookNow = step ? wordsIn(languageOf(p)).status.booking.bookNow(step.label) : "";
-    const went = await send(deps, p, now, words, attempt, step ? step.links.map((l) => ({ url: l.url, label: bookNow, pill: true })) : []);
+    const went = await send(deps, p, now, words, attempt, step ? step.links.map((l) => ({ url: l.url, label: bookNow, pill: true })) : [], say.note ?? null);
     // The first attempt covers the moment whether or not the provider took it: a fault is the retry pass's.
     return attempt === 0 ? (await attemptsOf(deps, ref, now)).length > 0 : went;
   } catch (e) {
@@ -208,13 +216,13 @@ async function stageNowOf(deps: TellDeps, ref: string): Promise<StageLetterStage
 const READY: Record<ApplicantLanguage, { subject: string; line(circle: string): string; button: string }> = {
   en: {
     subject: "Your final conversation is written up",
-    line: (circle) => `Refine your proposal, then send it to ${circle}. It's fixed once you send it, and ${circle} reviews it from there.`,
-    button: "Refine and send it",
+    line: (circle) => `Change your application if you need to, then send it to ${circle}. It's fixed once you send it, and ${circle} reviews it from there.`,
+    button: "Review and send it",
   },
   es: {
     subject: "Su conversación final está escrita", // needs-native-review: QA round 5
-    line: (circle) => `Mejore su propuesta y luego envíela a ${circle}. Queda fija una vez que la envíe, y ${circle} la revisa desde ahí.`, // needs-native-review: QA round 5
-    button: "Mejorarla y enviarla", // needs-native-review: QA round 5
+    line: (circle) => `Cambie su solicitud si lo necesita y luego envíela a ${circle}. Queda fija una vez que la envíe, y ${circle} la revisa desde ahí.`, // needs-native-review: Q78, 9 Dec 2026
+    button: "Revisarla y enviarla", // needs-native-review: Q78, 9 Dec 2026
   },
 };
 
@@ -224,8 +232,8 @@ function readyKey(ref: string): string {
 }
 
 /**
- * RULING 7'S LETTER (QA round 5, item 8): once the final conversation is written up, "Refine your proposal, then send
- * it to the Anchor Circle", with its page as the button. Once; only while the proposal may still go.
+ * RULING 7'S LETTER (QA round 5, item 8): once the final conversation is written up, "Change your application if you need to,
+ * then send it to the Anchor Circle" (wording after Q78), with its page as the button. Once; only while the proposal may still go.
  */
 export async function tellReadyToSend(deps: TellDeps, ref: string): Promise<boolean> {
   try {
@@ -269,7 +277,7 @@ export async function retryStageLetters(deps: TellDeps, refs: readonly string[])
       // Gone once: never again. Still pending and recent: its post may yet answer. Pending and old: lost in a restart.
       const lost = (t: Attempt) => t.went === false || (t.went === null && Date.now() - t.at > PENDING_LOST_MS);
       if (!tries.length || tries.some((t) => t.went === true) || !tries.every(lost) || tries.length > STAGE_LETTER_RETRIES) continue;
-      if (await tellStageLetter(deps, ref, tries.length)) resent++;
+      if (await tellStageLetter(deps, ref, tries.length, { note: tries.find((t) => t.note)?.note ?? null })) resent++;
     } catch (e) {
       console.error(`[open-proposals] the stage letter for ${ref} could not be tried again`, e);
     }
@@ -281,7 +289,7 @@ export async function retryStageLetters(deps: TellDeps, refs: readonly string[])
 export async function openBookingLinks(pool: Pool, ref: string, lang: ApplicantLanguage): Promise<LetterLink[]> {
   const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && !i.final);
   if (!open) return [];
-  const step = await stepBookingOf(pool, ref, open.roleId);
+  const step = await stepBookingOf(pool, ref, open.roleId, lang);
   const label = wordsIn(lang).status.booking.bookNow(step.label);
   return step.links.map((l) => ({ url: l.url, label, pill: true }));
 }
@@ -296,12 +304,12 @@ export async function receivedNextLines(pool: Pool, ref: string, lang: Applicant
   const open = (await review.interviewsOf(pool, ref)).find((i) => i.state === "open" && !i.final);
   // Before a person's yes there is nothing to book (the lead, 30 Nov 2026; `mayBookOf`): the letter says our review comes next.
   if (open && mayBookOf(await review.stepsOf(pool, ref))) {
-    const step = await stepBookingOf(pool, ref, open.roleId);
+    const step = await stepBookingOf(pool, ref, open.roleId, lang);
     const links = bookingLinksText(step.links);
     // Nothing to book yet: they write with times, so "you book the time" is not said beside it (QA round 5).
     return [w.shape.next, `- ${links ? w.shape.receivedBook(step.label, links) : w.shape.receivedWrite(step.label)}`, `- ${w.shape.refineAnyTime(await review.anchorCircleName(pool))}`, "", w.shape.who, links ? w.shape.youBook(step.label) : w.shape.receivedWho(step.label)];
   }
-  const welcome = await roleWord({ getPool: () => pool }, stringVar("org.onboarding_role"));
+  const welcome = await roleWord({ getPool: () => pool }, stringVar("org.onboarding_role"), lang);
   return [w.shape.next, `- ${w.shape.receivedReview}`, `- ${w.shape.refineAnyTime(await review.anchorCircleName(pool))}`, "", w.shape.who, w.shape.receivedWho(welcome)];
 }
 
@@ -316,7 +324,7 @@ export async function tellBookingNudge(deps: TellDeps, ref: string, interviewId:
     if (!p || !p.email || p.status !== "confirmed") return false;
     const iv = (await review.interviewsOf(pool, ref)).find((i) => i.id === interviewId);
     if (!iv || iv.state !== "open") return false;
-    const step = await stepBookingOf(pool, ref, iv.roleId);
+    const step = await stepBookingOf(pool, ref, iv.roleId, languageOf(p));
     // No link, no reminder to book: before a shortlist the step has none (`mayBookOf`).
     if (!step.links.length) return false;
     const words = bookingNudgeLetter({ firstName: greetingName(p.name), role: step.label, links: step.links.map((l) => l.url), statusLink: await statusLinkFor(deps, ref), lang: languageOf(p) });

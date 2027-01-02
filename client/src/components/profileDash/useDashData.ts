@@ -38,6 +38,7 @@ import type { FlowerBadge } from "@/components/badges/BadgeFlower";
 import type { InboxConversation } from "@/lib/messaging";
 import { partiesOf, type Party } from "./PartiesCard";
 import { mayAsk } from "@/lib/myCapabilities";
+import { useMemberReads } from "@/lib/memberReads";
 
 export interface WalletRowLite {
   token: string;
@@ -143,6 +144,8 @@ function dayOf(startsOn: string, today: string): number | null {
 
 export function useDashData(userId: string | number | null | undefined): DashData {
   const [data, setData] = useState<DashData>(EMPTY);
+  // What waits on a member (terms.read): not asked of an account the village has not admitted (rehearsal finding 14).
+  const member = useMemberReads();
 
   useEffect(() => {
     if (!authToken() || userId == null) return;
@@ -190,7 +193,7 @@ export function useDashData(userId: string | number | null | undefined): DashDat
         // The season's last day is inside the season: 21 June to 31 December is 194 days, the count /roles shows (verify B5).
         put({ season: { name: cur.name, day, of: of !== null ? Math.max(1, of) : null } });
       });
-      read<{ toConsent?: WaitingConsent[] }>(WAITING_URL).then((w) => put({ consents: w ? (w.toConsent ?? []) : null }));
+      if (member) read<{ toConsent?: WaitingConsent[] }>(WAITING_URL).then((w) => put({ consents: w ? (w.toConsent ?? []) : null }));
       read<AsksPayload>(ASKS_URL).then((a) =>
         put({
           asks: a && Array.isArray(a.waitingOnYou)
@@ -213,7 +216,7 @@ export function useDashData(userId: string | number | null | undefined): DashDat
       live = false;
       off();
     };
-  }, [userId]);
+  }, [userId, member]);
 
   /*
    * THE READS OF OPTIONAL MODULES (badges, messaging, sessions). An off module

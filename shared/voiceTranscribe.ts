@@ -232,3 +232,28 @@ export const STORED_TRANSCRIBE_WORDS = {
   off: "Writing recordings down isn't switched on. An admin can switch it on under Integrations.",
   heardNothing: "The service heard no words in this recording.",
 } as const;
+
+/*
+ * AN ENGLISH VERSION OF A KEPT RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish voice
+ * notes for me to be able to read them"). Beside a written-down recording whose language is not English (or not
+ * known), an admin may press "In English". The same service that writes recordings down makes it FROM THE
+ * RECORDING, in its translate mode: on this server's own Whisper (whisper.cpp `--translate`) the recording never
+ * leaves the server; a provider with a key is asked at its translations endpoint only when the admin's choice
+ * already sends it the recordings. It is kept beside the written words (shared/voiceNotes.ts `english`), shown
+ * marked as a machine translation, and nothing runs by itself: one press, one recording. It counts against the
+ * same hour and day as writing down. Only who may write a recording down may ask for its English.
+ *
+ *   POST /api/admin/open-proposals/:id/voice/:noteId/english    -> { english } | { english: null, note } | { error, why }
+ */
+export const voiceEnglishAdminHref = (proposalId: string, noteId: string): string =>
+  `/api/admin/open-proposals/${encodeURIComponent(proposalId)}/voice/${encodeURIComponent(noteId)}/english`;
+
+/** Why an English version was not made, for the page to say in the reader's language. */
+export type EnglishRefusal = "notWritten" | "tooLong" | "busy" | "unavailable";
+
+export const STORED_ENGLISH_WORDS = {
+  notWritten: "Write the recording down first, then ask for it in English.",
+  tooLong: "This recording took too long to put into English. The recording and its words are still kept.",
+  busy: "The village's transcriber is busy with other recordings. Try again in a few minutes.",
+  unavailable: "We couldn't put this recording into English just now. The recording and its words are still kept. Try again in a moment.",
+} as const satisfies Record<EnglishRefusal, string>;

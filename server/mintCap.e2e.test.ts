@@ -25,6 +25,7 @@
  * Run `pnpm build` first or you are testing stale code. Skips loudly without
  * TEST_DATABASE_URL.
  */
+import { USAGE_MINT } from "../shared/usageCredits";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -491,7 +492,9 @@ describe.skipIf(!DB_CONFIGURED)("the per-cycle cap counts issuance, net, from ev
     // designed. Both supply surfaces derive their set through `faucetAccounts`
     // since ECONOMICS.md 10.33, so it reached them with no edit; it joins the
     // list here so the next faucet trips it too.
-    const byHand = [RECOGNITION_FAUCET, VOICE_MINT, MINT_FAUCET, LIBRARY_MINT, CYCLE_POOL_FAUCET, EQUITY_MINT].sort();
+    // The seventh, sys:usage-mint, arrived with 0465 (usage credits) and tripped this the same way; it reached
+    // both supply surfaces through `faucetAccounts` with no edit.
+    const byHand = [RECOGNITION_FAUCET, VOICE_MINT, MINT_FAUCET, LIBRARY_MINT, CYCLE_POOL_FAUCET, EQUITY_MINT, USAGE_MINT].sort();
     expect(inDatabase, "a faucet the hand-kept list does not know about is invisible to two supply surfaces").toEqual(byHand);
   }, 60_000);
 

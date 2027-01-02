@@ -14,7 +14,8 @@ import { ReferenceForm } from "./ReferenceForm";
 
 type Mine = { asked: true; given: number | null; mayAdd: boolean } | null;
 
-export default function OwnReferences({ applicationRef }: { applicationRef: string }) {
+/** `version`: raised by the page each time it has read the application again, so a withdrawn or decided one stops asking for references. */
+export default function OwnReferences({ applicationRef, version }: { applicationRef: string; version?: number }) {
   const { i18n } = useLingui();
   const [mine, setMine] = useState<Mine>(null);
   const base = `/api/governance/applications/${encodeURIComponent(applicationRef)}/references`;
@@ -32,7 +33,7 @@ export default function OwnReferences({ applicationRef }: { applicationRef: stri
     return () => {
       live = false;
     };
-  }, [base]);
+  }, [base, version]);
   if (!mine) return null;
   // The words follow the language the member reads the site in (shared/applicantWords.ts holds English and Spanish).
   const w = wordsIn(chooseApplicantLanguage({ chosenOnSite: i18n.locale, profile: null }).language);

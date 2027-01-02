@@ -55,11 +55,13 @@ import type { LetterSource } from "../../shared/membershipLetter";
 import { PROPOSE_QUEST_MODULE, QUEST_IDEA_FORM } from "../../shared/questIdeas";
 import { MEMBER_BATCH_PREFIX, VISITOR_BATCH_PREFIX, openIdeas, withIdeaLock } from "../repos/questProposals";
 import { villageId } from "./economy";
+import { startWaitingRoles } from "./seasonSweep";
 import { containsEmail, countDrop, type DropReason } from "./externalProposals";
 import { proposeQuest, type ProposeQuestResult } from "./questProposals";
 import { stampIntake } from "../../shared/proposalIntake";
 import { alignSigning, judgeSigning, sealLetter, type SigningAlignment, type SigningRefusal } from "./membershipLetter";
 import { refusalWords } from "./refuse";
+import { attachmentName } from "./submissionAttachments";
 
 export { ideasProposedBy } from "../repos/questProposals";
 
@@ -140,6 +142,8 @@ export function rationaleFrom(data: FormData): string | null {
     const value = text(data[key], ANSWER_WIDTH);
     return value ? `${label}: ${value}` : null;
   }).filter((line): line is string => line !== null);
+  // The file itself opens only from the inbox, to an admin, so the queue says it is there and names nothing.
+  if (attachmentName(data.attachment)) lines.push("Attached: one file. Open it from this idea in the inbox.");
   return lines.length ? lines.join("\n") : null;
 }
 
@@ -233,6 +237,8 @@ export async function landPublicSubmission(
     // Sealed now when the village can sign; the hourly sweep seals it otherwise.
     const textId = aligned?.textId;
     if (textId) await sealLetter(pool, textId).catch((err) => console.error(`[forms] letter ${textId} is not sealed yet:`, err));
+    // A role that waited on this letter starts with it, so the profile they go back to holds the role.
+    await startWaitingRoles();
     return { proposal: null, aligned };
   }
   await submissionsRepo.insert(entry);

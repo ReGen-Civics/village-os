@@ -336,7 +336,12 @@ describe.skipIf(!configured)("the hidden map against a real schema", () => {
   it("records who read the shared map with no coordinates, and gives the keeper names with no pins", async () => {
     const rows = await repo.readAccessLog(pool as any, villageId());
     expect(rows.some((r) => r.userId === "m-plant" && r.action === "map.read")).toBe(true);
-    expect(JSON.stringify(rows)).not.toContain("40.12");
+    // No coordinate in any field but the clock. `at` is an ISO time, whose seconds and milliseconds can read "40.12" by
+    // chance (a bare "40.7" did exactly that to visitorGeneKeys.test.ts on main, 9 Dec 2026), so it is checked as a time.
+    for (const { at, ...row } of rows) {
+      expect(at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/);
+      expect(JSON.stringify(row)).not.toMatch(/40\.12|-105\.65/);
+    }
     as("m-keep");
     const log = await call(handlers, "GET /api/hidden-map/access-log");
     expect(log.body.all).toBe(true);

@@ -5,6 +5,7 @@
  */
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
+import { addressIs, twice } from "./exactAddress";
 import type { CeremonyStatus, WitnessVia } from "../../shared/rites";
 
 type Db = Pool | PoolConnection;
@@ -319,8 +320,13 @@ export async function interestList(db: Db, limit = 500): Promise<Array<{ id: str
 }
 
 export async function interestAlready(db: Db, doorId: string, email: string): Promise<boolean> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM rite_interest WHERE door_id = ? AND email = ? LIMIT 1", [doorId, email]);
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT 1 FROM rite_interest WHERE door_id = ? AND ${addressIs("LOWER(TRIM(email))")} LIMIT 1`, [doorId, ...twice(email.trim().toLowerCase())]);
   return rows.length > 0;
+}
+
+/** The name and address somebody left at a door go, at every door. */
+export async function forgetInterestAt(db: Db, emailKey: string): Promise<void> {
+  await db.query(`DELETE FROM rite_interest WHERE ${addressIs("LOWER(TRIM(email))")}`, twice(emailKey));
 }
 
 // ── Reads from other modules' tables, names and counts only ────────────────

@@ -254,11 +254,17 @@ export async function loadPickOptions(source: PickSource): Promise<PickOption[]>
 /** True when this source is searched rather than listed. */
 export const isSearchSource = (source: PickSource): boolean => source === "members";
 
+/** The name of every member the search has answered with, so a picked one is read back by name and never by id. */
+const names = new Map<string, string>();
+export const rememberMember = (id: string, name: string): void => void names.set(id, name);
+export const memberName = (id: unknown): string | undefined => names.get(String(id ?? ""));
+
 /** Member search: the platform's own two-character minimum, ten at a time. */
 export async function searchMembers(query: string): Promise<PickOption[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   const people = await getJson<any[]>(`/api/messages/people?q=${encodeURIComponent(q)}`);
+  for (const p of people ?? []) rememberMember(String(p.userId), String(p.name));
   return (people ?? []).map((p) => ({
     value: String(p.userId),
     label: String(p.name),

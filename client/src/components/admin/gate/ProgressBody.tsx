@@ -8,9 +8,9 @@ import { useLingui } from "@lingui/react/macro";
 import { useSeason } from "@/lib/gameApi";
 import { BTN_SECONDARY, CHIP_SOFT, HINT } from "@/components/journey/look";
 import { seasonsOf } from "@/components/roleMeasures/measuresView";
-import { KeyMeasures, RightNow, SEASON_ON, StageDays, useRoleProgress } from "@/components/roleMeasures/progressParts";
+import { EachCircle, KeyMeasures, RightNow, SEASON_ON, StageDays, useRoleProgress } from "@/components/roleMeasures/progressParts";
 
-export default function ProgressBody({ circleId, circleName }: { circleId: string | null; circleName: string | null }) {
+export default function ProgressBody({ circleId, circleName, onCircle }: { circleId: string | null; circleName: string | null; onCircle: (circleId: string | null) => void }) {
   const { t, i18n } = useLingui();
   const { load, read } = useRoleProgress(circleId, true);
   const season = useSeason();
@@ -60,6 +60,7 @@ export default function ProgressBody({ circleId, circleName }: { circleId: strin
       ) : null}
       {total ? <KeyMeasures row={total} season={seasonName(shown)} /> : <p className={HINT} data-testid="measures-empty">{t({ message: "Nothing has been stamped yet.", context: "role measures, empty" })}</p>}
       {total ? <StageDays row={total} /> : null}
+      <EachCircle answer={a} season={shown} circle={a.outside ? null : circleId} onPick={onCircle} />
       <p className={HINT} data-gate-progress-updated="">{t({ message: `Updated ${updated}. It reads again every minute while open.`, context: "role progress, when it last read" })}</p>
     </>
   );

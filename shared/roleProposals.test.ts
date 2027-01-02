@@ -32,6 +32,8 @@ import {
   parseRoleWords,
   PROPOSAL_WORDS,
   submitRefusal,
+  submitRefusalKey,
+  SUBMIT_REFUSALS,
   wordFields,
   wordFieldsOf,
   type BodyContext,
@@ -310,7 +312,15 @@ describe("submit readiness", () => {
     expect(submitRefusal({ ...ready, roles: [] }, true)).toBe(PROPOSAL_WORDS.noRoles);
     expect(submitRefusal({ ...ready, season: { ...ready.season, aim: null } }, true)).toBe(PROPOSAL_WORDS.noAim);
     expect(submitRefusal({ ...ready, season: { ...ready.season, seasonalGoals: [] } }, true)).toBe(PROPOSAL_WORDS.noSeasonalGoal);
+    // Both halves of the season missing is one reason that names both, so nobody is sent back twice.
+    expect(submitRefusal({ ...ready, season: { ...ready.season, aim: null, seasonalGoals: [] } }, true)).toBe(PROPOSAL_WORDS.noSeason);
     expect(submitRefusal(ready, true)).toBeNull();
+  });
+
+  it("names each reason, so a page can say it in the reader's language and lead to it", () => {
+    expect(submitRefusalKey({ ...ready, season: { ...ready.season, seasonalGoals: [] } }, true)).toBe("noSeasonalGoal");
+    expect(submitRefusalKey(ready, true)).toBeNull();
+    for (const key of SUBMIT_REFUSALS) expect(PROPOSAL_WORDS[key].length).toBeGreaterThan(10);
   });
 
   it("does not block submit when the terms are still open", () => {

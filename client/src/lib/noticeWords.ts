@@ -15,9 +15,12 @@
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "@shared/noticeKeys";
+import { formatNoticeList } from "@shared/noticeList";
+import { momentWords } from "@shared/noticeMoment";
 import { civilDayWords } from "@shared/seasonPlans";
+import { AREA_NOTICE_WORDS } from "./noticeAreas";
 
-interface NoticeKeyWords {
+export interface NoticeKeyWords {
   title: MessageDescriptor;
   body?: MessageDescriptor;
   /** The words a value stands in for when the producer had none (a season with no name). */
@@ -30,7 +33,8 @@ const SEASON_ASK = msg({
   context: "notice season ending, the ask",
 });
 
-export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = {
+/** The four keys written by hand; every other key's words are in client/src/lib/noticeAreas/, one file per area. */
+const HAND_NOTICE_WORDS = {
   "season_plan.open": {
     title: msg({ message: "Plan your season: {season}", context: "notice season plan open, title" }),
     body: msg({ message: "Choose your roles and what you will do. Open until {closesOn}.", context: "notice season plan open, body" }),
@@ -60,17 +64,25 @@ export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = {
     }),
     fallback: { season: msg({ message: "This season", context: "notice season ending, a season with no name" }) },
   },
-};
+} as const satisfies Readonly<Record<string, NoticeKeyWords>>;
+
+export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = { ...HAND_NOTICE_WORDS, ...AREA_NOTICE_WORDS };
 
 /** The values as the reader reads them: a day in their language, an empty name as the words that stand for it. */
-function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n): Record<string, string | number> {
+function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n, zone?: string): Record<string, string | number> {
   const out: Record<string, string | number> = {};
   const words = NOTICE_KEY_WORDS[key];
   for (const [name, kind] of Object.entries(NOTICE_KEYS[key].values) as [string, NoticeValueKind][]) {
     const v = params[name];
     if (kind === "day") out[name] = civilDayWords(String(v), i18n.locale);
+    else if (kind === "moment") {
+      // The day in the VILLAGE's zone (stored with the notice), in the reader's words; never the device's zone. A browser that cannot read the zone throws, and the stored English stands.
+      const said = momentWords(v, zone, i18n.locale);
+      if (said === null) throw new Error(`moment:${name}`);
+      out[name] = said;
+    } else if (kind === "list" || kind === "commaList") out[name] = Array.isArray(v) ? formatNoticeList(v, i18n.locale, kind) : String(v ?? "").trim();
     else if (kind === "text" && !String(v ?? "").trim() && words.fallback?.[name]) out[name] = i18n._(words.fallback[name]);
-    else out[name] = kind === "text" ? String(v ?? "").trim() : v;
+    else out[name] = kind === "text" ? String(v ?? "").trim() : (v as number);
   }
   return out;
 }
@@ -86,7 +98,12 @@ export function localizeNotice<N extends WordedNotice>(n: N, i18n: I18n = appI18
   const w = n.words;
   if (!w || !Object.prototype.hasOwnProperty.call(NOTICE_KEY_WORDS, w.key)) return n;
   const words = NOTICE_KEY_WORDS[w.key];
-  const values = valuesFor(w.key, w.params, i18n);
+  let values: Record<string, string | number>;
+  try {
+    values = valuesFor(w.key, w.params, i18n, w.zone);
+  } catch {
+    return n;
+  }
   const own = new Set(w.own ?? []);
   return {
     ...n,

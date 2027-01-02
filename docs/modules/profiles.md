@@ -404,6 +404,15 @@ asks the external stores last so a slow vendor never delays the local sweep. Val
 ledger, gratitude, claims, loans, orders and badge awards are the village's record of what happened
 and what is owed, and deleting them would break the conservation proof.
 
+**An address counts as the account's own once it is proved, or the village accepted the member**
+(`ownsItsAddress`, `server/lib/applicantAccount.ts`). Closing an account takes what was sent from its address signed out
+(forms, applications, home requests, guest places, the address book row) only when the address
+counts as theirs. Otherwise those stay, the address book row stops naming the account, and `external.addressKept`
+and the message say so. The answer is read when the erasure is asked for and kept on its record, so a resume
+agrees with the first run. An admin's erasure follows the same rule. The export leaves the same records out
+and says so in `comms.addressNote`. The delete panel and the departure page say it before the press, with the
+button that sends the confirmation (`client/src/components/AddressNotConfirmed.tsx`).
+
 **Names on a role's record: leaving keeps them, erasure removes them** (Rye, 2026-11-12: "we can
 keep names on record"). Both paths end every live org seating through `releaseSeatingsForUser`
 (`server/lib/orgChart.ts`), with the ending reason "member left the village", and neither deletes a

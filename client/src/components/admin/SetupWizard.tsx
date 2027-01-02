@@ -11,8 +11,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
 import MicInput from "@/components/form/MicInput";
 import CirclePicker from "@/components/circles/CirclePicker";
-import { Circle, Trash2, ChevronDown, ChevronUp, Save, RefreshCw, FileText, Upload, ExternalLink, ArrowUp, ArrowDown, Plus, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Circle, Trash2, ChevronDown, ChevronUp, Save, RefreshCw, FileText, Upload, ExternalLink, ArrowUp, ArrowDown, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { linesToList, listToLines } from "@/lib/questBoard";
 import QuestsTab from "@/components/admin/QuestsTab";
@@ -27,14 +26,15 @@ import {
   type MessageReport, type ReportStatus,
 } from "@/lib/messageReports";
 import { resolutionLine } from "@/lib/reportFeedback";
-import { storedText, writeStored } from "@/lib/safeStorage";
 import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
+import type { LookPart } from "@/components/admin/library/place";
 import { CONTENT_EDITOR_STONES, type ContentEditorKey, type RoadStoneId } from "@shared/roadStones";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
 import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import SeasonPlanWindowFields, { type PlanWindowValue } from "@/components/admin/SeasonPlanWindowFields";
 import { AppointToRole } from "@/components/admin/AppointToRole";
 import PlayersTab from "@/components/admin/PlayersTab";
@@ -46,7 +46,6 @@ import { playMoment } from "@/lib/sound";
 import { useAuth } from "@/contexts/AuthContext";
 import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
-import { holdCancelled, swipeIntent } from "@/lib/gestures";
 import { Link, Redirect } from "wouter";
 import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -54,7 +53,6 @@ import AdminHelperHost from "@/components/admin/AdminHelperHost";
 import ProposedChangesLink from "@/components/admin/ProposedChangesLink";
 import AiSetupBanner from "@/components/admin/AiSetupBanner";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
-import { adminRootClass, readAdminNight, writeAdminNight } from "@/components/admin/adminNight";
 import { AdminSeraChip, SeraAdminHome } from "@/components/admin/AdminSeraLink";
 import { tabFromSearch } from "@/components/admin/adminAreas";
 import { leftAdminTarget, settleTabAddress, tabLanding } from "@/components/admin/adminTabAliases";
@@ -63,10 +61,8 @@ import HealthStrip from "@/components/admin/HealthStrip";
 import AdminHelp from "@/components/admin/AdminHelp";
 import UndoBar from "@/components/admin/UndoBar";
 import { isSnoozed } from "@/components/admin/adminSnooze";
-import { limitNav, simpleNav } from "@/components/admin/adminFeelState";
-import { TourCard } from "@/components/admin/AdminFeel";
 import { TIER_PILL } from "@shared/moduleCatalog";
-import { adminNavRailClass, filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
+import { filterNavByModules, moduleIsOn, tabModules, type TabBadge } from "@/lib/adminNav";
 import { AdminGoLive } from "@/components/modules/GoLiveCard";
 import type { ModuleLifecycle } from "@shared/modules";
 import type { UploadsSweepReport } from "@shared/uploadsSweep";
@@ -84,8 +80,6 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
-import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import AdminQueueState from "@/components/admin/AdminQueueState";
 import { loadSubmissionRows } from "@/components/admin/adminQueueModel";
@@ -129,7 +123,6 @@ import FailuresTab from "@/components/admin/FailuresTab";
 import PortalVisitorsTab from "@/components/admin/PortalVisitorsTab";
 import SecretsKeyBanner, { SealedSaveButton } from "@/components/admin/SecretsKeyBanner";
 import SigningKeyCard from "@/components/admin/SigningKeyCard";
-import VariablesTab from "@/components/admin/VariablesTab";
 import VotingWeightsPanel from "@/components/admin/VotingWeightsPanel";
 import NeedsPanel, { NeedsSetupStep } from "@/components/admin/NeedsPanel";
 import GuideSetupStep, { useSetupObservations } from "@/components/admin/GuideSetupStep";
@@ -287,7 +280,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
 
   useEffect(() => { load(); }, [load]);
 
-  /** Null when it landed, the server's reason when it did not. Groups not in `partial` keep their unsaved edits. */
+  /** Null when it landed, the server's reason when it did not. Groups not in `partial` keep their unsaved edits, and so does a field written on while its group was being sent. */
   const saveBrand = async (section: string, partial: any): Promise<string | null> => {
     setSavingSection(section);
     try {
@@ -299,7 +292,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       if (!res.ok) { setSavingSection(null); return refusal(await res.json().catch(() => ({})), t({ message: "Save failed", context: "setup wizard, save refused" })); }
       const data = await res.json();
       setSavedBrand(data.brand); void refreshGameConfig();
-      setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).filter((k) => !(k in partial)).map((k) => [k, prev[k]])) }));
+      setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).map((k) => [k, k in partial ? keepTyped(partial[k], data.brand[k])(prev[k]) : prev[k]])) }));
       setSavedCurrency(String(data.brand?.project?.fiatCurrency ?? ""));
       setSavingSection(null);
       return null;
@@ -379,6 +372,76 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
     />
   );
 
+  // THE SAME BOXES IN TWO PLACES. The setup journey draws them inside its numbered steps; the Library's Look and names
+  // (LookPanels below) asks for one set alone, by its own word in `only`, without the
+  // step's number and its count. One save either way: the bar at the foot of this component.
+  const alone = !!only?.includes("names");
+  const identityBoxes = (
+    <div className="grid md:grid-cols-2 gap-4 mb-4">
+      {/* catalystName is a LABEL and not a role: renaming it changes no permission (see client/src/lib/gameApi.ts).
+          It is deliberately NOT one of the measured Identity fields in setupProgress.ts, because it ships with a
+          working default and counting it would leave Identity unfinished forever for a village happy with it. */}
+      {IDENTITY_WIZARD_FIELDS.map(([key, label]) => brandField("project", key, label, defaults.project[key] ?? ""))}
+      {/* The village's own nouns (gap G4), saved on their own. In Look and names they are a part of their own. */}
+      {!alone && <VocabularyPanel password={password} />}
+      {/* Picked by name, so a founder never has to know the code (VillageCurrencyField.tsx). On the road it sits with the money (wordsOn). */}
+      {!wordsOn && currencyField}
+      {/*
+        THE TWO CURRENCY BOXES ARE GONE, and they were dead when they were
+        here. `mergedConfig()` (server/index.ts) computes
+        `pick(registryName, pick(brandName, configName))` for the
+        recognition currency, so the token registry beat this box every
+        time; `nameLower` is derived from that name and was never read at
+        all. Typing here changed a stored value nothing displayed. The
+        launch checklist then read the same dead field, so naming the token
+        correctly under Tokens left the checklist red forever while typing
+        in this box turned it green and changed nothing.
+
+        One name, one place to set it. This line is the door.
+      */}
+      <div className="md:col-span-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
+        <p className="text-xs font-medium text-muted-foreground mb-0.5"><Trans context="Admin, p">What your tokens are called</Trans></p>
+        <p className="text-xs text-muted-foreground">
+          <Trans context="Admin, p">Every token this village runs is named in one place, including the
+          one members earn for recognition. A rename there follows to every
+          page that says the word.
+        </Trans></p>
+        <button
+          type="button"
+          onClick={() => onOpenTab("tokens")}
+          className="mt-1.5 text-xs font-medium text-teal-deep underline"
+        >
+          <Trans context="Admin, button">Open Tokens →
+        </Trans></button>
+      </div>
+      {brandField("project", "siteUrl", t({ message: "Main website URL (blank = no outside links)", context: "setup wizard, identity field label" }), (defaults.project as any).siteUrl ?? "")}
+      {brandField("project", "eventsUrl", t({ message: "Events page URL (optional)", context: "setup wizard, identity field label" }), (defaults.project as any).eventsUrl ?? "")}
+      {brandField("project", "contactEmail", t({ message: "Contact email for enquiries (blank hides every email button)", context: "setup wizard, identity field label" }), (defaults.project as any).contactEmail ?? "")}
+      {brandField("project", "footerBlurb", t({ message: "Footer introduction (one sentence)", context: "setup wizard, identity field label" }), (defaults.project as any).footerBlurb ?? "")}
+    </div>
+  );
+  const pictureBoxes = (
+    <>
+      <div className="grid md:grid-cols-3 gap-4 mb-4">
+        {imageField("hero", t({ message: "Homepage hero", context: "setup wizard, picture label" }))}
+        {imageField("investorHero", t({ message: "Investor hero", context: "setup wizard, picture label" }))}
+        {imageField("residentHero", t({ message: "Resident hero", context: "setup wizard, picture label" }))}
+        {imageField("stewardHero", t({ message: "Steward hero", context: "setup wizard, picture label" }))}
+        {imageField("prosperityHero", t({ message: "Prosperity hero", context: "setup wizard, picture label" }))}
+        {imageField("masterPlanHero", t({ message: "Master plan hero", context: "setup wizard, picture label" }))}
+        {imageField("logo", t({ message: "Header logo (~64px tall, transparent)", context: "setup wizard, picture label" }))}
+        {imageField("heartLogo", t({ message: "Footer mark (~90px tall, transparent)", context: "setup wizard, picture label" }))}
+        {imageField(
+          "favicon",
+          t({ message: "Browser tab icon (square)", context: "setup wizard, picture label" }),
+          t({ message: "A tab icon has no alt text. Browsers name the tab from the page title, so there is nothing here for a screen reader to read.", context: "setup wizard, why the tab icon has no alt text" }),
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture.</Trans></p>
+    </>
+  );
+  const guideBoxes = <GuidePdfsField images={brand.images} password={password} onChange={(k, v) => setField("images", k, v)} />;
+
   return (
     <div>
       {!only && <div className="mb-6">
@@ -416,57 +479,20 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
 
       {/* A project from ReGen Civics brings its file here. Identity goes into the boxes below, unsaved (ProfileImportDoor.tsx). */}
       {show("guide") && <GuideSetupStep {...step} password={password} status={needsSetup.guide.status} onRead={needsSetup.guide.reread} onOpenHelper={onOpenHelper} />}
-      {show("identity") && <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />}
+      {(show("identity") || alone) && <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />}
 
       {show("identity") && <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle={t({ message: "What your project is called.", context: "setup wizard, identity step subtitle" })}>
-        <div className="grid md:grid-cols-2 gap-4 mb-4">
-          {/* catalystName is a LABEL and not a role: renaming it changes no permission (see client/src/lib/gameApi.ts).
-              It is deliberately NOT one of the measured Identity fields in setupProgress.ts, because it ships with a
-              working default and counting it would leave Identity unfinished forever for a village happy with it. */}
-          {IDENTITY_WIZARD_FIELDS.map(([key, label]) => brandField("project", key, label, defaults.project[key] ?? ""))}
-          {/* The village's own nouns (gap G4), saved on their own. */}
-          <VocabularyPanel password={password} />
-          {/* Picked by name, so a founder never has to know the code (VillageCurrencyField.tsx). On the road it sits with the money (wordsOn). */}
-          {!wordsOn && currencyField}
-          {/*
-            THE TWO CURRENCY BOXES ARE GONE, and they were dead when they were
-            here. `mergedConfig()` (server/index.ts) computes
-            `pick(registryName, pick(brandName, configName))` for the
-            recognition currency, so the token registry beat this box every
-            time; `nameLower` is derived from that name and was never read at
-            all. Typing here changed a stored value nothing displayed. The
-            launch checklist then read the same dead field, so naming the token
-            correctly under Tokens left the checklist red forever while typing
-            in this box turned it green and changed nothing.
-
-            One name, one place to set it. This line is the door.
-          */}
-          <div className="md:col-span-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
-            <p className="text-xs font-medium text-muted-foreground mb-0.5"><Trans context="Admin, p">What your tokens are called</Trans></p>
-            <p className="text-xs text-muted-foreground">
-              <Trans context="Admin, p">Every token this village runs is named in one place, including the
-              one members earn for recognition. A rename there follows to every
-              page that says the word.
-            </Trans></p>
-            <button
-              type="button"
-              onClick={() => onOpenTab("tokens")}
-              className="mt-1.5 text-xs font-medium text-teal-deep underline"
-            >
-              <Trans context="Admin, button">Open Tokens →
-            </Trans></button>
-          </div>
-          {brandField("project", "siteUrl", t({ message: "Main website URL (blank = no outside links)", context: "setup wizard, identity field label" }), (defaults.project as any).siteUrl ?? "")}
-          {brandField("project", "eventsUrl", t({ message: "Events page URL (optional)", context: "setup wizard, identity field label" }), (defaults.project as any).eventsUrl ?? "")}
-          {brandField("project", "contactEmail", t({ message: "Contact email for enquiries (blank hides every email button)", context: "setup wizard, identity field label" }), (defaults.project as any).contactEmail ?? "")}
-          {brandField("project", "footerBlurb", t({ message: "Footer introduction (one sentence)", context: "setup wizard, identity field label" }), (defaults.project as any).footerBlurb ?? "")}
-        </div>
+        {identityBoxes}
         {/* `currency` left out of the payload on purpose now that no box here
             writes it. The route merges rather than replaces, so an old stored
             value stays exactly where it is; nothing reads it, and this screen
             no longer adds to it. */}
         <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">Instantly updates the game layer (profile, recognition, season banner, pulse). Page marketing copy is edited under Content below.</Trans></p>
       </SetupSection>}
+
+      {alone && identityBoxes}
+      {only?.includes("pictures") && pictureBoxes}
+      {only?.includes("guides") && guideBoxes}
 
       {/* 0219: the sentence every later change is judged against, and the one
           launch requirement a founder can only answer in their own words. */}
@@ -475,24 +501,9 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       {show("needs") && <NeedsSetupStep {...step} onOpenTab={onOpenTab} summary={needsSetup.summary} />}
 
       {show("images") && <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle={t({ message: "Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.", context: "setup wizard, pictures step subtitle" })}>
-        <div className="grid md:grid-cols-3 gap-4 mb-4">
-          {imageField("hero", t({ message: "Homepage hero", context: "setup wizard, picture label" }))}
-          {imageField("investorHero", t({ message: "Investor hero", context: "setup wizard, picture label" }))}
-          {imageField("residentHero", t({ message: "Resident hero", context: "setup wizard, picture label" }))}
-          {imageField("stewardHero", t({ message: "Steward hero", context: "setup wizard, picture label" }))}
-          {imageField("prosperityHero", t({ message: "Prosperity hero", context: "setup wizard, picture label" }))}
-          {imageField("masterPlanHero", t({ message: "Master plan hero", context: "setup wizard, picture label" }))}
-          {imageField("logo", t({ message: "Header logo (~64px tall, transparent)", context: "setup wizard, picture label" }))}
-          {imageField("heartLogo", t({ message: "Footer mark (~90px tall, transparent)", context: "setup wizard, picture label" }))}
-          {imageField(
-            "favicon",
-            t({ message: "Browser tab icon (square)", context: "setup wizard, picture label" }),
-            t({ message: "A tab icon has no alt text. Browsers name the tab from the page title, so there is nothing here for a screen reader to read.", context: "setup wizard, why the tab icon has no alt text" }),
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture.</Trans></p>
+        {pictureBoxes}
         {/* The two how-to PDFs members can download beside Fixes & features and Edit words (GuidePdfsField.tsx). */}
-        <GuidePdfsField images={brand.images} password={password} onChange={(k, v) => setField("images", k, v)} />
+        {guideBoxes}
         {/* Typography lives with Pictures: both are "how the village looks".
             Self-contained component — see client/src/components/TypographyPanel.tsx. */}
         <LookPanel password={password} />
@@ -599,6 +610,39 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       <SaveBar count={brandChanges} onSave={saveBrandBar} onDiscard={() => setBrand((b: any) => ({ ...b, project: savedBrand.project, images: savedBrand.images }))} />
     </div>
   );
+}
+
+/**
+ * THE PANELS OF LOOK AND NAMES, one at a time (the Library's `look` view, ./library/LookPlace.tsx). Each is the one the setup
+ * journey draws, whole: the same component, the same reads, the same save. They are here, beside the journey that
+ * already holds every one of them, so the Library's page costs no second copy and no file of its own.
+ */
+export function LookPanels({ part, token, onOpenTab }: { part: LookPart; token: string; onOpenTab: (tab: string) => void }) {
+  const wizard = (only: string) => <SetupWizard password={token} onOpenTab={onOpenTab} only={[only]} />;
+  const panels: Record<LookPart, () => ReactNode> = {
+    name: () => (
+      <section className="rounded-2xl border border-border bg-card p-6">
+        <h3 className="mb-4 font-semibold text-foreground"><Trans context="library, look and names: a part">Name and contact</Trans></h3>
+        {wizard("names")}
+      </section>
+    ),
+    pictures: () => (
+      <section className="rounded-2xl border border-border bg-card p-6">
+        <h3 className="mb-4 font-semibold text-foreground"><Trans context="library, look and names: a part">Pictures and logo</Trans></h3>
+        {wizard("pictures")}
+      </section>
+    ),
+    guides: () => <section className="rounded-2xl border border-border bg-card p-6">{wizard("guides")}</section>,
+    words: () => <VocabularyPanel password={token} />,
+    menu: () => <MenuPanel password={token} />,
+    notices: () => <NoticeWordsPanel password={token} />,
+    colours: () => <LookPanel password={token} />,
+    fonts: () => <TypographyPanel password={token} />,
+    sounds: () => <SoundsPanel password={token} />,
+    characters: () => <ArchetypesPanel password={token} />,
+    pack: () => <IdentityPackPanel password={token} />,
+  };
+  return panels[part]();
 }
 
 // ── Settings: editable project numbers (village dues, etc.) ───────────────────

@@ -47,7 +47,7 @@ admin-toggleable modules on one ledger, one gate, one config story:
 | 31 | Gratitude feed (a forum lens, hearts pay real budget) | `docs/modules/gratitude-feed.md` |
 | 34 | Village health dashboard | `docs/modules/health-dashboard.md` |
 | 38 | Badges | `docs/modules/badges.md` |
-| 43–45 | Crowdpool commitments dashboard (deferred to trigger) | `docs/modules/crowdpool-dashboard.md` |
+| 43–45 | Crowdpool commitments dashboard (superseded 2026-12-12 by the village's own campaign) | `docs/modules/crowdpool.md` |
 
 Every module ships **OFF by default**, enabled per deployment through a lifecycle
 (off → admin-preview → members-only → public), config-driven, zero village brand in

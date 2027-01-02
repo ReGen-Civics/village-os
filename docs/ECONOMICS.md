@@ -108,7 +108,7 @@ subtlety in this system; see section 7.
 <!-- generated:triggers start -->
 A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is UNIQUE, so the shape of the key is what decides whether a second attempt pays again.
 
-`keys` in `server/lib/economy.ts` builds 16 of them. The angle brackets are that builder's own parameter names.
+`keys` in `server/lib/economy.ts` builds 20 of them. The angle brackets are that builder's own parameter names.
 
 | Builder | What the builder returns |
 | --- | --- |
@@ -119,9 +119,13 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `keys.journeyStage` | `journey.stage_reached:<esc(v)>:<esc(journeyId)>:<esc(stage)>:<esc(userId)>` |
 | `keys.welcomeAboard` | `welcome_aboard.quest:<esc(v)>:<esc(questNo)>:<esc(userId)>` |
 | `keys.voiceDecay` | `voice.decay:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` |
+| `keys.usageExpiry` | `usage.expiry:<esc(v)>:<esc(monthKey)>:<esc(userId)>:<esc(tokenSlug)>` |
 | `keys.transfer` | `transfer:<esc(v)>:<esc(transferRowId)>` |
 | `keys.reversal` | `reversal:<esc(v)>:<eventKey>` |
 | `keys.voiceClaim` | `voice-claim:<esc(v)>:<esc(claimRowId)>` |
+| `keys.moneyIn` | `money-in:<esc(v)>:<esc(recordId)>` |
+| `keys.moneyInRepay` | `money-in-repay:<esc(v)>:<esc(recordId)>:<esc(owedBefore)>` |
+| `keys.moneyInVoice` | `money-in-voice:<esc(v)>:<esc(recordId)>` |
 | `keys.equityClaim` | `equity-claim:<esc(v)>:<esc(claimRowId)>` |
 | `keys.redemptionHold` | `redemption:<esc(v)>:<esc(redemptionId)>:hold` |
 | `keys.redemptionBurn` | `redemption:<esc(v)>:<esc(redemptionId)>:burn` |
@@ -142,6 +146,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `circle_treasury:dormant:<circleId.slice(0, 40)>:<tokenSlug>:<day>:<balanceMinor>:<accountRows>` | `server/lib/circleTreasury.ts` |
 | `circle-bonus:<recordId>:<unit>` | `server/lib/circleBonus.ts` |
 | `comp-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/routes/stays.ts` |
+| `crowdpool:delivery:<offerId>:<partId>:<id>` | `server/lib/crowdpoolDelivery.ts` |
 | `dues.dividend:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/economy.ts` |
 | `equity-claim-debit:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `equity-claim-settled:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
@@ -156,9 +161,13 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `intake:<itemId>` | `server/lib/library.ts` |
 | `intake:li-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/lib/library.ts` |
 | `ladj-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/index.ts` |
+| `launch_contribution:<ballotId>:<id>` | `server/lib/launchContributions.ts` |
 | `loan:<loanId>:settle:pool` | `server/lib/library.ts` |
 | `loan:<loanId>:settle:release` | `server/lib/library.ts` |
 | `loan:loan-<Date.now()>-<Math.random().toString(36).slice(2, 6)>:escrow` | `server/lib/library.ts` |
+| `money-in-repay:<esc(v)>:<esc(recordId)>:<esc(owedBefore)>` | `server/lib/moneyIn.ts` |
+| `money-in-voice:<esc(v)>:<esc(recordId)>` | `server/lib/moneyIn.ts` |
+| `money-in:<esc(v)>:<esc(recordId)>` | `server/lib/moneyIn.ts` |
 | `moon_invoice_reward:<cycleId>:<lineKey>:<userId>:<token>` | `server/lib/moonReward.ts` |
 | `ord:<id>:leg1` | `server/lib/exchange.ts` |
 | `ord:<id>:leg2` | `server/lib/exchange.ts` |
@@ -189,13 +198,14 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `seat:<eventId>:<occurrenceKey>:<userId>:<chargeSeq>:refund` | `server/lib/eventSeats.ts` |
 | `send:<id>:<nonce>` | `server/index.ts` |
 | `stay:<id>:night:<night>` | `server/lib/stays.ts` |
+| `usage.expiry:<esc(v)>:<esc(monthKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/usageCredits.ts` |
 | `voice-claim-debit:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `voice-claim-settled:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `voice.decay:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/economy.ts` |
 | `xstock-<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
 | `xstock:<slug>:<body>` | `server/index.ts` |
 
-61 distinct shapes across 69 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
+67 distinct shapes across 76 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
 <!-- generated:triggers end -->
 
 ---
@@ -302,7 +312,7 @@ the modules that register their own token at boot:
 | `equity` | Village Equity | equity | Hypha, on Base | 0 | none, it is read from Base | no: it is governed on Base |
 | `voice` | Voice | voice | Hypha, on Base | 0 | none, it is read from Base | no: it is governed on Base |
 
-8 tokens in a fresh village: 6 minted here, 2 read from Base. The registry rows are seeded by 10 migration file(s) and by the modules that register their own token at boot.
+8 tokens in a fresh village: 6 minted here, 2 read from Base. The registry rows are seeded by 11 migration file(s) and by the modules that register their own token at boot.
 <!-- generated:tokens end -->
 
 `governance` splits the table in two and is the most important column in it.
@@ -407,11 +417,12 @@ A faucet's NEGATIVE balance is the issued supply of its token. These system acco
 | `sys:redeemed` | tokens a confirmed redemption retired, and it only ever receives |
 | `sys:redemption-hold` | tokens held against a redemption somebody has open |
 | `sys:treasury` | where a spent credit lands, unless the token names its own sink |
+| `sys:usage-expired` | usage credits expired |
 | `sys:voice-bridge` | voice debited by a claim, waiting on Hypha |
 | `sys:voice-decay` | all the voice that has waned in this village, and it only ever receives |
 | `sys:voice-settled` | voice whose claim Hypha confirmed |
 
-14 of them, read from every `INSERT` into `ledger_accounts` under `drizzle/` and never from a list kept here: this table named four for as long as the migrations seeded more, and a reader asking where value sits was told about less of it than exists.
+15 of them, read from every `INSERT` into `ledger_accounts` under `drizzle/` and never from a list kept here: this table named four for as long as the migrations seeded more, and a reader asking where value sits was told about less of it than exists.
 
 Sources that may drive a NON-faucet account below zero, and only with `allowNegative` set: `stay_night`, `payment_reversal`, `reversal`.
 <!-- generated:faucets end -->
@@ -498,7 +509,7 @@ pool (section 5).
 A quest and a role each carry three columns. `value_minor` and `value_currency` are what
 the work is worth, in minor units of the village's own currency at the moment it was set;
 NULL is "nobody has set a value". `value_tokens` is the list of token amounts the platform
-pays for it: once at consent for a quest, to each seat every cycle for a role. NULL means
+pays for it: once at consent for a quest, once every cycle to each person in a role. NULL means
 the work has no list of its own; an empty list means it pays no tokens. The value is shown
 and never paid. The tokens are how the platform pays it, and a role's cash is stated from
 its terms and never paid either.
@@ -555,6 +566,16 @@ villages from the next cycle), so it pays only what a quest, role or proposal na
 is a share of. A blank Earned Equity rule no role names is the ordinary state and is not
 reported as a rule that paid nobody.
 
+**A role's own tokens are paid once for each person, role, moon and token, whatever number of
+seatings that moon holds (24 Dec 2026).** A renewal ends one seating and opens another, a seat filled
+again by hand does the same, and the settlement's key names the seating. So before `runSettlement`
+pays a seating a token it asks the ledger, inside the posting and under the lock on that person's
+account, whether another seating of theirs in the same role carries this moon's key for that token
+(`onceForRoleMoon`, `server/lib/economy.ts`), and passes over it when one does. The key is spelled as
+it always was, so a moon paid before this rule is recognised. When the role's list changes between two
+seatings the first amount stands, and a token the list has gained since is paid once. The approval of
+an invoice, below, is untouched: it reads which seating was paid, as before.
+
 **One seat-moon is paid its Earned Equity and Credits once (security audit, S1, 2026-11-15).**
 An approved End of Moon invoice shares each pay line's total reward into cash, Earned Equity and
 Credits (`server/lib/moonReward.ts`, source `moon_invoice_reward`). The hourly settlement used to
@@ -595,7 +616,7 @@ recognition faucet; `gratitude.proposal_accept_award` is retired, and Gratitude 
 sent from one member to another (`GRATITUDE_ONLY_SENT`). The admin hand-mint and circle
 treasuries refuse it too.
 
-**One named exception: the Game Builder's thanks for a fix (Rye, 4 Dec 2026).** His words: "Let's
+**One named exception: the Game Builder's thanks for a fix (Rye, 4 Dec 2026).** The founder's words: "Let's
 have the village mint it from a Game Builder account so their things i "Game builder thanks you for
 your feedback abc, about what they did"", and on why it matters: "Yes but gratitude DOES distribute
 earnings tokens (whether credits, or the Amora token or some combination) from what's in the
@@ -730,6 +751,32 @@ direct pay. Peer Gratitude is unaffected: it comes from each member's cycle allo
 from a balance quests filled.
 
 ---
+
+### What people gave before the Game began, carried by the launch vote (0476)
+
+A village often owes tokens for work done before it could issue any. The founders list it, one line per
+person, token and kind: what the person gave, what already reached them by hand, and why. The list issues
+nothing. Only the closer of a launch vote that carried does, and a job every five minutes that finishes a run which
+stopped part way (`server/lib/launchContributions.ts`).
+
+The transaction that opens a launch vote stamps every line with the ballot, and refuses to open if the
+list moved after the launch document counted it. The list is shut from then until the vote misses, is
+withdrawn or is held. Each stamped line becomes an owed posting keyed `launch_contribution:<ballot>:<line>`
+and settled on its own, so a second run, or a run that stopped between two lines, sends each line once.
+It posts from `sys:mint`, like the hand mints it stands in for, to the member, with the ballot as its
+reference and the founder's reason as its description. A line is checked again as it is sent: a platform
+token the village issues, never Gratitude, never an example, the scale it was written in, and a member who
+has not left. One that cannot be sent stays refused with its reason, the founders are told, and the launch
+stands.
+
+Two sources carry it. `launch_contribution` is classed with work, as the hand mint for past work is. A line
+marked as cash given posts `launch_contribution_cash`, classed with money, so a cap on weight that came from
+cash sees it. A count of work-earned Voice reads `sys:voice-mint` only (`server/lib/voiceProvenance.ts`), so it
+sees neither these lines nor a hand mint. **These two sources alone are left out of the moon's issuance count**, because the village voted the
+amounts in with the launch. The launch document names each person with what the launch sends
+them, under every token's total, and says that somebody who has left by the time the vote carries is not sent theirs; why they
+receive it is read by them and the founding members only. Every other way
+of issuing still counts.
 
 ## 5. The gratitude cycle
 
@@ -873,6 +920,111 @@ member holds on Base, read from the `onchain_balances` cache and never dialled.
 Gratitude appears there as giving left and thanks received, with no price and no
 claim. A token shows a money figure only when the exchange posted one.
 
+### Money in issues the same equity token, and says how it was got (R18, 12 Dec 2026)
+
+Rye, 2026-12-12: "Invested equity and earned equity both give the same Amora tokens in
+Amora, right? They should just have this behind the scenes distinction for how they got
+it." So there is **no second equity token**. Cash and goods a person brings are a
+`money_in` record (`server/lib/moneyIn.ts`), and the units it issues are `earned-equity`
+out of `sys:equity-mint`, the token and faucet the role and quest rules pay. How the
+units were got is the ledger row's `source`, exactly as work Voice and money Voice share
+`village-voice` and differ only by source:
+
+| How it was got | Ledger `source` | Key |
+|---|---|---|
+| The investor path (cash or goods) | `investment` | `money-in:<village>:<record>` |
+| A co-founder's crowdpool cash | `crowdpool_cash` | the same |
+| A co-founder's crowdpool goods | `crowdpool_goods` | the same |
+| Work (roles, quests, a crowdpool delivery) | `role_cycle`, `quest_consent`, `crowdpool_delivery`, ... | the rule's own |
+
+`equityProvenance` reads it back per member, net of reversals, over the same three
+statements `workEarnedVoice` uses. One balance means the lease check, the exit sweep, the
+claim lane above and the closing distribution need no second token to add up.
+
+**A record issues once, and only after two people said yes.** It is recorded once per
+receipt (`<channel>:<receipt>`, UNIQUE), the person confirms that exact record by its
+fingerprint (voice-from-money E1), and a holder of the sign-off power who is neither the
+person nor, while another holder exists, the recorder signs it off (E2). Then it issues
+under the one posting key fixed when it was recorded. The recorder may sign only when no
+other holder can, and then the record waits a seven-day member notice that a village vote
+can stop (`in_notice`, investor path R2; coordinator ruling K6). **The ledger checks this
+again itself** (`moneyInRefusal` in `server/lib/ledger.ts`): a posting carrying a money-in
+source must be keyed in the `money-in:` namespace, anything keyed there must carry one,
+and the record it names must be `signed_off`, pay its own person exactly the units its
+issue wrote in its own token under its own door's source, out of a faucet, with no hold
+standing at that moment. A money-in source is never a pair leg.
+
+**Nothing is lost to rounding (the carry).** Money in keeps no arithmetic of its own: its
+units and its carry are the crowdpool contract's (`tokenUnitsFor`, `tokensWithCarry`;
+coordinator ruling K22), so a delivery and the record it becomes agree to the unit. A
+person's carry is one row per token, currency, exact rate (`carryRateKey`) and campaign
+(`money_in_carry`; K23: the campaign is the id in a `campaign:<id>` earmark, empty outside a
+campaign, so it is FLOW's carry for that campaign one to one) holding the value paid in and
+the units issued against it, and each issue
+posts the floor of all the value at that rate less what already issued. So 84 monthly
+instalments of 2,380.95 issue 199,999 units, the floor of the total; seven receipts of 3.00
+at 5/7 issue 15; and an instalment worth less than a unit is accepted and carried. A
+fraction never pools across rates, currencies or campaigns, so for crowdpool cash a
+campaign's owed units equal what money in issues for it. A reversal takes its record's value and
+units back off its carry.
+
+**Cash for a campaign waits on the legal switch (R35).** While `crowdpool.cash_tokens_on` is
+off, cash given toward a crowdpool campaign waits `held`, whichever kind it was recorded
+under, read when it would issue and again by the ledger; when the switch goes on it issues
+once, dated on the record to the day it arrived (R24; the ledger row's own time is the
+moment of issue, K8). A record that has not issued can always end (declined, disowned,
+reversed), so bounced cash never mints. Earmarks and receipts are stored in one spelling
+each.
+
+**Cash earns Voice, at a village's own percent (R36).** When a cash record's units issue,
+it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
+model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
+freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
+the one set on Admin's road to launch, and with neither, cash is refused; the site's default never
+stands in. Its value is its own amount, or, for cash in another currency, the value the record
+names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
+within 10% of the reference rate dated on or before the day the cash arrived and no more
+than seven days earlier, refused with none, so no named value can multiply the cash. Both
+refusals can be read before anything is recorded (`cashCurrencyRefusal`, K60): a crowdpool
+delivery names no value in another currency, so the crowdpool asks it before a steward confirms
+cash and refuses in money in's own words, and a campaign's settings say it while the campaign is
+set up. When a
+model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
+later model never re-prices it. Cash recorded before any model waits (#995) for the first
+model in its own currency; if that model counts in another, two stewards restate the value
+in it under the same band and window (`restateMoneyInVoiceBasis`), and the record keeps both.
+Goods and other help earn none (S3).
+It posts once under the record's own Voice key (`money-in-voice:`), as `investment_voice`
+or `crowdpool_cash_voice`, both MONEY sources, so the per-source cash cap reads them and a
+work-only count never does; the ledger binds them to that namespace the way it binds the
+unit sources. **Only a member who has signed earns it (II.18).** `hasSignedMembership`
+(`server/lib/membershipSigned.ts`) asks for a current, in-force alignment on the member's
+own membership letter; for anyone else the Voice waits `held` at the amount it earned, and
+`issuePendingMoneyIn` issues it once they sign. A reversal takes issued Voice back and
+cancels Voice still waiting. A crowdpool role period (`crowdpool_role`) is work, on the
+work Voice list (K5).
+
+**Units a lease backs are locked (R19).** `lockUnits` holds N units of a member's token in
+place under a reference (`lease:<id>`, stored in one spelling), naming the money-in records
+that back it, and the unit-lock law in `postTransfer` and `postTransferPair` refuses any
+debit of a non-faucet account that would leave it holding less than its standing locks: a
+claim to the bridge, a redemption hold, a send, an exit sweep, a payment reversal. The
+units stay the member's, in every balance and every right. The one debit that may cut into
+a lock is the reversal of a record that lock names (the money never arrived): it releases
+that lock in the same transaction, and money in tells the lease's owner so the lease is
+marked short (`setLeaseShortListener`). Reversing any OTHER record takes back only what is
+free above the locks it does not back (`money_in_repay`), and the rest stands on the record as
+`debt_units`, the locks standing; units that later land above the locks pay it down
+(coordinator ruling K17). The person sees the debt on their own records and a steward sees
+every one (`moneyInDebts`). At an exit the leaver's locks release first, because their
+leases end with them; K17's pay-down then takes their debts back from the units that freed,
+and only then does the sweep split what is left (coordinator ruling K24). A debt still owed
+never stops the exit: it stays on its record, which stewards see, until two stewards write it
+off together with a note (`writeOffMoneyInDebt`); the record keeps the units, both names, the
+note and the moment.
+A lock that somehow stands at the sweep is left out of the split and counted as kept.
+`releaseUnits` ends a lock; the row stays as the record.
+
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 
 A village weighing votes by a token can cap how much of one member's balance a
@@ -1000,6 +1152,43 @@ as the difference. `issued` counts what came out of a faucet and nothing puts it
 back, so on its own it would climb every moon while every wallet in the village
 shrank, and a village watching that would stop trusting its own books.
 
+### Usage credits that expire at a month's end (0465, the lead, 8 Dec 2026)
+
+The lead decided on two kinds of credits: ordinary credits, which never expire and
+circulate person to person, and usage credits, a gift that keeps spending inside the
+village and expires at month end for the person first given it, and stops expiring once a
+provider receives it. A usage credit is an ordinary credit-kind token with
+`tokens.expiry_policy` set to `month_end_first_holder` (`shared/usageCredits.ts`). Every
+price, seat, stay and redemption test still reads it as a credit; three doors close.
+
+- **Never sent member to member.** `sendRefusal` refuses it, `mayToggleTransferable`
+  refuses to open sending on it, and boot check B1 refuses it ever being marked
+  transferable.
+- **Spent only at a venture.** `sendToOrg` asks `providerPayRefusal`, which is
+  `sendRefusal` except that a token that expires may be paid to a venture account.
+- **Never bought or swapped.** `tradingProblem` and the library card's purchase copy
+  refuse it. It is faucet-issued as well, so the swap door is shut twice.
+
+Because a member is only ever issued usage credits and only ever spends them at a venture,
+every usage credit in a member account is with its first holder, and expiring "for the
+first holder" needs no per-credit dates: it is expiring what member accounts hold.
+`expireUsageCredits` (`server/lib/usageCredits.ts`) is the waning above at 100 percent:
+one posting per member per month per token to `sys:usage-expired`, a sink that only ever
+receives (boot check B3), keyed `keys.usageExpiry`, taking only what the member held when
+the month ended in the village's season timezone, capped by what they hold now. Credits
+given after midnight belong to the new month. A venture's account is never read, so what a
+provider received never expires. A member with a departure open is skipped and the exit
+settles their balance under the exit policy like any credit; what a former member keeps
+expires at the next month end. The hourly `usage-credit-expiry` job runs only with
+`ledger.usage_expiry_on`, which ships off. Boot check B2 refuses any member-to-member row
+of a token that expires, however it was written.
+
+The faucet is `sys:usage-mint`, seeded by 0465 beside the sink. Issuing from it, the
+reserve that backs credits one for one, a provider converting usage credits to ordinary
+credits, and the cash-out fee are later steps of the same design. Conservation, the
+recompute and `postTransfer` as the only door are unchanged, and no source joins
+`ALLOW_NEGATIVE_SOURCES`.
+
 ---
 
 ## 7. Units and decimals, and the thing to know before changing them
@@ -1119,7 +1308,7 @@ away, and it is a two-release rename and not an `ALTER` in place.
 
 **PROPOSED BY THE GOVERNANCE SESSION ON 2026-09-04, AND NOT A FOUNDER RULING.**
 Rye has not been asked for this one. It follows from the same measurement that
-decided the scale, and it belongs to the sessions until he says otherwise. Every
+decided the scale, and it belongs to the sessions until the founder says otherwise. Every
 waning percentage has a threshold below which it silently does nothing, because
 `decayVoice` floors and skips on zero: at one percent and two decimals that
 threshold is one whole Voice, and at half a percent it is two. **A number that
@@ -1430,11 +1619,14 @@ not fix, and BOTH ARE CLOSED NOW. Re-measured 2026-09-04 at `1861f7d`.**
   books balanced, so nothing else in this file could ever have seen it.
 
 <!-- generated:conservation start -->
-`checkLedgerInvariants` (`server/lib/ledger.ts`) runs 7 reads at every boot and emits one sentence per offending row. These are the sentences, with the tables each read and whether the village refuses to serve on it:
+`checkLedgerInvariants` (`server/lib/ledger.ts`) runs 10 reads at every boot and emits one sentence per offending row. These are the sentences, with the tables each read and whether the village refuses to serve on it:
 
 | The sentence | Reading | Refuses boot |
 | --- | --- | --- |
 | `<kind> token "<slug>" is marked transferable: only credit tokens are ever sent between members` | `tokens` | **yes** |
+| `token "<slug>" expires and is marked transferable: usage credits are never sent member to member` | `tokens` | **yes** |
+| `expiring token "<token_type>" has <n> member-to-member row(s): a usage credit stays with its first holder` | `ledger_accounts`, `token_ledger`, `tokens` | **yes** |
+| `<USAGE_EXPIRED> has <n> row(s) that are not expiries: it only ever receives, and only from <USAGE_EXPIRY_SOURCE>` | `token_ledger` | **yes** |
 | `hypha token "<token_type>" has <n> ledger row(s): this platform must never move it` | `token_ledger`, `tokens` | **yes** |
 | `ledger rows exist for unregistered token "<token_type>"` | `token_ledger`, `tokens` | **yes** |
 | `conservation broken for "<token_type>": balances sum to <s>, not 0` | `token_balances` | **yes** |
@@ -1442,7 +1634,7 @@ not fix, and BOTH ARE CLOSED NOW. Re-measured 2026-09-04 at `1861f7d`.**
 | `non-faucet account <account_id> is negative: <balance> <token_type>, and only <lawfulFloor> of that is lawful (its allow-negative debits total <lawful>)` | `ledger_accounts`, `token_balances` | **yes** |
 | `<lostCount> gratitude note(s) charged <units> and delivered nothing (earliest <first_id>, latest <last_at>)` | `gratitude_log`, `token_ledger` | no, reported only |
 
-6 of these refuse boot and 1 does not. The difference is deliberate and is read out of the function's own `ok` expression rather than written here: a corruption means a village whose books do not add up must not serve, while a LOSS is real, worth a founder's attention, and no reason to take the village offline.
+9 of these refuse boot and 1 does not. The difference is deliberate and is read out of the function's own `ok` expression rather than written here: a corruption means a village whose books do not add up must not serve, while a LOSS is real, worth a founder's attention, and no reason to take the village offline.
 
 Conservation is checked against `token_balances`, which is a CACHE, and the cache is separately checked against a recomputation from `token_ledger`. Both are needed: the sum of a wrong cache can still be zero.
 <!-- generated:conservation end -->
@@ -1501,11 +1693,29 @@ Now an agent account never reaches a route that moves value unless that route si
 
 The lists are kept honest by a scan of the handlers, not by hand (`server/testkit/valueRoutes.ts`, held by `server/valueRoutes.test.ts`). It starts from every posting function `server/lib/ledger.ts` exports, follows each handler's calls to a fixed point, and puts every route that can reach a posting on exactly one list. A new one fails the test until a person places it, and a call the scan cannot follow fails it too until a person reads it. The rules compare a route's words without regard to case, as Express matches routes, so `/api/admin/LIBRARY/adjust` is the same closed route as the lowercase path.
 
+The scan keeps each function's argument count once for each name it tracks (11 Dec 2026). A shorthand such as `{ act }`, where `act` is a plain value, used to append the name's whole list to itself, doubling it at every such place, until the scan stopped finishing. A repeated count gives the same answer as a single one, so every list above holds the same routes as before, and nothing this section says has changed.
+
+### Who a payment goes to (23 Dec 2026)
+
+A payment goes to the person who was found. A route that is told whom to pay looks that person up first (`findPerson`, `server/lib/foundPerson.ts`), and the account it pays or draws on is the one of the record it found: a circle's treasury spend, credits given or taken by hand in the library and for stays, and a payment to a venture, whose account carries the id of its role. Ids are compared after the lookup, and `server/foundPerson.guard.test.ts` reads the routes for it. An id that finds nobody moves nothing.
+
 ### What a refusal carries (7 Dec 2026)
 
 A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.
 
 The refusals that other libraries hand on to the spend, exit and circle-treasury routes (a library's outcome whose `code` reaches the page through `refuseWith`) are covered the same way: a `code` and `values` are added, and the status, the English and every other field stay as they were (8 Dec 2026).
+
+The notices that tell a member about stay credits, a quest's stay credits or a library deposit now carry `words` beside their English (`words: { key, params }`, `shared/noticeKeys.ts`), so the bell can draw them in the reader's language (9 Dec 2026). The English `title`, the `dedupeKey` and the amount in the notice are the same text as before, and no posting, amount or gate moved; the producers in `server/index.ts`, `server/routes/stays.ts` and `server/routes/questClaims.ts` only gained a property.
+
+The notices that carry an amount, a currency or a receipt number now carry `words` beside their English too (9 Dec 2026): a product or exchange receipt, a swap receipt, "Your stay is active, N token per night", a village-confirmed redemption and a cash payout (`server/index.ts`, `server/routes/stays.ts`, `server/lib/redemptionBallot.ts`, `server/routes/cashOwed.ts`, `server/routes/exits.ts`). Every amount, token name and receipt number is passed through to the bell exactly as the producer writes it into the English (a receipt number and a quantity as the numbers they are, an amount as `fromLedgerUnits` or `humanAmount` returns it), the English `title`, `body` and `dedupeKey` are byte for byte what they were, and no posting, amount, gate or exit step moved: the producers only gained a property. The administrators' alerts about stuck payments carry `words` too, in the trailing options object of `notifyAdmins` (9 Dec 2026): the stuck stay purchases, product purchases and exchange orders (the count and the ids exactly as the English prints them) and a stay past its grace window (the balance as `fromLedgerUnits` returns it), all in `server/index.ts`. `server/lib/orgRedemptions.ts` and `server/lib/cycleSettlement.ts` only gained a type, `server/routes/exits.ts` carries one more alert (an opening after a departure), and no posting, amount, gate or exit step moved. The other payment alerts (a charge not delivered, a payment reversed, a refund or a dispute that never delivered credits) and the sends between members and to a venture are not keyed, because their English is written with a branch or a fallback inside the title; they still read in English.
+
+The notice a member reads when a rule awards a badge or grows its tier at a cycle's close now carries `words` too (9 Dec 2026), the same two keys the badges route uses (`server/lib/cycleSettlement.ts`): the English `title` and the `dedupeKey` are what they were, the producer only gained a property and its deps type an optional `words`, and no posting, share, settlement or badge rule moved.
+
+The notices a grant vote tells its opener (too few voted, not carried, carried and minted) now carry `words` too (`server/lib/mintRequests.ts`, 9 Dec 2026): the local `told` took an optional last parameter and hands it on, and each call passes the key for its own sentence. The English `title` and `body`, the `dedupeKey` and the recipient are what they were, and no mint, cap, claim or ledger posting moved. The notice for a carried grant that could not be minted is not keyed, because its body is the refusal the ledger wrote at run time.
+
+The notice a member reads when another member sends them credits, and the administrators' alerts that a stay order or an exchange order was refunded or disputed without ever delivering, now carry `words` too (10 Dec 2026, `server/index.ts`). The English `title`, the `dedupeKey` and the amount the producer prints (`fromLedgerUnits`) are what they were; a sender with no name and each of the two alerts' cases are their own whole-sentence keys, so no English fallback travels as a value; and no posting, amount, clawback or order status moved: the producers only gained a property. The administrators' alert that a product payment was reversed carries `words` as well (`server/index.ts`, 10 Dec 2026): its three cases (no token granted, a delivered period clawed back, a period that was never delivered) are each a whole-sentence key; the clawback, its idempotency key and the alert's text are what they were.
+
+A notice about value opens the page it speaks of (24 Dec 2026). An administrator told that a member has begun a departure lands on Departures (`server/routes/exits.ts`), one told that a stay was asked for lands on Stays (`server/routes/stays.ts`), and a member told what came of their moon lands on their moon (`server/lib/moonRewardReview.ts`). Only the address moved: the English `title`, the `dedupeKey`, the recipients and every amount are what they were, and no posting or gate changed. `client/src/components/admin/noticeDoors.test.ts` walks every address a sender carries.
 
 ## 9. What has actually been proven
 
@@ -2111,7 +2321,7 @@ reading changed under it.** At four decimals the defect cannot occur, because
 nothing `decimal(18,4)` can write is below what the token can hold, so the
 original finding was a today problem that the flip would have closed. Rye settled
 the question the other way on 2026-09-04, and section 11's decimals item on
-`wt/econ` carries his words: whole numbers, every token at 0 decimals, the ledger
+`wt/econ` carries their words: whole numbers, every token at 0 decimals, the ledger
 rescale cancelled. So this is not a today problem. It is
 the permanent shape of the build: a cap column with four places over tokens with
 none, on every village, for as long as both hold. Proven by seven rows driven
@@ -2650,7 +2860,7 @@ rule and not as a refusal of small caps.
 
 ### 10.38 The founder's redemption sequence could not be executed on this code. Closed on `wt/econ`, measured.
 
-**His words, and they are the requirement.** *"On platform all we need is a
+**The founder's words, and they are the requirement.** *"On platform all we need is a
 'redemption' process that destroys currency that is redeemed... a member makes a
 proposal to redeem X tokens for Y (services, cash, equity, etc something out of
 the platform); when this redemption is confirmed by a steward or a vote then at
@@ -2685,7 +2895,7 @@ send SUCCEEDS. Ten of that file's cases go red in that configuration.
 **The fix: proposing HOLDS.** Asking posts `mem:<user>` to `sys:redemption-hold`;
 confirming posts that account on to `sys:redeemed`; a refusal, a withdrawal and
 an expiry each REVERSE the hold. Nothing is destroyed before the village has
-paid, which is his requirement, and nothing can be spent twice, which is the gap.
+paid, which is the founder's requirement, and nothing can be spent twice, which is the gap.
 
 **Why an escrow account and not a reservation, on evidence.** `token_balances` is
 a cache recomputed from `token_ledger` inside every posting's transaction, so a
@@ -2762,7 +2972,7 @@ posting is derived from any of these figures. A token with no rate is a real sta
 and while any money cap is set a request that cannot be valued is refused instead
 of passing unmeasured.
 
-**2026-11-05: the three money ceilings fail closed (Rye's decision 3; his yes came
+**2026-11-05: the three money ceilings fail closed (Rye's decision 3; the yes came
 on 2026-11-06).** `redemption.max_per_request`, `redemption.max_per_member_per_cycle`
 and `redemption.max_village_per_cycle` ship blank, and blank is no ceiling. A
 ceiling of 0 is zero: nobody redeems past it, and it counts as a money cap that is
@@ -2884,6 +3094,18 @@ and later. Those are now retried, but not reordered, and none of them was
 measured here. The other 151 cases in `server/economy.test.ts`, including its
 concurrent mint races, passed on MariaDB 12.3.2. CI pins MySQL 8 and cannot see
 this class at all.
+
+### 10.41 A busy pool could freeze for good on a double-posted swap. Fixed on `wt/ledger-pool-freeze`, measured.
+
+`postTransferPair`'s duplicate-key path read the stored keys through the pool
+while still holding its own connection. When every connection in the pool was
+held that way, each one waited for a second connection nobody could release, and
+the server stopped answering with no timeout. Measured with twenty identical pairs
+on a pool of eight, the shape of a double-clicked swap on a busy village. The path
+now reads the keys on its own connection (`keysCollatingWith(conn, ...)`), and
+nothing a member sees changes: one pair posts and the rest answer as duplicates.
+Proven by `server/ledgerPairPoolFreeze.test.ts`, which goes red with "still
+waiting after 30000 ms: the pool starved" when `pool` is put back.
 
 ## 11. Open decisions
 
@@ -3146,6 +3368,31 @@ so a weekly gathering's fees for evenings still ahead went to the treasury a day
 after its first evening, and a member who then gave their place back was refunded
 nothing. `server/lib/eventSeats.recurring.test.ts` holds the per-evening rule.
 
+**A place in the line that never became a seat is refunded, never kept.** When an
+evening settles, somebody still waiting with no `going` answer gets the fee back
+through `event_seat_refund`, the same claim and key as every other refund. A fee
+settled earlier is not read again.
+
+**The fee taken is the price the person was shown, or there is no fee.** A page, an
+agent's echo or an assistant's draft sends the price it named, and `chargeForPlace`
+compares it with the gathering's own row, locked, in the transaction that writes the
+charge. Another amount or another token answers `price_changed` and posts nothing. A
+refused fee gives the seat or the position back and leaves an earlier answer as it was.
+
+**A fee and its charge row follow each other by the row's own number.** The row in
+`event_seat_charges` is written first, the pay leg second, and `keepFee`
+(`server/lib/calendarCommunity.ts`) then asks whether that row, at that `<seq>`, still
+stands and the place with it. If not, that fee goes back by its own key and amount.
+Giving a place up marks its charge `released` in the same transaction, so the next yes
+has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
+posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
+between the row and the leg is finished by the next press of the same thing.
+
+**Removing a gathering closes it first, then returns its fees, then drops its rows.** A
+charge still held keeps its row, and `settleFinishedSeats` ends any charge held at a
+gathering that is gone: a fee in the ledger goes back to its member.
+`server/lib/rsvpAgreedPrice.db.test.ts` holds these rules against the real ledger.
+
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice
 since; measured again on `wt/econ-small` by grepping the whole tree, there are
@@ -3235,13 +3482,19 @@ village's legal review clears it. Code: `server/lib/orgRedemptions.ts` (postings
   `ledger.org_redemption_currencies` (USD); another listed currency goes through the
   daily rate table, and `peg_rate`, `fx_rate`, `fx_as_of`, `rate_minor` and
   `gross_minor` are written once at the ask. A currency with no daily rate is refused.
-- **The fee (0467, the lead, 8 Dec 2026).** `ledger.org_redemption_fee_pct`, 0 when a
+- **The fee (the lead, 8 Dec 2026).** `ledger.org_redemption_fee_pct`, 0 when a
   village is born, is snapshotted on the row at the ask as `fee_bps`, beside the rate.
   It comes out of the PAYMENT and never off the burn, the member redemption's ruling 23
   applied to a venture: confirm still retires every credit asked for, and nothing about
   the fee is posted to the ledger, so conservation and the hold's reconciliation are
   untouched. `orgRedemptionNet` works the fee and the amount the Treasury pays from
-  `gross_minor`; a row from before 0467 has none.
+  `gross_minor`; a row with no `fee_bps` has none. Every place that names money to pay
+  or money paid names that amount: the Treasury's queue, its notice and weekly reminder,
+  the Store's waiting total, and, when the confirmer left the paid box blank, the venture's
+  notice and its `redeemedMoney` figure. An ask carries the fee the venture was shown
+  (`feePct`, absent reading as 0) and is refused with the new figures when the dial has
+  moved since. The rate kept beside a paid amount has the fee added back, so the fee never
+  reads as a worse exchange rate.
 - **Not pay.** None of the three sources counts toward Contributor
   (`server/lib/contributionPay.ts`): no credit reaches a member, and the cash a
   venture is paid is counted on `org_redemptions` alone (`redeemedMoney`), never in
@@ -3285,6 +3538,7 @@ refuses a member, or when, changed.
 - `<name> is recognition, and recognition is a record of what happened. It is given, never handed over`
 - `<name> is not a token members send to each other`
 - `<name> buys one thing from the village and cannot be passed on`
+- `<name> is spent at the village's ventures and stays with the person it was given to`
 - `<name> is set to stay put. An admin can open sending in the token registry`
 
 **Putting a price on a room or a seat** (`priceRefusal`, `server/lib/spending.ts`):
@@ -3302,6 +3556,7 @@ refuses a member, or when, changed.
 - `Recognition is never sent between members. It records what happened, and a record that can be handed over is not a record`
 - `Only credit tokens can be sent between members. <name> is a <kind> token`
 - `<name> belongs to a module that issues it against its own service, so it stays where it was issued`
+- `<name> expires for the person it was given to, so it is never sent between members`
 
 **Giving gratitude** (`checkGive`, `server/lib/economy.ts`):
 
@@ -3488,7 +3743,7 @@ on 2026-09-27 with no change to what any of them does.
 Rye, verbatim: "As a general rule members keep their tokens." Asked whether a
 leaver should (a) stay on as a former member, account and balances kept, so they
 can come back or claim later, or (b) have the account erased after first moving
-their voice and equity across to Hypha, he answered: **"a if b hasn't already
+their voice and equity across to Hypha, the founder answered: **"a if b hasn't already
 happened."**
 
 `resolveExit` in `server/lib/exitResolve.ts` is that sentence. Once the blocking
@@ -3537,7 +3792,7 @@ fact is why coming back costs nothing extra: admitted again, they read as a memb
 everywhere at once, with no flag to clear.
 
 **What the founder decided on 2026-10-30**, when the questions the first ruling
-raised were put to him with suggestions ("yes build all the exit suggestions!"),
+raised were put to the founder with suggestions ("yes build all the exit suggestions!"),
 and where each answer lives. `server/exitLevers.routes.e2e.test.ts` drives all of
 them through the built server.
 
@@ -4050,8 +4305,9 @@ cycle `lunar-000330`.
 
 Wren's role, the hearth, names 50 Voice and 25 Credits in its own list: since 2026-11-01 a seat
 is paid its role's own list and never a flat amount ("What a quest and a role pay"). The seeded `role.cycle`
-gratitude rule of 20 is `enabled: false`, so it writes nothing. Two seats would be two thanks, and the same seat next moon is another,
-because the key carries the cycle, the seat and the holder.
+gratitude rule of 20 is `enabled: false`, so it writes nothing. Two roles would be two thanks, and the same role next moon is another,
+because the key carries the cycle, the seat and the holder. If Wren is renewed in the hearth inside this
+cycle, the new seating is paid nothing more: the settlement finds the other seating's key first.
 
 A re-run is a no-op and a resumed partial run finishes, both for the same reason:
 the ledger itself remembers what was paid. There is no "has this cycle run" flag
@@ -4605,13 +4861,12 @@ mechanics from a read path**:
    still theirs to state, and this side now draws the meter against what was
    wanted and says out loud when more arrived than that.
 
-**One more thing belongs on the seam, because it is where the boundary would
-move.** The commitments module (D7, designed in
-`docs/modules/crowdpool-dashboard.md`) is the deferred piece that would WRITE:
-post-campaign pledge tracking, fulfillment fanning out into the library and
-quests, pledge linking by email. **That module does not exist in this build.** If
-it is built, the flat answer at the top of this section stops being flat, and
-this section is where the new answer goes.
+**One more thing belongs on the seam, because it is where the boundary moved.**
+The commitments module (D7) was never built: the crowdpool program (12 Dec 2026)
+replaced it with the village's OWN campaign in the same module, which WRITES
+offers and their schedules and issues tokens on delivery, never on pledge
+(`docs/modules/crowdpool.md`). The hub bridge this section describes is still
+read-only; the village campaign's token routes are in `shared/crowdpool/tokens.ts`.
 
 One presentation decision is worth stating because it looks like an omission and
 is not. Each need's `capitalType` IS used here: it tints the need's tile and is

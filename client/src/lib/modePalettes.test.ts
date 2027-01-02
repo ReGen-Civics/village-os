@@ -89,6 +89,24 @@ describe.each(["day", "night"] as const)("the %s palette", (mode) => {
   });
 });
 
+/* The pay split's bar and legend on a role card (PaySplitMini.tsx): by day the cash and the token were two dark greens,
+   22 steps apart at most, and read as one colour (the /roles pass, 22 Dec 2026). */
+describe("the pay split's two colours", () => {
+  const chart = readFileSync(path.resolve(__dirname, "../seaChart.css"), "utf8");
+  const mini = readFileSync(path.resolve(__dirname, "../components/roleCard/PaySplitMini.tsx"), "utf8");
+  const fill = (part: string) => new RegExp(`${part}: "bg-(dash-[a-z]+)"`).exec(mini)?.[1] ?? "";
+  /** The day's role a dashboard colour takes, from the light block: `--sheet-dash-cash` reads `--pal-day-living`. */
+  const day = (name: string) => new RegExp(`--sheet-${name}: var\\(--day-[a-z-]+, var\\(--pal-(day-[a-z-]+)\\)\\)`).exec(css)?.[1] ?? "";
+  it.each([
+    ["Golden Hour", (role: string) => P[role]],
+    ["the Sea chart", (role: string) => new RegExp(`--pal-${role}:\\s*(#[0-9a-f]{6})`, "i").exec(chart)?.[1] ?? ""],
+  ])("are told apart by day, in %s", (_look, hex) => {
+    const [cash, token] = [fill("cash"), fill("equity")].map((n) => [1, 3, 5].map((i) => parseInt(hex(day(n)).slice(i, i + 2), 16)));
+    expect(Math.max(...cash.map((v, i) => Math.abs(v - token[i])))).toBeGreaterThanOrEqual(80);
+    for (const n of [fill("cash"), fill("equity")]) expect(contrastRatio(hex(day(n)), hex("day-panel"))).toBeGreaterThanOrEqual(EDGE);
+  });
+});
+
 describe("sand dialogue in dark mode", () => {
   it("is the day palette inside the night, so it reads as the day palette does", () => {
     const at = css.indexOf("DIALOGUE IS SAND");

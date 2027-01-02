@@ -278,7 +278,7 @@ export async function openBallotFor(pool: Pool | PoolConnection, subjectType: st
   return rows[0] ? rowToBallot(rows[0]) : null;
 }
 
-export async function ballotsFor(pool: Pool, subjectType: string, subjectRef: string): Promise<BallotRow[]> {
+export async function ballotsFor(pool: Pool | PoolConnection, subjectType: string, subjectRef: string): Promise<BallotRow[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT * FROM ballots WHERE subject_type = ? AND subject_ref = ? ORDER BY created_at DESC, id DESC",
     [subjectType, subjectRef],

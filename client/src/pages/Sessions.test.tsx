@@ -341,9 +341,28 @@ describe("what members brought, on the start card", () => {
     fireEvent.change(screen.getByLabelText(SESSION_LIST_COPY.titleLabel), { target: { value: "Garden, week 2" } });
     fireEvent.click(screen.getByRole("button", { name: "Open the room with 2 items" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    // The order the checklist shows: the garden's oldest first, then the one for no circle.
+    // The agenda's order, as before the checklist turned newest first: the garden's oldest first, then the one for no circle.
     expect(writes()[0].body).toEqual({ title: "Garden, week 2", circleId: "garden", durationMin: 60, libraryIds: [23, 22] });
     await waitFor(() => expect(memory.history).toContain("/sessions/45"));
+  });
+
+  // The lead, 7 Dec 2026: "whenever showing agenda items show latest first". The checklist reads newest first, and the
+  // room still opens with its items in the order it always took them: whatever has waited longest first.
+  it("shows the checklist newest first, and opens the room with the ticked items oldest first, as before", async () => {
+    answers["GET /api/sessions"] = () => json(WITH_LIBRARY);
+    answers["POST /api/sessions"] = () => json({ id: 46 });
+    renderPage();
+    await screen.findByRole("region", { name: SESSION_COPY.openNow });
+    fireEvent.change(screen.getByLabelText(SESSION_COPY.circleLabel), { target: { value: "garden" } });
+    // Shed roof came on 2 October, Seed order on 1 October: the newer one is at the top, then the one for no circle.
+    const shown = screen.getAllByRole("checkbox").map((box) => box.closest("label")!.querySelector("span span")!.textContent);
+    expect(shown).toEqual(["Shed roof", "Seed order", "Picnic"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Shed roof/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Seed order/ }));
+    fireEvent.change(screen.getByLabelText(SESSION_LIST_COPY.titleLabel), { target: { value: "Garden, week 3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Open the room with 2 items" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body).toEqual({ title: "Garden, week 3", circleId: "garden", durationMin: 60, libraryIds: [23, 21] });
   });
 
   it("reads the list again when an item went elsewhere a moment ago, and says so", async () => {

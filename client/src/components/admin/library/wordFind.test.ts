@@ -8,9 +8,9 @@ import { describe, expect, it } from "vitest";
 import { PAGE_SPECS } from "@shared/pageContent";
 import { HOME_PAGE } from "@shared/pageContent/home";
 import { resolvePageRaw } from "@shared/pageContent/resolve";
-import { buildPageIndex, entryId, ownCount, pageEntries, type WordEntry } from "./wordIndex";
+import { buildPageIndex, entryId, ownCount, pageEntries, type WordEntry } from "@/lib/pageWords/wordIndex";
 import { findWords, normalise, onlyPhrase } from "./wordMatch";
-import { withPlatformWords, withWords, withoutBlanks, wordsAt } from "./pageSave";
+import { withPlatformWords, withWords, withoutBlanks, wordsAt } from "@/lib/pageWords/pageSave";
 import { idFromParams, wordParams } from "./LibraryPlace";
 
 const cellsOf = () =>

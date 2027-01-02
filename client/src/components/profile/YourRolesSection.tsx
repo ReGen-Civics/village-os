@@ -44,6 +44,7 @@ export const YOUR_ROLES_WORDS = {
     return t({ message: `Until ${day}`, context: "profile, your roles section, when a role's term ends" });
   },
   get ended() { return t({ message: "Its term has ended", context: "profile, your roles section, a role whose term is over" }); },
+  get chooseAgain() { return t({ message: "Ready to be re-chosen for the new season", context: "profile, your roles section, a role whose term still runs after the season turned" }); },
   get apply() { return t({ message: "Make a proposal for a role", context: "profile, your roles section, button to propose for a role" }); },
   get plan() { return t({ message: "Plan your season", context: "profile, your roles section, link to plan the season" }); },
   get applyLine() { return t({ message: "Pick up to three roles in one proposal. The village decides, or a role holder does.", context: "profile, your roles section, how a proposal works" }); },
@@ -54,6 +55,9 @@ export const YOUR_ROLES_WORDS = {
   get failed() { return t({ message: "Your roles did not load.", context: "profile, your roles section, the read failed" }); },
   get retry() { return t({ message: "Retry", context: "profile, your roles section, button to read again" }); },
 } as const;
+
+/** Where a held role stands once it waits to be re-chosen: over, or still running into a new season. Nothing while it runs. */
+export const standsWords = (seat: HeldSeat): string => (!seat.lapsed ? "" : seat.termOver === false ? YOUR_ROLES_WORDS.chooseAgain : YOUR_ROLES_WORDS.ended);
 
 const PRIMARY =
   "inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white hover:bg-teal-deep-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep focus-visible:ring-offset-2";
@@ -78,7 +82,7 @@ function SeatRow({ seat }: { seat: HeldSeat }) {
       >
         <span className="font-semibold">{seat.name}</span>
         <span className="text-sm text-muted-foreground">
-          {seat.lapsed ? YOUR_ROLES_WORDS.ended : seat.termEndsOn ? YOUR_ROLES_WORDS.until(seat.termEndsOn) : ""}
+          {standsWords(seat) || (seat.termEndsOn ? YOUR_ROLES_WORDS.until(seat.termEndsOn) : "")}
         </span>
       </Link>
     </li>

@@ -17,6 +17,7 @@
  * outside the uploads volume, the way a sent application keeps its files. A file the page no longer lists
  * is removed. The cleanup job deletes a draft and its folder DRAFT_KEEP_DAYS after its last save.
  */
+import { roleNamesForLetter } from "../lib/roleWords";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +27,7 @@ import { addressProblem, emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { isApplicantLanguage, DEFAULT_APPLICANT_LANGUAGE, type ApplicantLanguage } from "../../shared/applicantWords";
 import { PROPOSAL_FILES_MAX } from "../../shared/proposalAttachments";
+import { PROPOSAL_FILE_TYPES } from "../../shared/proposalFileKinds";
 import { limiterAddressKey } from "../../shared/openProposals";
 import { DRAFT_ERRORS, DRAFT_FILE_ID, DRAFT_ID, DRAFT_KEEP_DAYS, DRAFT_KEEP_MS, DRAFT_LIMITS, isDraftToken, resumePath, type DraftFileRef, type DraftOpened, type DraftSaved } from "../../shared/applicationDrafts";
 import * as store from "../repos/applicationDrafts";
@@ -40,12 +42,7 @@ const DRAFT_CLEANUP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["sending", "sent", "delivered", "duplicate"]);
 
-const CONTENT_TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
+const CONTENT_TYPES: Record<string, string> = PROPOSAL_FILE_TYPES;
 
 export interface DraftDeps {
   getPool(): Pool;
@@ -168,7 +165,7 @@ export function registerApplicationDraftRoutes(app: Express, d: DraftDeps): void
       const dir = d.fileDir ? draftFolder(d.fileDir, id) : null;
       if (partIds.length) {
         if (!dir) return res.status(400).json({ error: DRAFT_ERRORS.files });
-        const staged = await resolveParts(d.incoming, { files: partIds, voice: [], clips: [] });
+        const staged = await resolveParts(d.incoming, { files: partIds, voice: [], clips: [], photo: [] });
         if (!staged) return res.status(400).json({ error: DRAFT_ERRORS.uploadGone });
         const checked = await checkProposalFiles(staged.files);
         if (!checked.ok) return res.status(400).json({ error: DRAFT_ERRORS.files, message: checked.error });
@@ -179,7 +176,7 @@ export function registerApplicationDraftRoutes(app: Express, d: DraftDeps): void
       if (existing) await store.updateDraft(pool, id, { roleId, email, body, files, step, at });
       else await store.insertDraft(pool, { id, tokenHash: hashOf(token), roleId, link, email, body, files, step, at });
       // Kept in the draft's own folder now: the parts have done their work, and a file the page dropped goes.
-      if (partIds.length) await removeParts(d.incoming, { files: partIds, voice: [], clips: [] }).catch(() => undefined);
+      if (partIds.length) await removeParts(d.incoming, { files: partIds, voice: [], clips: [], photo: [] }).catch(() => undefined);
       if (dir) for (const f of before.filter((x) => !keepIds.has(x.id))) await fs.promises.rm(path.join(dir, `${f.id}.${f.kind}`), { force: true }).catch(() => undefined);
 
       // THE EMAIL: to the address typed, once per draft and address, through the application's own mail door.
@@ -192,7 +189,7 @@ export function registerApplicationDraftRoutes(app: Express, d: DraftDeps): void
           const lang: ApplicantLanguage = isApplicantLanguage(b.locale) ? b.locale : DEFAULT_APPLICANT_LANGUAGE;
           const url = `${d.siteUrl()}${resumePath(token, existing?.link ?? link)}`;
           const name = typeof b.name === "string" ? b.name.slice(0, 120) : "";
-          const sent = await d.postEmail(draftLinkEmail(d, { draftId: id, email, name, roleName: role.name, village: d.projectName(), url, lang, keepDays: DRAFT_KEEP_DAYS })).catch((): PostResult => ({ status: "failed", messageId: null }));
+          const sent = await d.postEmail(draftLinkEmail(d, { draftId: id, email, name, roleName: (await roleNamesForLetter(pool, [role.id], lang)).get(role.id) ?? role.name, village: d.projectName(), url, lang, keepDays: DRAFT_KEEP_DAYS })).catch((): PostResult => ({ status: "failed", messageId: null }));
           if (WENT.has(sent.status)) {
             emailed = "sent";
             emailedTo = email;

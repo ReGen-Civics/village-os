@@ -37,7 +37,11 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 
 /**
- * The distinct members holding any of these roles.
+ * The distinct members holding any of these roles at `now`.
+ *
+ * A place whose term is over keeps its row and speaks for nobody, by the rule
+ * `holdingHasLapsed` (server/lib/stewardship.ts) holds everywhere: it has ended
+ * from its very last moment on.
  *
  * DISTINCT because one member may hold several of the roles handed in — a
  * village that names the river and the forest may well ask one person to speak
@@ -58,11 +62,11 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
  * and know this function did not sort or splice it; the copy on the way into
  * the driver is what the driver's own signature requires, not a defence.
  */
-export async function holdersOfRoles(pool: Pool, roleIds: readonly string[]): Promise<string[]> {
+export async function holdersOfRoles(pool: Pool, roleIds: readonly string[], now: Date): Promise<string[]> {
   if (roleIds.length === 0) return [];
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT DISTINCT user_id FROM role_holders WHERE role_id IN (${roleIds.map(() => "?").join(",")})`,
-    [...roleIds],
+    `SELECT DISTINCT user_id FROM role_holders WHERE role_id IN (${roleIds.map(() => "?").join(",")}) AND (term_ends_at IS NULL OR term_ends_at > ?)`,
+    [...roleIds, now],
   );
   return rows.map((r) => String(r.user_id));
 }

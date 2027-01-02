@@ -53,7 +53,7 @@
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhenBoth, localizedValue, type MergeValue, type MergeValues } from "../../../shared/comms/mergeFields";
 import {
   cleanOptions,
   finalOption,
@@ -115,10 +115,13 @@ import { villageTimezone } from "../villageReaders";
 import type { ActionHandler, ActResult } from "./actions";
 import { ensureContact } from "./contacts";
 import { touch } from "./journeys";
-import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
+import { hintsOfPerson, LINK_PERSON_GONE, linkPersonGone, linkPersonStands } from "./linkPerson";
+import type { MailLanguage } from "../../../shared/mailLanguage";
+import { localeOf, pageWords } from "./pageWords";
 import { signLink, type LinkPayload } from "./links";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 import { toPollOption } from "./timePollSummary";
 import { refusalWords } from "../refuse";
 
@@ -211,8 +214,10 @@ function boundedWhole(v: unknown, max: number): number | null | "bad" {
 
 /** A one-off vote's close, checked against its times: in the future, and before the earliest of them. */
 function closeProblem(closesAtMs: number, options: readonly PollOption[], nowMs: number): string | null {
+  // email-words-ok: a refusal the person making the vote reads on the form, never put in an email
   if (closesAtMs <= nowMs) return "The vote has to close in the future.";
   const earliest = lockAt("once", null, options, 0);
+  // email-words-ok: a refusal the person making the vote reads on the form, never put in an email
   if (earliest !== null && closesAtMs > earliest) return "The vote has to close before the earliest time on offer.";
   return null;
 }
@@ -664,7 +669,7 @@ export interface PollViewer {
  * always to the host. Names are left out of the answer, never hidden by the
  * page, so a public reader's response carries no person at all.
  */
-export async function pollView(deps: TimePollDeps, eventId: string, viewer: PollViewer): Promise<PollView | null> {
+export async function pollView(deps: TimePollDeps, eventId: string, viewer: PollViewer, locale = "en-US"): Promise<PollView | null> {
   const pool = deps.getPool();
   const loaded = await pollOfEvent(deps, eventId);
   if (!loaded) return null;
@@ -697,7 +702,7 @@ export async function pollView(deps: TimePollDeps, eventId: string, viewer: Poll
   const applied = options.find((o) => o.id === poll.appliedOptionId) ?? null;
   const views: PollOptionView[] = live.map((o) => ({
     id: o.id,
-    label: optionLabel(o, tz),
+    label: optionLabel(o, tz, locale),
     startsAt: o.startsAt,
     weekday: o.weekday,
     startMinute: o.startMinute,
@@ -722,8 +727,8 @@ export async function pollView(deps: TimePollDeps, eventId: string, viewer: Poll
     lockedAt: poll.lockedAt == null ? null : new Date(poll.lockedAt * 1000).toISOString(),
     options: views,
     voters: voters.size,
-    leadingLabel: leader ? optionLabel(leader, tz) : null,
-    appliedLabel: applied ? optionLabel(applied, tz) : null,
+    leadingLabel: leader ? optionLabel(leader, tz, locale) : null,
+    appliedLabel: applied ? optionLabel(applied, tz, locale) : null,
     mine,
     canVote: poll.state === "open" && viewer.personKey !== null,
     canManage: viewer.canManage,
@@ -778,13 +783,19 @@ export function timeVoteLink(origin: string, pollId: string, optionId: string, p
 function gatheringVars(deps: TimePollDeps, row: CalendarRow, r: Recipient, when: { start: Date; weekly: WeeklySlot | null }): MergeValues {
   const tz = zoneOf(deps);
   const origin = originOf(deps);
-  let phrase: { when: string; whenLocal: string };
+  // The time in BOTH languages: the render decides the one language of the email and resolves each value to it.
+  let phrase: { when: MergeValue; whenLocal: MergeValue };
   if (when.weekly) {
-    const village = weeklyLabel(when.weekly);
-    const local = r.timezone && r.timezone !== tz ? weeklyLabelIn(when.start, r.timezone) : "";
-    phrase = { when: village, whenLocal: local && local !== village ? local : "" };
+    const both = (locale: string) => {
+      const village = weeklyLabel(when.weekly as WeeklySlot, locale);
+      const local = r.timezone && r.timezone !== tz ? weeklyLabelIn(when.start, r.timezone, locale) : "";
+      return { when: village, whenLocal: local && local !== village ? local : "" };
+    };
+    const en = both("en-US");
+    const es = both("es");
+    phrase = { when: localizedValue(en.when, es.when), whenLocal: localizedValue(en.whenLocal, es.whenLocal) };
   } else {
-    phrase = gatheringWhen(when.start, tz, r.timezone);
+    phrase = gatheringWhenBoth(when.start, tz, r.timezone);
   }
   return {
     "person.firstName": r.name ? firstNameOf(r.name) : null,
@@ -807,10 +818,10 @@ async function sendOne(
    * takes every `idempotencyKey` property that is not on an email object as a
    * ledger posting, and this object is not an email yet.
    */
-  input: { templateKey: "poll.invite" | "poll.locked" | "poll.moved"; recipient: Recipient; vars: MergeValues; messageKey: string; ics?: string | null },
+  input: { templateKey: "poll.invite" | "poll.locked" | "poll.moved"; recipient: Recipient; vars: MergeValues; messageKey: string; ics?: string | null; languages?: RecipientLanguages },
 ): Promise<boolean> {
   try {
-    const email = await renderTemplate(input.templateKey, input.vars, { getPool: deps.getPool, village, contactId: input.recipient.contactId, kind: "events" });
+    const email = await renderTemplate(input.templateKey, input.vars, { getPool: deps.getPool, village, contactId: input.recipient.contactId, kind: "events", ...(input.languages ? { languages: input.languages } : {}) });
     const result = await post(deps.postOffice, {
       idempotencyKey: input.messageKey,
       kind: "events",
@@ -924,11 +935,12 @@ async function sendLocked(deps: TimePollDeps, pollId: string): Promise<number> {
     now: new Date(nowMs),
   });
   let sent = 0;
+  const languages = recipientLanguages(pool);
   for (const key of people) {
     const r = await recipientFor(deps, key);
     if (!r) continue;
     const vars = gatheringVars(deps, row, r, { start, weekly: slot });
-    if (await sendOne(deps, village, { templateKey: "poll.locked", recipient: r, vars, messageKey: `poll:${poll.id}:locked:${poll.lockedAt ?? nowMs}:${key}`, ics })) sent += 1;
+    if (await sendOne(deps, village, { templateKey: "poll.locked", recipient: r, vars, messageKey: `poll:${poll.id}:locked:${poll.lockedAt ?? nowMs}:${key}`, ics, languages })) sent += 1;
   }
   return sent;
 }
@@ -948,11 +960,12 @@ async function sendMoved(
   if (!people.length) return 0;
   const village = await loadEmailVillage(pool, originOf(deps));
   let sent = 0;
+  const languages = recipientLanguages(pool);
   for (const key of people) {
     const r = await recipientFor(deps, key);
     if (!r) continue;
     const vars = gatheringVars(deps, row, r, { start: firstMoved, weekly: slot });
-    if (await sendOne(deps, village, { templateKey: "poll.moved", recipient: r, vars, messageKey: `poll:${poll.id}:moved:${sequence}:${key}` })) sent += 1;
+    if (await sendOne(deps, village, { templateKey: "poll.moved", recipient: r, vars, messageKey: `poll:${poll.id}:moved:${sequence}:${key}`, languages })) sent += 1;
   }
   return sent;
 }
@@ -991,16 +1004,18 @@ export async function invite(deps: TimePollDeps, eventId: string, input: InviteI
         ? expandOccurrences(row, new Date(nowMs), new Date(nowMs + WEEKLY_HORIZON_DAYS * DAY), tz).map((o) => o.occurrenceKey)
         : null;
     const village = await loadEmailVillage(pool, origin);
+    const languages = recipientLanguages(pool);
     for (const key of await answeredKeys(pool, eventId, upcoming)) {
       const r = await recipientFor(deps, key);
       if (!r) continue;
+      const optionLinks = (locale: string) => ({ links: live.map((o) => ({ label: optionLabel(o, tz, locale), href: timeVoteLink(origin, poll.id, o.id, key, r.contactId) })) });
       const vars: MergeValues = {
         ...gatheringVars(deps, row, r, { start: row.startsAt, weekly: null }),
-        "poll.options": { links: live.map((o) => ({ label: optionLabel(o, tz), href: timeVoteLink(origin, poll.id, o.id, key, r.contactId) })) },
-        "poll.closesAt": lock == null ? null : gatheringWhen(new Date(lock), tz, r.timezone).when,
-        "poll.leading": leader ? optionLabel(leader, tz) : null,
+        "poll.options": localizedValue(optionLinks("en-US"), optionLinks("es")),
+        "poll.closesAt": lock == null ? null : gatheringWhenBoth(new Date(lock), tz, r.timezone).when,
+        "poll.leading": leader ? localizedValue(optionLabel(leader, tz, "en-US"), optionLabel(leader, tz, "es")) : null,
       };
-      if (await sendOne(deps, village, { templateKey: "poll.invite", recipient: r, vars, messageKey: `poll:${poll.id}:invite:${key}` })) emailed += 1;
+      if (await sendOne(deps, village, { templateKey: "poll.invite", recipient: r, vars, messageKey: `poll:${poll.id}:invite:${key}`, languages })) emailed += 1;
     }
   }
   let notified = 0;
@@ -1015,6 +1030,9 @@ export async function invite(deps: TimePollDeps, eventId: string, input: InviteI
         body: leader ? `Leading now: ${optionLabel(leader, tz)}.` : null,
         link: "/events",
         dedupeKey: `time_poll_open:${poll.id}:${userId}`,
+        words: leader
+          ? { key: "calendar.pollOpenLeading", params: { leading: optionLabel(leader, tz), title: row.title } }
+          : { key: "calendar.pollOpen", params: { title: row.title } },
       });
       if (result.fresh) notified += 1;
     }
@@ -1042,22 +1060,23 @@ export const VOTER_GONE = { ok: false as const, status: 404, error: LINK_PERSON_
  * there is nothing for it to take back either.
  */
 export function timeVoteAction(deps: TimePollDeps): ActionHandler {
-  async function describe(payload: LinkPayload) {
+  async function describe(payload: LinkPayload, lang?: MailLanguage) {
+    const w = pageWords(lang);
     const pollId = pollIdOf(payload);
     const personKey = personOf(payload);
     const poll = pollId ? await pollById(deps.getPool(), pollId) : null;
     if (!poll || !personKey) return null;
     if (!(await linkPersonStands(deps, personKey))) return null;
     const row = await getCalendarRow(deps.getPool(), poll.eventId);
-    const view = await pollView(deps, poll.eventId, { personKey, signedIn: false, canManage: false });
+    const view = await pollView(deps, poll.eventId, { personKey, signedIn: false, canManage: false }, localeOf(lang));
     if (!view || !row) return null;
     const mine = new Set(view.mine ?? []);
-    const lines = view.options.map((o) => `${o.label}: ${o.count} can come${o.leading ? ", leading" : ""}.`);
+    const lines = view.options.map((o) => w.tally(o.label, o.count, o.leading));
     if (view.state !== "open") {
       return {
         purpose: "time_vote" as const,
-        title: `${row.title} is set`,
-        paragraphs: [view.appliedLabel ? `${view.appliedLabel}.` : "The time is set.", ...lines],
+        title: w.voteSetTitle(row.title),
+        paragraphs: [view.appliedLabel ? `${view.appliedLabel}.` : w.voteSet, ...lines],
         choices: [],
         current: null,
         input: null,
@@ -1067,16 +1086,16 @@ export function timeVoteAction(deps: TimePollDeps): ActionHandler {
     const ordered = [...view.options].sort((a, b) => (a.id === linked ? -1 : b.id === linked ? 1 : 0));
     return {
       purpose: "time_vote" as const,
-      title: `Pick the times you can make`,
+      title: w.votePickTitle,
       paragraphs: [
-        `${row.title}. The time with the most picks becomes the gathering's time.`,
+        w.voteIntro(row.title),
         ...lines,
-        mine.size ? `Your picks: ${view.options.filter((o) => mine.has(o.id)).map((o) => o.label).join("; ")}.` : "No picks from you yet.",
+        mine.size ? w.voteYourPicks(view.options.filter((o) => mine.has(o.id)).map((o) => o.label).join("; ")) : w.voteNoPicks,
       ],
       choices: ordered.map((o) =>
         mine.has(o.id)
-          ? { value: `no:${o.id}`, label: `Take back ${o.label}` }
-          : { value: `yes:${o.id}`, label: `I can make ${o.label}`, primary: o.id === linked },
+          ? { value: `no:${o.id}`, label: w.voteTakeBack(o.label) }
+          : { value: `yes:${o.id}`, label: w.voteCanMake(o.label), primary: o.id === linked },
       ),
       current: null,
       input: null,
@@ -1085,19 +1104,24 @@ export function timeVoteAction(deps: TimePollDeps): ActionHandler {
 
   return {
     purpose: "time_vote",
-    describe: (payload) => describe(payload),
-    async act(payload, body): Promise<ActResult> {
+    describe: (payload, ctx) => describe(payload, ctx?.lang),
+    async hints(payload) {
+      const personKey = personOf(payload);
+      return personKey ? hintsOfPerson(deps, personKey) : null;
+    },
+    async act(payload, body, ctx): Promise<ActResult> {
+      const lang = ctx?.lang;
       const pollId = pollIdOf(payload);
       const personKey = personOf(payload);
       if (!pollId || !personKey) return { ok: false, status: 404, ...refusalWords("comms.voteGone", "This vote is gone.") };
       const m = typeof body.choice === "string" ? body.choice.match(/^(yes|no):([A-Za-z0-9_]{1,64})$/) : null;
       if (!m) return { ok: false, status: 400, ...refusalWords("comms.pickTime", "Pick a time.") };
-      if (!(await linkPersonStands(deps, personKey))) return VOTER_GONE;
+      if (!(await linkPersonStands(deps, personKey))) return { ...VOTER_GONE, error: linkPersonGone(lang) };
       const result = await vote(deps, pollId, personKey, m[1] === "yes" ? { add: m[2] } : { remove: m[2] });
       if (!result.ok) return { ok: false, status: result.status, error: result.error };
       return {
         ok: true,
-        outcome: { ok: true, title: "Vote saved", paragraphs: [], description: await describe(payload) },
+        outcome: { ok: true, title: pageWords(lang).voteSaved, paragraphs: [], description: await describe(payload, lang) },
       };
     },
   };

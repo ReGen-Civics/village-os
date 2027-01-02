@@ -102,7 +102,7 @@ export default function EmailFromVillage() {
         </p>
       )}
       {link && (
-        <a href={link} className="text-sm text-foreground underline underline-offset-2">
+        <a href={link} className="inline-flex min-h-11 items-center text-sm text-foreground underline underline-offset-2">
           {view.stopped ? t({ message: "Start your email again", context: "account settings, email from the village, link to the page where email is started again" }) : view.blocked ? t({ message: "Your email choices", context: "account settings, email from the village, link to the email choices page" }) : t({ message: "Every kind of email, a pause, and stop everything", context: "account settings, email from the village, link to the page with every email choice" })}
         </a>
       )}

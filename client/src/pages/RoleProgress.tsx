@@ -37,11 +37,10 @@ import { BreathingLoader } from "@/components/natural";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useSeason } from "@/lib/gameApi";
 import { goToSection, holdSection } from "@/lib/sectionAnchor";
-import { BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, NOTE, RING, TILE, WORLD } from "@/components/journey/look";
+import { BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, H1, HINT, LABEL, LINK, NOTE, RING, TILE, WORLD } from "@/components/journey/look";
 import { SeedOfLife } from "@/components/sacred/glyphs";
-import { rowsFor, seasonsOf } from "@/components/roleMeasures/measuresView";
-import { Chains, CircleRow } from "@/components/roleMeasures/parts";
-import { KeyMeasures, RightNow, SEASON_ON, StageDays, useRoleProgress } from "@/components/roleMeasures/progressParts";
+import { seasonsOf } from "@/components/roleMeasures/measuresView";
+import { EachCircle, KeyMeasures, RightNow, SEASON_ON, StageDays, useRoleProgress } from "@/components/roleMeasures/progressParts";
 
 /** The title's id: the old addresses land here. */
 export const MEASURES_ANCHOR = "role-measures";
@@ -70,7 +69,6 @@ function RoleProgress() {
   const seasonName = (id: string | null) => (id === null ? t({ message: "No season", context: "role measures, a season chip" }) : (names.get(id) ?? id));
   const total = answer?.totals.find((r) => r.seasonId === shown) ?? null;
   const here = answer && seasons.length ? seasonName(shown) : (season?.current?.name ?? null);
-  const list = answer ? rowsFor(answer.rows, shown, circle ?? undefined) : [];
   // Every circle this reader may see, from every season, for the filter.
   const circles = useMemo(() => {
     const seen = new Map<string, string>();
@@ -207,32 +205,7 @@ function RoleProgress() {
               {circle && !answer!.known ? null : total ? <KeyMeasures row={total} season={seasonName(shown)} /> : <p className={HINT} data-testid="measures-empty">{t({ message: "Nothing has been stamped yet.", context: "role measures, empty" })}</p>}
               {total && !(circle && !answer!.known) ? <StageDays row={total} /> : null}
 
-              {list.length ? (
-                <section className={CARD} aria-labelledby="progress-circles">
-                  <p className={EYEBROW}>{t({ message: "Circle by circle", context: "role progress, eyebrow" })}</p>
-                  <h2 id="progress-circles" className={`${H2} mt-1`}>
-                    {circle || (answer!.scope === "circles" && list.length === 1)
-                      ? (list[0]?.circleName ?? circle)
-                      : t({ message: "Each circle", context: "role progress, the circles section" })}
-                  </h2>
-                  {(circle || (answer!.scope === "circles" && list.length === 1)) && list[0] ? (
-                    <Chains row={list[0]} />
-                  ) : (
-                    <ul className="mt-5 grid gap-3" data-testid="measures-circles">
-                      {list.map((r) => (
-                        <CircleRow key={r.circleId ?? "none"} row={r} onPick={pick} />
-                      ))}
-                    </ul>
-                  )}
-                  {circle ? (
-                    <p className="mt-4">
-                      <button type="button" onClick={() => pick(null)} className={`${LINK} inline-flex min-h-11 items-center`}>
-                        {answer!.scope === "village" ? t({ message: "Show every circle", context: "role progress, clear the circle filter" }) : t({ message: "Show every circle you lead", context: "role progress, clear the circle filter" })}
-                      </button>
-                    </p>
-                  ) : null}
-                </section>
-              ) : null}
+              <EachCircle answer={answer!} season={shown} circle={circle} onPick={pick} />
             </>
           )}
         </div>

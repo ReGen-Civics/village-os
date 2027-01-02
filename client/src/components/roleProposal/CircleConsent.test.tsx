@@ -199,4 +199,13 @@ describe("where it stands, for every reader", () => {
     expect((document.querySelector('[data-tally="asked"]') as HTMLElement).textContent).toBe("Asked2");
     expect((document.querySelector('[data-tally="consented"]') as HTMLElement).textContent).toBe("Consented1");
   });
+
+  it("an open round that cannot reach the minimum says so plainly, and nothing is decided (finding 57)", () => {
+    const { unmount } = render(<ConsentSummary consent={consentOf("open", { needs: 2, stuck: { needs: 2, canAnswer: 1, words: "" } })} decided={null} />);
+    expect((document.querySelector("[data-consent-stuck]") as HTMLElement).textContent).toBe(CONSENT_WORDS.stuck(2, 1));
+    expect(document.querySelector("[data-consent-summary]")!.getAttribute("data-consent-summary")).toBe("open");
+    unmount();
+    render(<ConsentSummary consent={consentOf("open", { needs: 2 })} decided={null} />);
+    expect(document.querySelector("[data-consent-stuck]")).toBeNull();
+  });
 });

@@ -113,7 +113,7 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
   },
   "crowdpool": {
     name: msg({ message: "Crowdpool", context: "module crowdpool, name" }),
-    description: msg({ message: "The village's hub crowdpool, told in the living map's own language: a gold funding ring, a star lantern counting toward build day, a needs shelf with claim links to the hub, partner funders, and a ledger of arrivals. The game server reads the hub's public data and shows aggregates; every pledge happens on the hub itself.", context: "module crowdpool, description" }),
+    description: msg({ message: "The village's own crowdpooling campaign. People joining as co-founders offer what they bring, a role always among it, choose a lot or a place, and receive village equity as each part is delivered. Stewards answer the offers and run the campaign from the Crowdpool room in the Store. A village whose campaign lives on the hub can show that campaign here too, read only.", context: "module crowdpool, description" }),
     promise: msg({ message: "Watch the pool your village is gathering become walls.", context: "module crowdpool, promise" }),
   },
   "tools": {
@@ -140,6 +140,11 @@ export const GREENHOUSE_MODULE_WORDS: Readonly<Record<string, ModuleNameWords>> 
     name: msg({ message: "Gene Keys", context: "module gene-keys, name" }),
     description: msg({ message: "Each member can find their Gene Keys lines and Human Design type from their birth details, read on their own device so the details never leave it. The lines show as a seal on their portrait unless they hide them, a circle sees which of the six lines it holds, and the village guide can shape suggestions to how a member works best when they say yes.", context: "module gene-keys, description" }),
     promise: msg({ message: "Each member's lines and how they work best, so roles and teams fit the people in them.", context: "module gene-keys, promise" }),
+  },
+  "camp": {
+    name: msg({ message: "Camp", context: "module camp, name" }),
+    description: msg({ message: "An invited gathering of several days that its guests shape together. Guests open one private page to say which days they can come, see the schedule grow, offer sessions and write to the hosts. The team plans who to invite on a desk of its own.", context: "module camp, description" }),
+    promise: msg({ message: "One private page where invited guests choose their days and help shape the schedule.", context: "module camp, promise" }),
   },
   "rites": {
     name: msg({ message: "Rites", context: "module rites, name" }),

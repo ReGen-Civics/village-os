@@ -100,6 +100,7 @@ import {
 } from "../lib/orgRelations";
 import { captureIntoCurrentPattern } from "../lib/seasonPatterns";
 import { submissionStatusNotice } from "../lib/submissionNotices";
+import { findPerson } from "../lib/foundPerson";
 import { isTombstone } from "../lib/oauthAccounts";
 import { SEAT_JOURNAL_LINE } from "../repos/orgSeatErasure";
 import { BALLOT_OPEN_REFUSAL, holderMayPublish, launchedByVote, openDraftBallot, publishOrgDraft, withdrawDraftBallot } from "../lib/orgDraftDecide";
@@ -113,7 +114,7 @@ import { CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WO
 import { planListOnly } from "../../shared/roleListing";
 import { carriesRoleParams, parseRoleParams } from "../../shared/roleParams";
 import { applyListOnly, readListingRecords, undoListOnly } from "../repos/roleListingRecords";
-import { refuse, refuseWith } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 /** A role's checked value edit. `undefined` leaves a field alone. */
 type RoleValueEdit = { valueMinor?: number | null; valueCurrency?: string | null; valueTokens?: TokenAmount[] | null; cashMinor?: number | null; cashCurrency?: string | null };
@@ -151,6 +152,44 @@ export const NEW_ROLE_PATTERN_NOT_SAVED = "The role was created, but adding it t
  * check reads too, so a proposal that would be refused here is refused when it is filed.
  */
 export { CCOS_WORD_KEYS, CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WORD_KEYS, HANDOVER_WORDS_REFUSAL } from "../../shared/roleConsentWords";
+
+/** The most changes a new draft may be born with in one call. */
+const DRAFT_CHANGES_MAX = 100;
+
+/*
+ * `create_circle` and `rest_circle` joined this list for the import that
+ * starts a village from its ReGen Civics profile (shared/regenImport.ts):
+ * a village built from a file starts with ITS circles, so the draft makes
+ * them and rests the councils a new village is born with, and the founder
+ * reads, publishes or reverts all of it at once. orgDrafts.ts already
+ * previewed and applied both for the structure review, so nothing new can
+ * publish here: a circle that cannot be made, or a circle somebody's seat
+ * still sits in, blocks its line and the whole publish with it.
+ */
+const DRAFT_CHANGE_OPS = ["create_seat", "update_seat", "rest_seat", "seat_holder", "end_holding", "move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"] as const;
+const CIRCLE_OPS: ReadonlySet<string> = new Set(["move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"]);
+
+type DraftChangeInput = { op: (typeof DRAFT_CHANGE_OPS)[number]; orgRoleId: string; payload: any };
+
+/** One change as a draft takes it, checked the way `/drafts/:id/changes` has always checked it. Nothing is written. */
+function readDraftChange(body: any): { ok: true; change: DraftChangeInput } | { ok: false; refusal: { error: string; code?: string; values?: unknown } } {
+  const op = String(body?.op ?? "");
+  if (!(DRAFT_CHANGE_OPS as readonly string[]).includes(op)) return { ok: false, refusal: refusalWords("org.opMustOne", "op must be one of: {ops}", { ops: DRAFT_CHANGE_OPS.join(", ") }) };
+  // A circle change names its CIRCLE in the seat column, as circle:<id>, so an
+  // older release reading the row finds no seat to apply it to (0208).
+  if (CIRCLE_OPS.has(op)) {
+    const target = String(body?.orgRoleId ?? "");
+    const parent = body?.payload?.parentCircleId;
+    if (!target.startsWith("circle:") || target.length <= "circle:".length) {
+      return { ok: false, refusal: { error: `A circle ${op === "move_circle" ? "move" : op === "create_circle" ? "to make" : op === "update_circle" ? "given new words" : "to rest"} names its circle as circle:<id>` } };
+    }
+    if (target.length > "circle:".length + 64) return { ok: false, refusal: refusalWords("org.circleSIdMostCharacters", "A circle's id is at most 64 characters") };
+    if (parent !== null && parent !== undefined && typeof parent !== "string") {
+      return { ok: false, refusal: refusalWords("org.parentcircleidMustCircleIdNull", "parentCircleId must be a circle id or null") };
+    }
+  }
+  return { ok: true, change: { op: op as DraftChangeInput["op"], orgRoleId: String(body?.orgRoleId ?? ""), payload: body?.payload ?? {} } };
+}
 
 export function register(app: Express, deps: Deps): void {
   const {
@@ -199,14 +238,11 @@ export function register(app: Express, deps: Deps): void {
    * has gone, and a seating made for them is paid by the moon settlement and
    * never released, because the erasure's seating steps have already run.
    * `claimSeating` refuses one as well, in the statement that writes; this is
-   * the sentence for it. A member with no row at all is left to the checks
-   * each door already had.
+   * the sentence for it. A seat goes to the person who was found, so an id
+   * that finds nobody seats nobody.
    */
   const LEFT_THE_VILLAGE = "That member has left the village, so the role stays as it was recorded.";
-  const hasLeft = async (userId: string): Promise<boolean> => {
-    const who = await members.byId(userId);
-    return !!who && isTombstone({ email: String(who.email ?? "") });
-  };
+  const hasLeft = (who: { email?: unknown }): boolean => isTombstone({ email: String(who.email ?? "") });
 
   /**
    * Close one ask, through the one repository the admin inbox reads.
@@ -281,59 +317,74 @@ export function register(app: Express, deps: Deps): void {
     res.json(await listDrafts(getPool()));
   });
 
+  /*
+   * A DRAFT AND ITS CHANGES IN ONE CALL (the coordinator, 8 Dec 2026). This route used to read only the title, so a
+   * `changes` array sent with it was dropped without a word and the connector's agent made an empty draft. It now
+   * takes `changes`, each the body `/drafts/:id/changes` takes. Every change is checked before anything is written,
+   * then the draft and every change are written in ONE transaction: one bad change refuses the request whole, with
+   * its index, and leaves no draft behind. A call with no `changes` is the route it always was.
+   */
   app.post("/api/admin/org/drafts", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    const raw = req.body?.changes;
+    if (raw !== undefined && !Array.isArray(raw)) return refuse(res, 400, "org.draftChangesMustList", "changes must be a list, each change with op, orgRoleId and payload");
+    const list: unknown[] = Array.isArray(raw) ? raw : [];
+    if (list.length > DRAFT_CHANGES_MAX) return refuse(res, 400, "org.draftChangesTooMany", "Send at most {max} changes with a new draft", { max: DRAFT_CHANGES_MAX });
+    const checked: DraftChangeInput[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const c = readDraftChange(list[i]);
+      if (!c.ok) return res.status(400).json({ ...c.refusal, index: i, made: false });
+      checked.push(c.change);
+    }
     // `createDraft` answers a result rather than an id since 0143, because it
     // can now refuse: a machine-sourced draft meets a volume cap. A HUMAN
     // TYPING IN THE ADMIN PANEL IS NEVER CAPPED, which is what `openCap: null`
     // says here, so this route behaves exactly as it did.
-    const made = await createDraft(getPool(), {
+    const draft = {
       title: String(req.body?.title ?? ""),
       rationale: req.body?.rationale ?? null,
       threadId: req.body?.threadId ?? null,
       createdBy: (await authedUser(req))?.id ?? null,
       sourceKind: "human",
       openCap: null,
-    });
-    if (!made.ok) return refuseWith(res, 409, made);
-    res.json({ success: true, id: made.id });
+    };
+    if (!checked.length) {
+      const made = await createDraft(getPool(), draft);
+      if (!made.ok) return refuseWith(res, 409, made);
+      return res.json({ success: true, id: made.id });
+    }
+    const conn = await getPool().getConnection();
+    try {
+      await conn.beginTransaction();
+      const made = await createDraft(conn, draft);
+      if (!made.ok) {
+        await conn.rollback();
+        return refuseWith(res, 409, made, { made: false });
+      }
+      const ids: string[] = [];
+      for (let i = 0; i < checked.length; i++) {
+        const r = await addChange(conn, made.id, checked[i]);
+        if (!r.ok) {
+          await conn.rollback();
+          return refuseWith(res, 400, r, { index: i, made: false });
+        }
+        ids.push(r.id);
+      }
+      await conn.commit();
+      res.json({ success: true, id: made.id, changes: ids });
+    } catch (e) {
+      await conn.rollback().catch(() => {});
+      throw e;
+    } finally {
+      conn.release();
+    }
   });
 
   app.post("/api/admin/org/drafts/:id/changes", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    /*
-     * `create_circle` and `rest_circle` joined this list for the import that
-     * starts a village from its ReGen Civics profile (shared/regenImport.ts):
-     * a village built from a file starts with ITS circles, so the draft makes
-     * them and rests the councils a new village is born with, and the founder
-     * reads, publishes or reverts all of it at once. orgDrafts.ts already
-     * previewed and applied both for the structure review, so nothing new can
-     * publish here: a circle that cannot be made, or a circle somebody's seat
-     * still sits in, blocks its line and the whole publish with it.
-     */
-    const ops = ["create_seat", "update_seat", "rest_seat", "seat_holder", "end_holding", "move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"];
-    const op = String(req.body?.op ?? "");
-    if (!ops.includes(op)) return refuse(res, 400, "org.opMustOne", "op must be one of: {ops}", { ops: ops.join(", ") });
-    // A circle change names its CIRCLE in the seat column, as circle:<id>, so an
-    // older release reading the row finds no seat to apply it to (0208).
-    if (op === "move_circle" || op === "create_circle" || op === "rest_circle" || op === "update_circle" || op === "set_circle_standing") {
-      const target = String(req.body?.orgRoleId ?? "");
-      const parent = req.body?.payload?.parentCircleId;
-      if (!target.startsWith("circle:") || target.length <= "circle:".length) {
-        return res.status(400).json({ error: `A circle ${op === "move_circle" ? "move" : op === "create_circle" ? "to make" : op === "update_circle" ? "given new words" : "to rest"} names its circle as circle:<id>` });
-      }
-      if (target.length > "circle:".length + 64) {
-        return refuse(res, 400, "org.circleSIdMostCharacters", "A circle's id is at most 64 characters");
-      }
-      if (parent !== null && parent !== undefined && typeof parent !== "string") {
-        return refuse(res, 400, "org.parentcircleidMustCircleIdNull", "parentCircleId must be a circle id or null");
-      }
-    }
-    const r = await addChange(getPool(), req.params.id, {
-      op: op as any,
-      orgRoleId: String(req.body?.orgRoleId ?? ""),
-      payload: req.body?.payload ?? {},
-    });
+    const c = readDraftChange(req.body);
+    if (!c.ok) return res.status(400).json(c.refusal);
+    const r = await addChange(getPool(), req.params.id, c.change);
     if (!r.ok) return refuseWith(res, 400, r);
     res.json({ success: true, id: r.id });
   });
@@ -774,7 +825,7 @@ export function register(app: Express, deps: Deps): void {
       `seat-claim:${req.params.id}:${user.id}`,
       "/admin?tab=org-chart",
       [],
-      { actorUserId: user.id },
+      { actorUserId: user.id, words: { key: "alert.askedToBeConfirmed", params: { name: firstName(user.name), seatName } } },
     );
     res.json({
       success: true,
@@ -829,9 +880,11 @@ export function register(app: Express, deps: Deps): void {
     if (await isExampleRow(getPool(), "org_role_assignments", req.params.id)) {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
-    const userId = String(req.body?.userId ?? "").trim();
-    if (!userId) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
-    if (await hasLeft(userId)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
+    if (!String(req.body?.userId ?? "").trim()) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
+    const person = await findPerson(members, req.body.userId);
+    if (!person) return refuse(res, 404, "common.memberNotFound", "Member not found");
+    if (hasLeft(person)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
+    const userId = String(person.id);
     // Read for the seat's NAME, before the flip, and never to decide the
     // outcome: `claimSeating`'s own WHERE clause is what refuses a seating
     // that has ended, is an example, belongs to an agent or is already held.
@@ -858,6 +911,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/map/circles",
       actorUserId: actor?.id ?? null,
       dedupeKey: `org-seat:${req.params.id}`,
+      words: { key: "role.tookUpRole", params: { name: seatName } },
     });
     res.json({ success: true });
   });
@@ -1139,9 +1193,9 @@ export function register(app: Express, deps: Deps): void {
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (req.body?.userId && (await hasLeft(String(req.body.userId)))) {
-      return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
-    }
+    const person = req.body?.userId ? await findPerson(members, req.body.userId) : null;
+    if (req.body?.userId && !person) return refuse(res, 404, "common.memberNotFound", "Member not found");
+    if (person && hasLeft(person)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     const actor = await authedUser(req);
     /*
      * THE TERM, WHICH EVERY SEATING NOW CARRIES (0199).
@@ -1168,7 +1222,7 @@ export function register(app: Express, deps: Deps): void {
     });
     if (!term.ok) return res.status(term.code === "unreadable_date" ? 400 : 409).json({ error: term.error, code: term.code });
     const r = await seatHolder(getPool(), req.params.id, {
-      userId: req.body?.userId ?? null,
+      userId: person?.id ?? null,
       displayName: req.body?.displayName ?? null,
       focus: req.body?.focus ?? null,
       note: req.body?.note ?? null,
@@ -1194,7 +1248,7 @@ export function register(app: Express, deps: Deps): void {
     // forgotten person stayed in it (adversarial round 3, finding 12).
     void recordEvent(getPool(), {
       kind: "org",
-      text: req.body?.userId ? "seated a member" : SEAT_JOURNAL_LINE.seated,
+      text: person ? "seated a member" : SEAT_JOURNAL_LINE.seated,
       actorUserId: actor?.id ?? null,
       entityType: "org_role", entityRef: req.params.id,
       audience: "public", // names nobody, so a member reads it in the seat's journal (R103)
@@ -1210,15 +1264,16 @@ export function register(app: Express, deps: Deps): void {
      * hears. Keyed on the seating row, so a member seated again a season later
      * is told again.
      */
-    if (req.body?.userId && r.assignmentId) {
+    if (person && r.assignmentId) {
       await notify({
-        userId: String(req.body.userId),
+        userId: String(person.id),
         type: "role_appointed",
         title: `You took up the role of ${role.name}`,
         body: role.aim ? String(role.aim).slice(0, 140) : null,
         link: "/map/circles",
         actorUserId: actor?.id ?? null,
         dedupeKey: `org-seat:${r.assignmentId}`,
+        words: { key: "role.tookUpRole", params: { name: role.name } },
       });
     }
     res.json({ success: true });

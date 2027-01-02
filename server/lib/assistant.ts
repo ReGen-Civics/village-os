@@ -112,9 +112,12 @@ export const ASSISTANT_MODES: Record<AssistantMode, ModeSpec> = {
   // panel beside Admin, answering "how do I" and proposing one dial change at
   // a time for the admin to apply. Three reader calls a turn: find the page or
   // setting, then the org chart or the open requests if the question needs
-  // them. It writes nothing; the admin's Apply goes through the dial's own
-  // route.
-  adminHelper: { audience: "admin", dailyBudget: 120, maxTokens: 1500, toolCalls: 3, personPerHour: 60 },
+  // them. She writes nothing herself; the admin's Apply goes through the dial's own
+  // route, and since Rye's word of 11 Dec 2026 an act she prepares on an
+  // application (a letter, a move, a note) runs only on the admin's Approve,
+  // through the Gate route the page uses (shared/guideActs.ts). Room for a few
+  // drafted letters in one answer ("approve all 4").
+  adminHelper: { audience: "admin", dailyBudget: 120, maxTokens: 3000, toolCalls: 3, personPerHour: 60 },
   // "Talk it out" beside a long text box (server/routes/fieldGuide.ts): a
   // member talks a field through with their own guide and gets a draft in
   // their voice. Its own bucket, so drafting a profile never spends the
@@ -156,7 +159,9 @@ export function personPerHour(spec: ModeSpec): number | null {
 
 /** Conversation limits, shared so no mode can quietly widen them. */
 export const MAX_TURNS = 40;
-export const MAX_MESSAGE_CHARS = 4000;
+// The one number, shared with the box a person types in (shared/assistantLimits.ts), so the two never disagree.
+export { MAX_MESSAGE_CHARS } from "../../shared/assistantLimits";
+import { MAX_MESSAGE_CHARS } from "../../shared/assistantLimits";
 
 /**
  * The burst guard's ceiling per hour, for a caller that names no other. Keyed
@@ -574,6 +579,16 @@ export interface AssistantRequest {
    * reader read puts it in `prefetch`.
    */
   sera?: SeraAsk | null;
+  /**
+   * ONE DEADLINE FOR THE WHOLE ANSWER (2026-12-07, Scarlet's "That did not
+   * send."). A route a member waits on sits behind a gateway that answers
+   * with its own non-JSON page when the app is slow, and a member mode can
+   * make up to three provider calls in a row, none of them bounded. Set,
+   * every provider call shares this budget in milliseconds, and running out
+   * answers 502 assistant-error as JSON before the gateway does. Absent,
+   * nothing changes for any existing caller.
+   */
+  deadlineMs?: number;
 }
 
 /**
@@ -745,6 +760,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   let text = "";
 
   const doFetch = deps.fetchImpl ?? fetch;
+  const deadline = req.deadlineMs && req.deadlineMs > 0 ? AbortSignal.timeout(req.deadlineMs) : undefined;
 
   // LANE Q: what a refusal from here on has already bought. Spreads to nothing
   // before the first completed POST, so every existing refusal shape is byte
@@ -753,6 +769,10 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
     iterations > 0 ? { spent: { usage, iterations, keySource: resolved.source, stopReason } } : {};
 
   for (let i = 0; i <= spec.toolCalls; i++) {
+    if (deadline?.aborted) {
+      console.error(`[assistant:${req.mode}] ran past its ${req.deadlineMs}ms deadline after ${iterations} call(s)`);
+      return { ok: false, status: 502, error: "assistant-error", ...spent() };
+    }
     const today = new Date().toISOString().slice(0, 10);
     if (resolved.source === "member") {
       // LANE L6: a member's own key spends the member's own money, so it
@@ -818,6 +838,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
           method: "POST",
           headers: request.headers,
           body: JSON.stringify(request.body),
+          ...(deadline ? { signal: deadline } : {}),
         });
         if (!r.ok) {
           // The key never reaches a log line, whoever it belongs to.

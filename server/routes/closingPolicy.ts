@@ -274,6 +274,7 @@ export function register(app: Express, deps: Deps): void {
       keySuffix: "open",
       except: [user.id],
       roll: electorate.map((e) => e.userId),
+      words: { key: "vote.closingPolicy", params: { closes: result.ballot.closesAt } },
     });
     res.json({
       success: true,

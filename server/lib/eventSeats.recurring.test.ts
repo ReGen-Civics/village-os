@@ -143,7 +143,7 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
     expect(await escrow()).toBe(units(10));
 
     const r = await settleFinishedSeats(pool, { now: new Date() });
-    expect(r, "only the evening that happened is settled").toEqual({ settled: 1, amount: units(5) });
+    expect(r, "only the evening that happened is settled").toEqual({ settled: 1, amount: units(5), returned: 0 });
     expect(await statusOf("ev-w", "u-past", pastKey)).toBe("kept");
     expect(await statusOf("ev-w", "u-ahead", aheadKey), "a fee for an evening ahead stays held").toBe("held");
     expect(await escrow()).toBe(units(5));
@@ -161,14 +161,14 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
     // held for one evening, and a sweep still leaves it alone.
     await going("ev-w", "u-ahead", aheadKey);
     expect(await held("u-ahead")).toBe(units(35));
-    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await statusOf("ev-w", "u-ahead", aheadKey)).toBe("held");
     expect(await escrow()).toBe(units(5));
     await conserves();
 
     // Once that evening is over and the grace has run, it settles like any other.
     const after = new Date(anchor + 7 * DAY + 2 * HOUR + 25 * HOUR);
-    expect(await settleFinishedSeats(pool, { now: after })).toEqual({ settled: 1, amount: units(5) });
+    expect(await settleFinishedSeats(pool, { now: after })).toEqual({ settled: 1, amount: units(5), returned: 0 });
     expect(await statusOf("ev-w", "u-ahead", aheadKey)).toBe("kept");
     expect(await treasury()).toBe(units(10));
     await conserves();
@@ -186,11 +186,11 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
     await going("ev-m", "u-1", movedKey);
 
     // Its date is a week gone, the evening itself is three days ahead.
-    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await statusOf("ev-m", "u-1", movedKey)).toBe("held");
 
     const after = new Date(movedTo + 2 * HOUR + 25 * HOUR);
-    expect(await settleFinishedSeats(pool, { now: after })).toEqual({ settled: 1, amount: units(5) });
+    expect(await settleFinishedSeats(pool, { now: after })).toEqual({ settled: 1, amount: units(5), returned: 0 });
     expect(await statusOf("ev-m", "u-1", movedKey)).toBe("kept");
     await conserves();
   });
@@ -209,7 +209,7 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
     await going("ev-c", "u-c", cancelledKey);
     await going("ev-c", "u-x", exceptedKey);
 
-    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool, { now: new Date() })).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await statusOf("ev-c", "u-c", cancelledKey)).toBe("held");
     expect(await statusOf("ev-c", "u-x", exceptedKey)).toBe("held");
     expect(await treasury()).toBe(0);
@@ -241,11 +241,11 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
 
     // Twelve hours after the evening ended: still inside the grace.
     const ended = pastEvening + 2 * HOUR;
-    expect(await settleFinishedSeats(pool, { now: new Date(ended + 12 * HOUR) })).toEqual({ settled: 0, amount: 0 });
+    expect(await settleFinishedSeats(pool, { now: new Date(ended + 12 * HOUR) })).toEqual({ settled: 0, amount: 0, returned: 0 });
     expect(await statusOf("ev-z", "u-zp", pastKey)).toBe("held");
 
     // A day and an hour after: kept, and the evening ahead is still held.
-    expect(await settleFinishedSeats(pool, { now: new Date(ended + 25 * HOUR) })).toEqual({ settled: 1, amount: units(5) });
+    expect(await settleFinishedSeats(pool, { now: new Date(ended + 25 * HOUR) })).toEqual({ settled: 1, amount: units(5), returned: 0 });
     expect(await statusOf("ev-z", "u-zp", pastKey)).toBe("kept");
     expect(await statusOf("ev-z", "u-za", aheadKey)).toBe("held");
     await conserves();
@@ -270,7 +270,7 @@ describe.skipIf(!configured)("seat fees on a recurring gathering settle by their
 
     const r = await releasePlacesOf(pool, "u-leaver", { timeZone: zone });
     expect(r.refunded, "the place ahead was given up, so its fee comes back").toBe(1);
-    expect(swept, "the sweep kept the evening that happened, and only that one").toEqual({ settled: 1, amount: units(5) });
+    expect(swept, "the sweep kept the evening that happened, and only that one").toEqual({ settled: 1, amount: units(5), returned: 0 });
     expect(await statusOf("ev-l", "u-leaver", aheadKey)).toBe("released");
     expect(await statusOf("ev-l", "u-leaver", pastKey), "the evening that happened keeps its fee").toBe("kept");
     expect(await held("u-leaver")).toBe(units(35));

@@ -3,35 +3,49 @@
  * server/routes/visitorProfile.ts).
  *
  * Clearly a visitor's: none of a member's pages, only what this person gave the village and did
- * here. Their details and keep-in-touch answer, their applications (withdraw, or edit, which
- * withdraws it and reopens the form with their answers), the forms they sent, the pages we noted,
+ * here. Their details and keep-in-touch answer, their applications (withdraw, or change it in place
+ * on its own form, every change noted: the lead, 8 Dec 2026), the forms they sent, the pages we noted,
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
-import { useCallback, useEffect, useId, useState } from "react";
-import { DoorOpen, Download, Trash2 } from "lucide-react";
+import { keepsAny } from "@/components/fireflyPath/draftKeyStart";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { ArrowRight, DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
+import { getFormattingLocale } from "@/i18n/i18n";
+import { readerLanguage } from "@/lib/readerLanguage";
 import Layout from "@/components/Layout";
 import { useVillageName } from "@/hooks/useVillageName";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LEDE, LINK, WORLD } from "@/components/journey/look";
 import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { editPath } from "@/components/fireflyPath/editDoors";
+import OfferTrail from "@/components/openProposal/OfferTrail";
 import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
+const UnfinishedProposals = lazy(() => import("@/components/fireflyPath/UnfinishedProposals")); // the way back to a proposal begun here and not sent, fetched only where this browser keeps one
 
+/** How long the page waits to be read: long enough for a slow line, and then it says so and offers to try again. */
+const READ_WAIT_MS = 20_000;
+
+/** A day in the language the visitor chose, never the browser's (Nikita's review, 9 Dec 2026: "Enviada el Dec 9, 2026"). */
 const when = (iso: string | null): string => {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(getFormattingLocale(), { dateStyle: "medium" });
 };
 
 export default function VisitorProfile() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const village = useVillageName();
   const ids = useId();
+  const [unsent] = useState(keepsAny);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "signed_out">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "signed_out" | "unread">("loading");
+  const [tries, setTries] = useState(0);
   const [note, setNote] = useState<{ tone: "alert" | "status"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [details, setDetails] = useState({ name: "", whatsapp: "", link: "", interest: "" as Interest | "" });
@@ -45,24 +59,37 @@ export default function VisitorProfile() {
     setDetails({ name: p.name, whatsapp: p.whatsapp ?? "", link: p.link ?? "", interest: (INTERESTS as readonly string[]).includes(p.interest ?? "") ? (p.interest as Interest) : "" });
   }, []);
 
+  // Asked in the reader's language, so each application names its role the way the role pages do (9 Dec 2026).
+  const asked = readerLanguage(i18n.locale).headers as Record<string, string> | undefined;
+  const drawn = useRef(false);
+
   useEffect(() => {
     let live = true;
-    fetch("/api/visitor/me", { credentials: "same-origin" })
+    const stop = new AbortController();
+    const late = window.setTimeout(() => stop.abort(), READ_WAIT_MS);
+    fetch("/api/visitor/me", { credentials: "same-origin", signal: stop.signal, ...readerLanguage(i18n.locale) })
       .then(async (r) => {
         // The body is read on every answer, a refusal included: one left unread holds the request open.
         const body = (await r.json().catch(() => null)) as { profile?: Profile } | null;
         if (!live) return;
         if (r.status === 401) return setState("signed_out");
         if (body?.profile) {
-          take(body.profile);
+          // A language change reads it again for the role names; details being typed stay as they are.
+          if (drawn.current) setProfile(body.profile);
+          else take(body.profile);
+          drawn.current = true;
           setState("ready");
-        } else setState("signed_out");
+        } else if (!drawn.current) setState("unread");
       })
-      .catch(() => live && setState("signed_out"));
+      // Not read: they may well be signed in, so the page never asks for a code it does not need (23 Dec 2026).
+      .catch(() => live && !drawn.current && setState("unread"))
+      .finally(() => window.clearTimeout(late));
     return () => {
       live = false;
+      window.clearTimeout(late);
+      stop.abort();
     };
-  }, [take]);
+  }, [take, i18n.locale, tries]);
 
   // A link to a section (/visitor#applications) lands on it once the page is drawn: the page is empty while it loads,
   // so the browser's own jump on arrival finds nothing.
@@ -80,7 +107,7 @@ export default function VisitorProfile() {
     setBusy(true);
     setNote(null);
     try {
-      const res = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json", ...asked }, body: body === undefined ? undefined : JSON.stringify(body) });
       const answer = (await res.json().catch(() => null)) as Record<string, any> | null;
       if (!res.ok) {
         setNote({ tone: "alert", text: answer?.message ?? failed() });
@@ -114,6 +141,22 @@ export default function VisitorProfile() {
 
   if (state === "loading") return <Layout>{null}</Layout>;
 
+  if (state === "unread") {
+    return (
+      <Layout>
+        <div className={WORLD}>
+          <main className="container flex max-w-2xl flex-col gap-6 py-12 sm:py-20" data-visitor-profile="unread">
+            <h1 className={H1}>{t({ message: "We couldn't open your profile just now", context: "visitor profile: the read failed" })}</h1>
+            <p className={LEDE}>{t({ message: "Nothing is lost. Try again in a moment.", context: "visitor profile: the read failed" })}</p>
+            <button type="button" className={`${BTN_PRIMARY} self-start text-base`} onClick={() => { setState("loading"); setTries((n) => n + 1); }}>
+              {t({ message: "Try again", context: "visitor profile: the read failed" })}
+            </button>
+          </main>
+        </div>
+      </Layout>
+    );
+  }
+
   if (state === "signed_out" || !profile) {
     return (
       <Layout>
@@ -137,20 +180,6 @@ export default function VisitorProfile() {
     if (!window.confirm(t({ message: "Withdraw this application? It will no longer be considered.", context: "visitor profile: confirm withdrawing an application" }))) return;
     const r = await send(`/api/visitor/me/applications/${encodeURIComponent(a.id)}/withdraw`, "POST");
     if (r) setNote({ tone: "status", text: t({ message: "Your application is withdrawn.", context: "visitor profile: withdrawn" }) });
-  };
-
-  const edit = async (a: VisitorApplication) => {
-    if (
-      !window.confirm(
-        t({
-          message: "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?",
-          context: "visitor profile: confirm editing an application, which withdraws and resubmits",
-        }),
-      )
-    )
-      return;
-    const r = await send(`/api/visitor/me/applications/${encodeURIComponent(a.id)}/edit`, "POST");
-    if (r && typeof r.resume === "string") window.location.assign(r.resume);
   };
 
   return (
@@ -221,6 +250,8 @@ export default function VisitorProfile() {
             )}
           </section>
 
+          {unsent && <Suspense fallback={null}><UnfinishedProposals /></Suspense>}
+
           {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
           <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">
             <h2 id={`${ids}-apps`} className={H2}>
@@ -241,16 +272,33 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
-                    {a.status === "confirmed" && (
-                      <p className={HINT} data-visitor-status-hint="">
-                        {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
-                      </p>
+                    {/* The same page the emailed link opens, one press from here: this visit already proved whose it is. */}
+                    {a.status === "confirmed" &&
+                      (a.statusToken ? (
+                        <a className={`${BTN_PRIMARY} self-start`} href={`/application-status/${encodeURIComponent(a.id)}?token=${encodeURIComponent(a.statusToken)}`} data-visitor-status-link="">
+                          {t({ message: "See where your proposal is", context: "visitor profile: opens the proposal's own page" })}
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <p className={HINT} data-visitor-status-hint="">
+                          {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
+                        </p>
+                      ))}
+                    {a.status === "confirmed" && a.id.startsWith("op-") && !!a.statusToken && (
+                      <Suspense fallback={null}>
+                        <FacesAsk applicationRef={a.id} token={a.statusToken} />
+                      </Suspense>
                     )}
+                    {/* Every offer and counter-offer, and what waits on whom (the lead, 8 Dec 2026, 59a); this visit proves it is theirs. */}
+                    {a.status === "confirmed" && <OfferTrail applicationRef={a.id} signedIn={false} />}
                     {a.open && (
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void edit(a)} data-visitor-edit="">
-                          {t({ message: "Edit and send again", context: "visitor profile: edit an application" })}
-                        </button>
+                        {/* Changed in place on its own form, every change noted (the lead, 8 Dec 2026); a confirmed one only. */}
+                        {a.status === "confirmed" && (
+                          <a className={BTN_SECONDARY} href={editPath(a.id)} data-visitor-edit="">
+                            {t({ message: "Change your application", context: "visitor profile: change an application in place" })}
+                          </a>
+                        )}
                         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void withdraw(a)} data-visitor-withdraw="">
                           {t({ message: "Withdraw", context: "visitor profile: withdraw an application" })}
                         </button>
@@ -368,15 +416,21 @@ export default function VisitorProfile() {
               className="flex flex-col gap-3 border-t border-border pt-4"
               onSubmit={async (e) => {
                 e.preventDefault();
+                // Their unsent proposals in this browser go with it, whichever page they were written on (fireflyPath/unfinished.ts `forgetMine`).
+                const onDevice = Promise.all([import("@/components/fireflyPath/unfinished"), import("@/components/fireflyPath/applyFiles")]).catch(() => null);
                 const r = await send("/api/visitor/me", "DELETE", { confirm: confirmDelete.trim() });
-                if (r) window.location.assign("/");
+                if (!r) return;
+                const kept = await onDevice;
+                await kept?.[1].forgetFiles(kept[0].forgetMine(p.email.trim().toLowerCase(), "propose-quest-draft", "amora-work-with-us-draft")); // brand-ok: the work-with-us form's real key
+                window.location.assign("/");
               }}
             >
               <p className={HINT}>
                 {t({
                   message: `Delete removes your details, your answers and the pages we noted, and takes you off our email list. Applications still waiting are withdrawn; your name and address come off every application 90 days after its decision. Type ${DELETE_WORD} to confirm.`,
                   context: "visitor profile: what delete does",
-                })}
+                })}{" "}
+                {t({ message: "Your unsent proposals in this browser go too.", context: "visitor profile: what delete does, on this device" })}
               </p>
               {/* textbox-ok: the one word that confirms a deletion is typed, never spoken */}
               <input aria-label={t({ message: `Type ${DELETE_WORD} to confirm`, context: "visitor profile: delete confirmation field" })} value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} className={`${FIELD} min-h-11 max-w-xs`} />

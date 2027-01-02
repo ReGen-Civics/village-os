@@ -12,15 +12,20 @@
  *
  * At most three, across existing and new (`limits.maxRoles`). Once three are
  * picked the rest are disabled and the count says why.
+ *
+ * A role this member has asked for already (the season plan's "Carry on", or an
+ * earlier proposal) says so with the page that says where it stands, and cannot
+ * be picked: the door takes one request for a role at a time.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Link } from "wouter";
 import { Plus, X } from "lucide-react";
 import WorkPayBlock from "@/components/WorkPayBlock";
 import type { ProposalOut, OrgCircleIn, OrgRoleIn } from "./proposalApi";
 import type { OwnAnswers, SuggestRoleIn } from "@shared/roleSuggestions";
 import { RoleSuggestions } from "./RoleSuggestions";
 
-import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET } from "./parts";
+import { FOCUS, INPUT, LEDE, PANEL, PressButton, QUIET } from "./parts";
 import { proposalWords, useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 import MicInput from "@/components/form/MicInput";
 
@@ -47,6 +52,10 @@ export interface StepRolesProps {
   onRetry?: () => void;
   /** The three answers, so a guide can suggest roles from them. */
   ownWords?: OwnAnswers;
+  /** The roles this member has asked for already, each with the page that says where it stands. */
+  askedFor?: Readonly<Record<string, string>>;
+  /** Drawn right under the roles they hold, where the tick that brings it up is. */
+  heldNote?: ReactNode;
 }
 
 const holderIds = (r: OrgRoleIn): string[] => (r.holders ?? []).map((h) => String(h?.userId ?? "")).filter(Boolean);
@@ -77,7 +86,7 @@ export function suggestInput(r: OrgRoleIn, me: string, about: string): SuggestRo
   return { id: r.id, name: r.name, about, open: groupOf(r, me) === "open" };
 }
 
-export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords }: StepRolesProps) {
+export default function StepRoles({ proposal, picked, newRoles, org, applying, me, onToggle, onAddNew, onRemoveNew, onRetry, ownWords, askedFor = {}, heldNote }: StepRolesProps) {
   const RW = useProposalWords();
   const max = proposal.limits.maxRoles;
   const count = picked.length + newRoles.length;
@@ -94,8 +103,11 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
   const strays = proposal.roles.filter((r) => picked.includes(r.roleId) && !roles.some((o) => o.id === r.roleId));
 
   const add = async () => {
-    setSaid(null);
-    if (!circleId || !name.trim()) return;
+    // Never a grey button without a reason: the press says what is missing, and goes to it.
+    if (atMost) return setSaid(RW.atMost(max));
+    const missing = !circleId ? "rp-new-circle" : !name.trim() ? "rp-new-name" : null;
+    setSaid(missing && (circleId ? RW.newRoleNeedsName : RW.newRoleNeedsCircle));
+    if (missing) return document.getElementById(missing)?.focus();
     setAdding(true);
     const problem = await onAddNew(circleId, name.trim());
     setAdding(false);
@@ -116,8 +128,9 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
     const on = picked.includes(r.id);
     const circle = circleOf(r.circleId);
     const id = `rp-pick-${r.id}`;
+    const asked = askedFor[r.id];
     return (
-      <li key={r.id}>
+      <li key={r.id} className="grid gap-1">
         <label
           htmlFor={id}
           className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 ${on ? "border-dash-gold bg-dash-gold/10" : "border-border bg-card hover:bg-muted"}`}
@@ -126,7 +139,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             id={id}
             type="checkbox"
             checked={on}
-            disabled={!on && atMost}
+            disabled={!on && (atMost || !!asked)}
             onChange={() => onToggle(r.id)}
             className={`mt-0.5 size-5 shrink-0 accent-dash-gold ${FOCUS}`}
           />
@@ -144,6 +157,15 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             )}
           </span>
         </label>
+        {/* Outside the label, so a tap on the link never ticks the role. */}
+        {asked && (
+          <p className="flex flex-wrap items-center gap-x-2 px-3 text-sm text-foreground" data-asked-for={r.id}>
+            {RW.askedFor(r.name)}
+            <Link href={asked} className={`${QUIET} px-0 underline underline-offset-2`}>
+              {RW.profileSee}
+            </Link>
+          </p>
+        )}
       </li>
     );
   };
@@ -151,7 +173,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
   return (
     <div className="grid gap-4">
       <p className={LEDE}>{RW.rolesLede}</p>
-      {ownWords && org && org !== "failed" && (
+      {ownWords && Object.values(ownWords).some((w) => w?.trim()) && org && org !== "failed" && (
         <RoleSuggestions
           answers={ownWords}
           roles={roles.map((r) => suggestInput(r, me, circleOf(r.circleId)?.purpose ?? ""))}
@@ -196,6 +218,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
                   </li>
                 ))}
             </ul>
+            {g.key === "youHold" && heldNote}
           </fieldset>
         );
       })}
@@ -226,7 +249,7 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
           <>
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RW.newRoleCircle}
-              <select value={circleId} onChange={(e) => setCircleId(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost}>
+              <select id="rp-new-circle" value={circleId} onChange={(e) => setCircleId(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost}>
                 <option value="">{RW.pickCircle}</option>
                 {circles.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -237,13 +260,12 @@ export default function StepRoles({ proposal, picked, newRoles, org, applying, m
             </label>
             <label className="grid gap-1 text-sm font-medium text-foreground">
               {RW.newRoleName}
-              <MicInput value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
+              <MicInput id="rp-new-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={`${INPUT} min-h-[44px]`} disabled={atMost} />
             </label>
             <div>
-              <button type="button" onClick={() => void add()} disabled={atMost || adding || !circleId || !name.trim()} className={PRIMARY}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+              <PressButton busy={adding} underWay={RW.gettingReady} icon={<Plus className="h-4 w-4" aria-hidden="true" />} onPress={() => void add()}>
                 {count > 0 ? RW.addAnotherRole : RW.addNewRole}
-              </button>
+              </PressButton>
             </div>
             {said && (
               <p role="alert" className="text-sm text-coral">

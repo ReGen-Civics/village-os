@@ -3,6 +3,7 @@
  * would have done, and the changeable words a keyboard can walk through. Pure over the page, so it is tested on its own.
  */
 import { findWords } from "./wordsApi";
+import { findVillageText, type VillageFound } from "./villageText";
 
 type WordsFound = NonNullable<ReturnType<typeof findWords>>;
 
@@ -110,6 +111,8 @@ export const sitsOnAButton = (el: Element | null): boolean =>
 export interface Pointed {
   el: Element;
   found: WordsFound | null;
+  /** The village's own record that holds these words, when they are not one of the app's sentences (villageText.ts). */
+  village?: VillageFound | null;
   /** What the tap would have pressed when that is not the words' own link or button: a card's covering link. */
   act?: HTMLElement;
 }
@@ -135,15 +138,25 @@ function throughACover(
   return null;
 }
 
+/** The app's sentence these words are, or else the village's record that holds them. */
+function whatTheyAre(el: Element, at?: { x: number; y: number }): Pick<Pointed, "el" | "found" | "village"> {
+  const found = findWords(el, at);
+  return found && found.matches.length > 0 ? { el, found } : { el, found, village: findVillageText(el, at) };
+}
+
+/** Can these words be changed, here or in their record's own editor? */
+export const isKnown = (p: Pointed | null | undefined): boolean =>
+  !!p && ((!!p.found && p.found.matches.length > 0) || !!p.village);
+
 export function pointAt(
   target: Element,
   at?: { x: number; y: number }
 ): Pointed | null {
   const el = textHolder(target);
-  if (el) return { el, found: findWords(el, at) };
+  if (el) return whatTheyAre(el, at);
   const through = throughACover(target, at);
   if (!through) return null;
-  return { el: through.words, found: findWords(through.words, at), act: through.act };
+  return { ...whatTheyAre(through.words, at), act: through.act };
 }
 
 /**
@@ -168,7 +181,7 @@ export function tapKind(
   if (opensAMenu(target)) {
     const opener = target.closest<HTMLElement>("[aria-haspopup], [aria-expanded]");
     const words = opener ? pointAt(target, at) : null;
-    if (!opener || !words?.found || words.found.matches.length === 0) return { kind: "normal" };
+    if (!opener || !words || !isKnown(words)) return { kind: "normal" };
     return { kind: "choice", pointed: { ...words, act: opener }, opens: true };
   }
   const pointed = pointAt(target, at);
@@ -176,8 +189,7 @@ export function tapKind(
   if (!pointed) return { kind: "normal" };
   // The navigation and an open dialog: the person has to be able to move around and use the dialog with the switch on.
   if (inChrome(target) || inDialog(target)) {
-    const known = !!pointed.found && pointed.found.matches.length > 0;
-    if (!known) return { kind: "normal" };
+    if (!isKnown(pointed)) return { kind: "normal" };
     return pointed.act || whatItDoes(pointed.el)
       ? { kind: "choice", pointed }
       : { kind: "editor", pointed };
@@ -192,18 +204,18 @@ const onScreen = (r: DOMRect) =>
   r.right > 0 &&
   r.top < window.innerHeight * 4;
 
-/** Every element on the page whose words can be told, in reading order. Walked with Alt+W. */
+/** Every element on the page whose words can be told, in reading order, with the words. Walked with Alt+W. */
 export function changeableWords(
   root: ParentNode = document.body
-): Array<{ el: Element; found: WordsFound }> {
-  const out: Array<{ el: Element; found: WordsFound }> = [];
+): Array<{ el: Element; text: string }> {
+  const out: Array<{ el: Element; text: string }> = [];
   for (const el of Array.from(root.querySelectorAll("*"))) {
     if (el.closest("[data-words-ui]") || !hasOwnText(el)) continue;
     const style = window.getComputedStyle(el);
     if (style.visibility === "hidden" || style.display === "none") continue;
     if (!onScreen(el.getBoundingClientRect())) continue;
-    const found = findWords(el);
-    if (found && found.matches.length > 0) out.push({ el, found });
+    const what = whatTheyAre(el);
+    if (isKnown(what)) out.push({ el, text: what.found?.matches.length ? what.found.text : what.village!.text });
   }
   return out;
 }

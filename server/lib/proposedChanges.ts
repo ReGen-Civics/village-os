@@ -292,7 +292,7 @@ export async function checkProposal(deps: KindDeps, p: ProposalInput): Promise<C
       }
       // A new role: the same checks the route runs before its INSERT (`createRoleProblem`), so an unknown circle or
       // a taken id is refused when it is filed, and again in the dry run before it is accepted.
-      if (route.method === "POST" && route.path.replace(/\/+$/, "") === NEW_ROLE_ROUTE) {
+      if (route.method === "POST" && route.path.replace(/\/+$/, "").toLowerCase() === NEW_ROLE_ROUTE) {
         // The handover and CCOS words change by consent, and the route refuses them first, in these words.
         if (carriesHandoverWords(b)) return bad(HANDOVER_WORDS_REFUSAL);
         if (carriesCcosWords(b)) return bad(CCOS_WORDS_REFUSAL);
@@ -332,7 +332,7 @@ export const NEW_ROLE_ALREADY_MADE = "This role was already made by an earlier t
 export async function newRoleAlreadyMade(pool: Pool, kind: ProposalKind, target: Record<string, unknown>, body: Record<string, unknown>): Promise<boolean> {
   if (kind !== "setting") return false;
   const route = routeOf(kind, target);
-  if (route.method !== "POST" || route.path.replace(/\/+$/, "") !== NEW_ROLE_ROUTE) return false;
+  if (route.method !== "POST" || route.path.replace(/\/+$/, "").toLowerCase() !== NEW_ROLE_ROUTE) return false;
   if (typeof body.id !== "string" && typeof body.name !== "string") return false;
   const id = newRoleIdOf(body);
   const role = (await listOrgRoles(pool)).find((r) => r.id === id);

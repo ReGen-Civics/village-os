@@ -121,3 +121,25 @@ describe("the seat terms a save would move", () => {
     expect(line.querySelector('[data-term-move="ends-now"]')?.textContent).toBe(`Gardener: the term ends at once. It was due to end on ${END}.`);
   });
 });
+
+describe("a season written on while the save is on its way", () => {
+  it("keeps the later words when the list is read again after the save", async () => {
+    let stored: any = doc();
+    let release = () => {};
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: any) => {
+      if (init?.method !== "PUT") return { ok: true, status: 200, json: async () => structuredClone(stored) };
+      await new Promise<void>((r) => { release = r; });
+      stored = { ...stored, ...JSON.parse(init.body) };
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    }));
+    render(<SeasonTab password="secret" />);
+    fireEvent.change(await screen.findByDisplayValue("Planting"), { target: { value: "Sowing" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    fireEvent.change(screen.getByDisplayValue("Harvest"), { target: { value: "Gathering in" } });
+    release();
+    expect(await screen.findByText("The rest is saved.")).toBeTruthy();
+    expect(screen.getByDisplayValue("Sowing")).toBeTruthy();
+    expect(screen.getByDisplayValue("Gathering in")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("1 change not saved yet")).toBeTruthy());
+  });
+});

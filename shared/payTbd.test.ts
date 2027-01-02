@@ -67,17 +67,17 @@ describe("the terms' parser", () => {
 });
 
 describe("the words", () => {
-  it("says Pay to be determined in the drawer, on the card and on the player card", () => {
-    expect(PAY_TBD_WORDS).toBe("Pay to be determined");
+  it("says Open for negotiation in the drawer, on the card and on the player card (Rye, 9 Dec 2026)", () => {
+    expect(PAY_TBD_WORDS).toBe("Open for negotiation");
     const row = settingsWords(TBD).find((r) => r.group === "pay")!;
-    expect(row.headline).toBe("Pay to be determined");
+    expect(row.headline).toBe("Open for negotiation");
     // Per or currency typed beside it change nothing: no figure, no "(currency not set)".
     const withPer = settingsWords({ v: 1, pay: { kind: "tbd", per: "month" } }).find((r) => r.group === "pay")!;
-    expect(withPer.headline).toBe("Pay to be determined");
+    expect(withPer.headline).toBe("Open for negotiation");
     // It is pay, paid outside the platform once set, so the money line stays.
     expect(row.moneyLine).toBe(MONEY_LINE);
-    expect(publicPayWords({ kind: "tbd" }).headline).toBe("Pay to be determined");
-    expect(PAY_WORDS.tbd).toBe("Pay to be determined");
+    expect(publicPayWords({ kind: "tbd" }).headline).toBe("Open for negotiation");
+    expect(PAY_WORDS.tbd).toBe("Open for negotiation");
   });
 });
 
@@ -111,7 +111,7 @@ describe("money safety: tbd feeds no amount", () => {
     expect(lines).toHaveLength(1);
     const [l] = lines;
     expect(l).toMatchObject({ basis: "listed", listedAs: "tbd", currency: null, amountMinor: null, termsMinor: null, range: null, proposedMinor: null, finalMinor: null });
-    expect(l.basisLine).toBe("Pay to be determined, no cash yet");
+    expect(l.basisLine).toBe("Pay open for negotiation, no cash yet");
     expect(isPayableLine(l)).toBe(false);
     expect(invoiceTotals(lines)).toEqual([]);
     expect(billedTotals(lines)).toEqual([]);

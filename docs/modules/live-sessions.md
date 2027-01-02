@@ -587,7 +587,10 @@ bringing a tension on is answering it.
 | `POST /api/sessions/library/from-tension` `{ sessionId, entryId, circleId }` | whoever named it, the hosts and admins in an open room; anybody who was in a closed one | the add bucket, 60 an hour |
 
 **The list.** One list per circle, the member's own circles first, then the others, then no circle in
-particular, each oldest first, and every card says where it stands in one line: waiting (and "back for
+particular, each newest first (the lead, 7 Dec 2026: "whenever showing agenda items show latest
+first"; `groupByCircle`, and the rows come newest first from `liveRows` too, so the connector's read
+of `library.items` and the titles a coming-up notice names follow the same rule), and every card says
+where it stands in one line: waiting (and "back for
 next time" when a session did not reach it), on the agenda of a room open now with a link into it, or
 taken up, which folds under "Taken up lately" for three moons. Every card names who brought it and
 when, and who last changed its words when that was somebody else. It rides on `GET /api/sessions`,
@@ -616,10 +619,13 @@ puts back a circle the bringer had just moved, and a card says "Words changed by
 somebody else's.
 
 **Taking it up.** The "Start a session" card lists what the chosen circle may take up: that circle's
-waiting items, then the ones for no circle in particular (a session for no circle is offered only
-those). The ticks follow the circle and drop when they stop fitting, the list scrolls inside its card,
-the minutes they would plan show under it, and "Open the room with 2 items" puts them on the agenda in
-the order shown. In an open room, the agenda stage shows the same kind of list after "From last time",
+waiting items, then the ones for no circle in particular, each newest first (`offeredFor`; a session
+for no circle is offered only those). The ticks follow the circle and drop when they stop fitting, the
+list scrolls inside its card, the minutes they would plan show under it, and "Open the room with 2
+items" puts them on the agenda. **The agenda does not take the order shown:** it takes them as it did
+before the lists turned newest first, the circle's own and then no circle's, each oldest first
+(`agendaOrderFor`), so whatever has waited longest is still walked first and the room reorders as it
+likes. In an open room, the agenda stage shows the same kind of list after "From last time",
 each viewer reading their own (joining a room asks nothing about its circle), and anyone in the room
 brings one with "Add to the agenda", the way a parked item comes over from last time. The room's
 consent to the agenda is the circle's check.

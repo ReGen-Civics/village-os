@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** One application's path inside the Gate (steps 2 and 3): the Next act panel above the deciders' page's body, in the Gate's own frame, and never the reverse. */
+/** One application's path inside the Gate (steps 2 and 3): who it is first, the Next act right under them, then the deciders' page's body, in the Gate's own frame, and never the reverse. */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactNode } from "react";
@@ -9,10 +9,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 const seen: Array<{ id: string; back: unknown; bare: unknown; frame: string }> = [];
 let changed: (() => void) | undefined;
 vi.mock("@/pages/OpenProposal", () => ({
-  OpenProposalBody: ({ id, Frame, back, bare, onChanged }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; bare?: boolean; onChanged?: () => void }) => {
+  OpenProposalBody: ({ id, Frame, back, bare, onChanged, underPerson }: { id: string; Frame: (p: { children: ReactNode }) => ReactNode; back?: unknown; bare?: boolean; onChanged?: () => void; underPerson?: ReactNode }) => {
     seen.push({ id, back, bare, frame: Frame.name });
     changed = onChanged;
-    return <Frame><div data-testid="body">proposal {id}</div></Frame>;
+    return <Frame><div data-testid="person">who {id} is</div>{underPerson}<div data-testid="body">proposal {id}</div></Frame>;
   },
 }));
 const panels: Array<{ appId: string; version: number }> = [];
@@ -61,10 +61,10 @@ describe("one application, inside the Gate", () => {
     }
   });
 
-  it("draws the Next act panel above the deciders' page's body, which has no layout, no back link and no world of its own", () => {
+  it("draws the person first, then the Next act and the rest of the deciders' page, which has no layout, no back link and no world of its own", () => {
     const { container } = render(<ApplicationPath appRef="op-p2" />);
     const order = Array.from(container.querySelectorAll("[data-testid]")).map((e) => e.getAttribute("data-testid"));
-    expect(order).toEqual(["panel", "body"]);
+    expect(order).toEqual(["person", "panel", "body"]);
     expect(seen[0]).toMatchObject({ id: "op-p2", back: null, bare: true, frame: "NoLayout" });
     expect(panels[0]).toEqual({ appId: "op-p2", version: 0 });
   });

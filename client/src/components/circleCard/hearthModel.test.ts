@@ -181,13 +181,13 @@ describe("the threads", () => {
     expect(linkedCircles("c-garden", null, null, kids)).toHaveLength(LINKS_MAX);
   });
 
-  it("draw the same threads every time, hanging past the stones", () => {
+  it("draw one straight line each, the same every time, hanging past the stones", () => {
     const links = linkedCircles("c-garden", null, null, all);
     const a = threadsOf(links, 5);
     expect(threadsOf(links, 5)).toEqual(a);
     for (const t of a) {
       expect(Math.hypot(t.end.x - HEARTH_CENTRE, t.end.y - HEARTH_CENTRE)).toBeGreaterThan(STONE_RING);
-      expect(t.path.startsWith("M")).toBe(true);
+      expect(t.path).toMatch(/^M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+$/);
       // A name is centred and held far enough inside the field that it is never cut at its edge.
       expect(t.anchor).toBe("middle");
       expect(t.label.x).toBeGreaterThanOrEqual(56);

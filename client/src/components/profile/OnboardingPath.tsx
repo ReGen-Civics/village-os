@@ -10,9 +10,11 @@
  * Its own file because Profile.tsx sits under the file-lines ratchet.
  */
 import { displayLocale } from "@/lib/displayLocale";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
+import { announceProfileChange } from "@/lib/profileRefresh";
+import { useProfileRead } from "@/lib/useProfileRead";
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -219,8 +221,11 @@ function PathCard({
       { method: "POST" }
     );
     const out = await res.json().catch(() => ({}));
-    if (res.ok && Array.isArray(out.paths)) onPaths(out.paths);
-    else
+    if (res.ok && Array.isArray(out.paths)) {
+      onPaths(out.paths);
+      // The step just done is the one the path card and the strip name as next: they move on with it.
+      announceProfileChange();
+    } else
       setError(
         typeof out.error === "string" ? out.error : PW.failed
       );
@@ -353,35 +358,41 @@ export function ownDay(paths: readonly Pick<Served, "mine" | "day">[]): number |
   return mine.length ? Math.min(...mine.map((p) => p.day)) : null;
 }
 
-export default function OnboardingPath({ onDay }: { onDay?: (day: number | null) => void } = {}) {
+/** `onBuddy` hands the page the line that names their buddy, for the Roles tab: the first person to ask in these days. */
+export default function OnboardingPath({ onDay, onBuddy }: { onDay?: (day: number | null) => void; onBuddy?: (line: string) => void } = {}) {
   const PW = useOnboardingPathWords();
   const [paths, setPaths] = useState<Served[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const load = useCallback(() => {
+  const inHand = useRef(false);
+  const load = useCallback((current: () => boolean) => {
     setFailed(false);
+    const refused = () => {
+      // A second read that fails leaves the days standing: they are still true.
+      if (!current() || inHand.current) return;
+      setFailed(true);
+      onDay?.(null);
+    };
     void gameFetch("/api/onboarding/me")
       .then(async res => {
         const out = await res.json().catch(() => ({}));
-        if (res.ok && Array.isArray(out.paths)) {
-          setPaths(out.paths);
-          onDay?.(ownDay(out.paths));
-        } else {
-          setFailed(true);
-          onDay?.(null);
-        }
+        if (!res.ok || !Array.isArray(out.paths)) return refused();
+        if (!current()) return;
+        inHand.current = true;
+        setPaths(out.paths);
+        onDay?.(ownDay(out.paths));
       })
-      .catch(() => {
-        setFailed(true);
-        onDay?.(null);
-      });
+      .catch(refused);
   }, [onDay]);
-  useEffect(() => load(), [load]);
+  const readAgain = useProfileRead(load);
+  const buddy = paths?.find((p) => p.mine && p.buddyName)?.buddyName;
+  const buddyLine = buddy ? PW.buddy(buddy) : "";
+  useEffect(() => onBuddy?.(buddyLine), [onBuddy, buddyLine]);
 
   if (failed) {
     return (
       <p role="status" className="text-foreground">
         {PW.failed}{" "}
-        <button type="button" onClick={load} className={`${LINK} min-h-11`}>
+        <button type="button" onClick={readAgain} className={`${LINK} min-h-11`}>
           {PW.retry}
         </button>
       </p>

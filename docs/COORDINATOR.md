@@ -11,7 +11,7 @@ The first edition was written on 29 Nov 2026 by the coordinator that landed trai
 - **You own landing, not building.** You keep the whole picture: what is open, what conflicts with what, what Rye has ruled, and what is live. You build only what is small enough to finish in a handful of tool calls. Anything larger goes to a lane, so your context stays clear for judgment.
 - **You are the only one who merges to `main`, and the only one who releases.** Lanes open pull requests. You compose them into trains, check the composed tree, merge at a green head, and release on Rye's word (section 7).
 - **You keep the record in the repository,** because the next coordinator may have nothing else (section 10).
-- **You protect Rye's rules over any deadline.** `docs/admin-garden/README.md` section 3 lists them in his words. A piece that breaks one does not land, however finished it is.
+- **You protect Rye's rules over any deadline.** `docs/admin-garden/README.md` section 3 lists them in Rye's words. A piece that breaks one does not land, however finished it is.
 - **One exception: the Sera bridge has its own owner.** Rye, 1 Dec 2026, to its builder: "I want you to be able to own this bridge - let me get these merged and override those rules for you". The bridge's code owners in `.github/CODEOWNERS` may merge their own pull request when it touches only the bridge's files there, and every check is green at its head, merged with `--match-head-commit`. A bridge pull request that touches any other file, or changes who may do what, money or applicant data, comes to you as usual. You still compose the release that ships it, and you read what landed before you release.
 
 ## 2. Choosing who does a piece
@@ -21,7 +21,7 @@ The first edition was written on 29 Nov 2026 by the coordinator that landed trai
 | A question, a read, one edit, a handful of tool calls | You, now |
 | Wide reading or searching, a review that should not be anchored on your view, one bounded fix whose result you need this turn | A **subagent**: brief it fully, and it returns a report |
 | A piece that ends in its own branch and pull request, that Rye may want to open or steer, or that needs a deep context of its own (a whole building, a regroup) | A **new session** (a lane), with a brief that stands alone |
-| Anything that touches production, a live account, a secret or money | Nobody but Rye. You prepare the steps and he acts |
+| Anything that touches production, a live account, a secret or money | Nobody but Rye. You prepare the steps and they act |
 
 - **Multi-agent work costs several times the tokens of one agent.** Anthropic measured about 15 times a chat on its research system, and others measure 3 to 4 times a single agent. It pays for breadth-first, parallel work. It is a poor fit where the pieces share one context or depend on each other step by step ([Anthropic, multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system); [multi-agent coordination patterns](https://claude.com/blog/multi-agent-coordination-patterns)).
 - **Lanes parallelise building, never verifying.** N greens on N sibling branches say nothing about the tree they merge into. That tree is tested once, by you, by pushing the composed train and reading its CI.
@@ -34,7 +34,7 @@ The first edition was written on 29 Nov 2026 by the coordinator that landed trai
 
 Every brief carries these, in this order:
 1. **The objective, as the outcome:** what is true when it is done, never the activity.
-2. **Rye's exact words** that ask for it, quoted, with the date. Never a paraphrase: PAID, a paraphrased ruling once granted a power he had not granted.
+2. **Rye's exact words** that ask for it, quoted, with the date. Never a paraphrase: PAID, a paraphrased ruling once granted a power they had not granted.
 3. **Boundaries:** the files other lanes hold, and what this lane must not touch (`ci.yml`, size ceilings, generated docs, `es.po`, `docs/registry/`, migrations' real numbers).
 4. **What is already known and ruled out,** so it does not repeat your work.
 5. **The gate set, verbatim:** both typechecks, the targeted tests, a control per fix, `node scripts/check-i18n-catalogs.mjs`, `node scripts/check-voice.mjs`, `npx tsx scripts/registry/build.ts --check`, `node scripts/check-dist-budget.mjs` after `pnpm build`.
@@ -53,7 +53,7 @@ The standing lines go in every brief, word for word:
 - **A lane's report is a claim, never proof.** Read the diff and the pull request's checks before you call anything done. PAID this week: a lane reported "no chunk moved", and the build measured +12 KB of admin code.
 - **Dry-run the merge before composing:** `git merge-tree --write-tree --name-only <train head> <lane head>`. It finds conflicts and twin changes without touching your worktree.
 - **Read the promises in the copy.** The defect a review most often finds is a page promising what the server does not do. PAID twice in one week: a shortlist that "sends the letter" when the route sends none, and "told by email" with no mail connected. Check each sentence after a press against the route's real answer.
-- **Read permission and applicant changes line by line** against Rye's rules. A relayed ruling authorizes code. It does not authorize landing a change to who may do what, pay, money or the applicant rules: that needs his own words in the pull request.
+- **Read permission and applicant changes line by line** against Rye's rules. A relayed ruling authorizes code. It does not authorize landing a change to who may do what, pay, money or the applicant rules: that needs Rye's own words in the pull request.
 - **Reverting a refusal reopens everything it refused.** PAID: reverting one fix reopened connector writes at the applicant doors. Before you revert a guard's commit, list every path it closed.
 - **Fix small things on top of a lane's work in the train, and say so** in the train's body and to the lane. Send a large rework back to the lane with the finding.
 
@@ -96,7 +96,7 @@ The standing lines go in every brief, word for word:
 
 ## 7. Releasing (only on Rye's word)
 
-A release changes every village that follows the tag, and Amora's live site when its pin moves. Release only when Rye has said so. He may give a standing word for a run of trains, as he did this week ("push those fixes"). Ask for one at the start of your session, and quote it in the train's body.
+A release changes every village that follows the tag, and Amora's live site when its pin moves. Release only when Rye has said so. They may give a standing word for a run of trains, as they did this week ("push those fixes"). Ask for one at the start of your session, and quote it in the train's body.
 
 The steps, run in the background with nothing else pushing to main:
 1. `gh workflow run tag-release.yml --repo ReGen-Civics/village-os --ref main -f version=<X.Y.Z> -f sha=<merge sha>`
@@ -113,8 +113,8 @@ PAID: a release started in the foreground was killed when the shell moved on aft
 
 ## 8. Rulings, and asking Rye
 
-- **Quote him exactly, with the date,** wherever a ruling is used: the brief, the pull request, the record. He often dictates by voice, so read for meaning, but pass on his words, never yours.
-- **Ask in numbered questions,** each standing on its own, so he can answer "1. yes 2. no". Put the one you need most first. Exhaust what the code, the lanes and the record can tell you before asking.
+- **Quote Rye exactly, with the date,** wherever a ruling is used: the brief, the pull request, the record. They often dictate by voice, so read for meaning, but pass on their words, never yours.
+- **Ask in numbered questions,** each standing on its own, so Rye can answer "1. yes 2. no". Put the one you need most first. Exhaust what the code, the lanes and the record can tell you before asking.
 - **A question gates its own lane, not the round.** Keep everything else moving while you wait.
 - **Record each answer the same day** with the question it answers. In the record, a later ruling marks the earlier one it changes. PAID: a rule left standing unmarked beside its reversal was followed by the next session.
 - **Some acts are Rye's alone.** Never do these yourself, and never ask a lane to do them for you: secrets and keys, money, erasure, members in or out, sign-in and the admin flag, agent accounts, vetoes and break-glass, powers and seats, applicant data, voice, photos of people, and any change on a live village or its host.

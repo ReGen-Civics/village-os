@@ -229,3 +229,14 @@ describe("only what is named for the guide reaches it", () => {
     expect(forbidden).toEqual([]);
   });
 });
+
+describe("an applicant's photo and social links never reach the guide (the lead, 8 Dec 2026, item 2.1)", () => {
+  it("the allow-list names neither, so a desk row carrying both reaches the guide without them", () => {
+    expect(Object.keys(GUIDE_APPLICATION_SHAPE)).not.toContain("photo");
+    expect(Object.keys(GUIDE_APPLICATION_SHAPE)).not.toContain("socials");
+    const row = { id: "op-0123456789abcdef0123", photo: "/api/admin/open-proposals/op-0123456789abcdef0123/photo", socials: ["https://www.instagram.com/ana.test"] };
+    const kept = JSON.stringify(withoutJudgement(row));
+    expect(kept).not.toContain("photo");
+    expect(kept).not.toContain("instagram");
+  });
+});

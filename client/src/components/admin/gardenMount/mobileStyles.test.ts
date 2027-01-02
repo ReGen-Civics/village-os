@@ -17,17 +17,14 @@ describe("the garden on /admin, on a phone", () => {
     expect(mount).toMatch(/\[data-admin-garden\],\s*:root:has\(\[data-admin-garden\]\)\s*\{\s*--tabbar-h:\s*0px;\s*\}/);
   });
 
-  it("draws every place's rows as one line that scrolls sideways under 768 px, a row with More rooms included", () => {
+  it("draws every room of a place on ONE line that scrolls sideways under 768 px: its rooms, the pages beside Admin and the moved ones", () => {
     const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/:is\(\[data-garden-place\], \[data-garden-place-head\]\) > nav \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/\[data-garden-line\] \{[^}]*display: flex;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/\[data-garden-line\] nav, \[data-garden-line\] > \[data-garden-beside\] \{ display: flex; flex-direction: row; flex-wrap: nowrap;/);
+    // One scroller: no row inside it keeps a sideways scroll of its own.
+    expect(phone.match(/overflow-x: auto;/g)).toHaveLength(1);
     // Control: no exception left for a row holding a fold, which kept the Fire, the Store and the Tower wrapping.
     expect(mount).not.toContain(":has(> details)");
-  });
-
-  it("puts the pages beside Admin and the moved rooms on ONE sideways line under the rooms on a phone", () => {
-    const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/> \[data-garden-beside\] \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
-    expect(phone).toMatch(/> \[data-garden-beside\] > nav \{ flex: none; flex-wrap: nowrap; \}/);
   });
 
   it("leaves garden.css to its container rules: none of this went there", () => {
@@ -40,17 +37,9 @@ describe("the Gate's board, on a phone", () => {
   it("holds its one column to the box, so a long role name in the Role filter cannot widen the board", () => {
     expect(gate).toMatch(/\.gate-coming \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
     expect(gate).toMatch(/\.gate-filter-block \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
-    expect(gate).toMatch(/\.gate-filter select \{[^}]*max-width: 100%;[^}]*min-width: 0;/);
-  });
-
-  it("keeps the filter chip's rules to the chip row, off the card face's small chips", () => {
-    expect(gate).toMatch(/\.gate-chips > \.gate-chip \{[^}]*padding: 0 0 0 0\.75rem;/);
-    // CONTROL: no bare `.gate-chip { padding: 0 0 0 ...` that would reach the face's chips again.
-    expect(gate).not.toMatch(/(^|\n)\.gate-chip \{[^}]*padding: 0 0 0/);
-  });
-
-  it("keeps a chip's label on one line while its select gives way: \"Role\" broke into \"Ro\" and \"le\" at 390 px", () => {
-    expect(gate).toMatch(/\.gate-chips > \.gate-chip > span \{[^}]*flex: none;[^}]*white-space: nowrap;/);
+    // Each filter's name stands over its choices, and the choices are as wide as their own cell, never as their longest word.
+    expect(gate).toMatch(/\.gate-filter-grid \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 8\.5rem\), 1fr\)\);/);
+    expect(gate).toMatch(/\.gate-input \{[^}]*width: 100%;/);
   });
 });
 

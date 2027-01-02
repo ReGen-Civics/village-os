@@ -7,10 +7,10 @@
  *
  * Light-only, like the rest of this folder.
  */
-import { useEffect, useState } from "react";
 
 import type { RhythmDoc } from "@shared/moonRhythm";
 import SaveBar from "@/components/SaveBar";
+import { useSeededDraft } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { useSettingsDocument, useSettingsKit } from "./useSettingsDocument";
 import { useMoonWords } from "@/components/myMoon/moonWords";
@@ -43,11 +43,8 @@ export default function RhythmEditor({ password }: { password: string }) {
   const { input: inputClass, label: labelClass, button: buttonClass, primary: primaryClass, box } = useSettingsKit();
   const W = useMoonWords().admin.rhythm;
   const { state, save, saving, message } = useSettingsDocument<RhythmDoc>("rhythm", password);
-  const [d, setD] = useState<Draft | null>(null);
-
-  useEffect(() => {
-    if (state.kind === "ready") setD(toDraft(state.doc));
-  }, [state]);
+  const doc = state.kind === "ready" ? state.doc : null;
+  const { draft: d, setDraft: setD, send } = useSeededDraft<Draft | null>(doc, () => (doc ? toDraft(doc) : null));
 
   if (state.kind === "loading" || state.kind === "off") return null;
   if (state.kind === "refused") return <p role="alert" className="text-sm text-foreground">{state.text}</p>;
@@ -82,7 +79,7 @@ export default function RhythmEditor({ password }: { password: string }) {
       <div className="flex flex-wrap items-center gap-2">
         {message?.ok && <p role="status" className="text-sm text-foreground">{message.text}</p>}
       </div>
-      <SaveBar count={docChangeCount(state.kind === "ready" ? JSON.stringify(toDraft(state.doc)) : null, JSON.stringify(d))} onSave={() => save(fromDraft(d))} onDiscard={() => setD(toDraft((state as { doc: RhythmDoc }).doc))} what="the moon rhythm" />
+      <SaveBar count={docChangeCount(state.kind === "ready" ? JSON.stringify(toDraft(state.doc)) : null, JSON.stringify(d))} onSave={() => send(() => save(fromDraft(d)))} onDiscard={() => setD(toDraft((state as { doc: RhythmDoc }).doc))} what="the moon rhythm" />
     </div>
   );
 }

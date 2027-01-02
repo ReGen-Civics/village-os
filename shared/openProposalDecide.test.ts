@@ -14,7 +14,7 @@ import {
   whyNotSent,
 } from "./openProposalDecide";
 import { readWaiting } from "./waitingOnYou";
-import { agreedTerms, seatCountLine, SEAT_OPENS_WORDS, ADOPT_MORE, roleStartsOn } from "./openProposalDecide";
+import { agreedTerms, seatCountLine, SEAT_OPENS_WORDS, ADOPT_MORE, roleStartsOn, decidingRoleId, standsOf } from "./openProposalDecide";
 import { LANGUAGES } from "./applicantWords";
 import { withAgreedWords } from "./termsWords";
 import { NOT_SET, settingsWords } from "./seatSettings";
@@ -59,8 +59,9 @@ describe("open proposals, the decision: the pure half", () => {
     expect(account.text).toContain("Your roles start when next season begins, on 1 January 2099.");
     expect(account.text).not.toContain("invite");
     const no = declinedLetter({ firstName: "Rowan", village: "Test Village", roleNames: ["Gate Keeper"], site: "https://v.test" });
-    expect(no.subject).toBe("Your proposal to Test Village");
-    expect(no.text).toContain("Thank you for proposing to hold Gate Keeper in Test Village. We can't say yes this time.");
+    expect(no.subject).toBe("Thank you for your proposal to Test Village");
+    expect(no.text).toContain("Thank you for proposing to hold Gate Keeper at Test Village, and for the time and heart you put into it.");
+    expect(no.text).toContain("We're not offering you this role this time.");
   });
 
   it("the task board reads its open proposal rows, and a server without them reads as none", () => {
@@ -74,7 +75,7 @@ describe("open proposals, the decision: the pure half", () => {
     expect(replyPromise(1)).toBe("You'll hear from us within one moon cycle.");
     expect(replyPromise(3)).toBe("You'll hear from us within 3 moon cycles.");
     const no = declinedLetter({ firstName: null, village: "Test Village", roleNames: ["Gate Keeper"], site: "https://v.test" });
-    expect(no.text).toContain("https://v.test/quests");
+    expect(no.text).toContain("https://v.test/roles");
     expect(no.text).not.toMatch(/because|unfortunately|reason/i);
     const u = applicantUpdate("first_reply", { firstName: "Rowan", village: "Test Village", roleNames: ["Gate Keeper"], replyMoons: 2 });
     expect(u.text).toContain("You'll hear from us within 2 moon cycles.");
@@ -160,5 +161,15 @@ describe("the adoption letters say true days (verify B153, 11 Nov 2026)", () => 
   it("the conversation's subject says what we want, in our own voice", () => {
     expect(applicantUpdate("conversation", { firstName: "Ana", village: "V", roleNames: ["Cook"], replyMoons: 3 }).title).toBe("Let's talk");
     expect(applicantUpdate("conversation", { firstName: "Ana", village: "V", roleNames: ["Cook"], replyMoons: 3, lang: "es" }).title).toBe("Conversemos");
+  });
+});
+
+describe("where a proposal stands, by key, for a page to say in its reader's language (23 Dec 2026)", () => {
+  it("follows the row's status, then our review's answer", () => {
+    expect([standsOf("confirmed", "review"), standsOf("confirmed", "invited"), standsOf("confirmed", "invited", true), standsOf("confirmed", null)]).toEqual(["in_review", "invited", "with_circle", "waiting"]);
+    expect([standsOf("adopted", "invited"), standsOf("withdrawn", "review"), standsOf("declined", "not_invited"), standsOf("declined", "invited")]).toEqual(["accepted", "withdrawn", "not_invited", "declined"]);
+  });
+  it("names the role a decision was made through, and nobody for a badge or an old record", () => {
+    expect(["org.seat@steward-circle", "org.onboarding_role@welcome", "org.seat@badge", "", null, "org.seat"].map(decidingRoleId)).toEqual(["steward-circle", "welcome", null, null, null, null]);
   });
 });

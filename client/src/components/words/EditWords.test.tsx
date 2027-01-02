@@ -253,6 +253,7 @@ beforeEach(async () => {
   forgetHolder();
   forgetCapabilities();
   forgetWordsSwitch();
+  window.sessionStorage.removeItem("village:edit-words-undo");
   srv.desk = freshDesk();
   srv.saved = [];
   srv.posts = [];
@@ -477,12 +478,14 @@ describe("a tap on words that cannot be changed", () => {
       )
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
+    // Never a dead end (30 Dec 2026): the reason, and a way to ask.
+    expect(within(dialog).getByText(/sign in, pay, agree or vote/)).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("button", { name: "Ask for a change" })
-    ).toBeNull();
+      within(dialog).getByRole("button", { name: "Ask for a change" })
+    ).toBeInTheDocument();
   });
 
-  it("says words from the village's own content cannot be changed here yet, and Ask for a change opens Fixes and features with them filled in", async () => {
+  it("says when no record holds the words, and Ask for a change opens Fixes and features with them filled in", async () => {
     const opened = vi.fn();
     window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
     render(
@@ -493,9 +496,7 @@ describe("a tap on words that cannot be changed", () => {
     );
     const dialog = await open("village");
     expect(
-      await within(dialog).findByText(
-        "These words come from your village's own content or cannot be changed here yet."
-      )
+      await within(dialog).findByText(/can't find where these words are kept/)
     ).toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Ask for a change" })
@@ -517,8 +518,136 @@ describe("a tap on words that cannot be changed", () => {
     );
     const dialog = await open("village");
     expect(
-      await within(dialog).findByText(/cannot be changed here yet/)
+      await within(dialog).findByText(/can't find where these words are kept/)
     ).toBeInTheDocument();
+  });
+});
+
+describe("a tap on the village's own words (30 Dec 2026)", () => {
+  /** The records the tapped words live in, beside the routes `route()` already answers. */
+  const records = (tools: Array<Record<string, unknown>>) => {
+    const base = net.fetch.getMockImplementation()!;
+    const puts: Array<{ path: string; body: any }> = [];
+    let kept = tools;
+    net.fetch.mockImplementation(async (path: string, init: { method?: string; body?: string } = {}) => {
+      if (path === "/api/modules") return answer(200, { modules: [{ id: "tools" }] });
+      if (path === "/api/admin/tools") return answer(200, { tools: kept });
+      if (path.startsWith("/api/admin/tools/") && init.method === "PUT") {
+        const body = JSON.parse(init.body!);
+        puts.push({ path, body });
+        kept = kept.map(t => ({ ...t, ...body }));
+        return answer(200, {});
+      }
+      return base(path, init);
+    });
+    return { puts, now: () => kept };
+  };
+  const draw = () =>
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+  const GARDEN = "Welcome to the Garden Village";
+
+  it("opens a box, changes the page as the person types, saves the record for everyone, and Undo takes it back", async () => {
+    const { puts, now } = records([{ id: "t1", name: "Notice board", purpose: GARDEN }]);
+    draw();
+    const dialog = await open("village");
+    const box = await within(dialog).findByRole("textbox", { name: "Tool, Notice board: What it is for" });
+    expect(box).toHaveValue(GARDEN);
+    fireEvent.change(box, { target: { value: "Come in, the garden is open" } });
+    expect(screen.getByTestId("village")).toHaveTextContent("Come in, the garden is open");
+    expect(puts).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    expect(puts).toEqual([{ path: "/api/admin/tools/t1", body: { purpose: "Come in, the garden is open" } }]);
+    expect(screen.queryByRole("dialog", { name: /change these words/i })).toBeNull();
+    expect(screen.getByTestId("village")).toHaveTextContent("Come in, the garden is open");
+    fireEvent.click(undo);
+    await waitFor(() => expect(now()[0]!.purpose).toBe(GARDEN));
+    await waitFor(() => expect(screen.getByTestId("village")).toHaveTextContent(GARDEN));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("Undo brings back a piece somebody erased whole, at once and after the page was read again (the review of 31 Dec 2026)", async () => {
+    const { now } = records([{ id: "t1", name: "Notice board", purpose: "Talk", description: GARDEN }]);
+    draw();
+    const dialog = await open("village");
+    fireEvent.change(await within(dialog).findByRole("textbox"), { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
+    await waitFor(() => expect(now()[0]!.description).toBe(""));
+    cleanup();
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(now()[0]!.description).toBe(GARDEN));
+  });
+
+  it("asks again on a second card with the same words, though the first one's choice is still open", async () => {
+    records([{ id: "t1", name: "Notice board", purpose: GARDEN, description: GARDEN }]);
+    render(
+      <>
+        <EditWords />
+        <Page />
+        <p data-testid="twin">{GARDEN}</p>
+      </>
+    );
+    const dialog = await open("village");
+    fireEvent.click(await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" }));
+    expect(within(dialog).getByRole("textbox")).toBeInTheDocument();
+    tap(screen.getByTestId("twin"));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: /Notice board/ })).toBeNull());
+    for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
+  });
+
+  it("still offers Undo after the page was read again, and only while the words say what the change left", async () => {
+    const { now } = records([{ id: "t1", name: "Notice board", purpose: "Come in" }]);
+    const kept = { placeId: "tools:t1:purpose", path: "/quests", locale: "en", before: GARDEN, after: "Come in" };
+    window.sessionStorage.setItem("village:edit-words-undo", JSON.stringify(kept));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(now()[0]!.purpose).toBe(GARDEN));
+    cleanup();
+    window.sessionStorage.setItem("village:edit-words-undo", JSON.stringify({ ...kept, after: "Something somebody changed since" }));
+    draw();
+    await waitFor(() => expect(window.sessionStorage.getItem("village:edit-words-undo")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("Cancel puts the page back and saves nothing", async () => {
+    const { puts } = records([{ id: "t1", name: "Notice board", purpose: GARDEN }]);
+    draw();
+    const dialog = await open("village");
+    fireEvent.change(await within(dialog).findByRole("textbox"), { target: { value: "Something else" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByTestId("village")).toHaveTextContent(GARDEN);
+    expect(puts).toEqual([]);
+  });
+
+  it("asks which one is meant when two records hold the same words", async () => {
+    const { puts } = records([{ id: "t1", name: "Notice board", purpose: GARDEN, description: GARDEN }]);
+    draw();
+    const dialog = await open("village");
+    const second = await within(dialog).findByRole("radio", { name: "Tool, Notice board: Description" });
+    // Nothing is chosen for the person, and there is no box and no Save until they choose (the review of 31 Dec 2026: the
+    // first was chosen already, so a save could land on the wrong record).
+    for (const r of within(dialog).getAllByRole("radio")) expect(r).not.toBeChecked();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Save for everyone" })).toBeNull();
+    fireEvent.click(second);
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "New" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save for everyone" }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]!.body).toEqual({ description: "New" });
+  });
+
+  it("says why, and leads to the record's own editor, for words that are not changed from the page", async () => {
+    records([{ id: "ex", name: "Notice board", purpose: GARDEN, isExample: true }]);
+    draw();
+    const dialog = await open("village");
+    expect(await within(dialog).findByRole("link", { name: "Open its editor" })).toHaveAttribute("href", "/admin?tab=tools-admin");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
   });
 });
 

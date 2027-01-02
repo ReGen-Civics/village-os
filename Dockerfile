@@ -325,6 +325,10 @@ COPY --from=build /app/package.json ./package.json
 #   docs/knowledge/, docs/modules/   server/lib/knowledge.ts:378 and :387
 #   docs/skills/                     server/index.ts:6649
 #   docs/prototypes/grounds-v0.html  server/index.ts:31976 (the Living Map)
+#   docs/MAP_FROM_A_MASTERPLAN.md    server/routes/agentMap.ts (METHOD_FILE)
+#                                    The method a founder's agent reads before
+#                                    it drafts the map. GET /api/agent/v1/map
+#                                    hands it over whole, as `method`.
 #   server/assets/modules/           server/routes/moduleArt.ts (MODULE_ART_DIR)
 #                                    The module cards' art, served at
 #                                    /images/modules/. Out of dist/public for
@@ -336,9 +340,9 @@ COPY --from=build /app/package.json ./package.json
 #
 # The rest of docs/ is not copied. It is 21 MB, of which 19 MB is
 # docs/prototypes, and nothing outside the paths above is opened at runtime.
-# Verified by grepping the BUILT BUNDLE for its own path literals rather than
-# by reading the source: dist/index.js contains exactly six repo-path
-# constants (the six above) plus DATA_DIR/uploads, which is runtime state.
+# scripts/image-files-contract.test.mjs holds that: it reads the COPY lines
+# below and every repository path the server's source names, and fails when
+# a path has no COPY line.
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/server/seeds ./server/seeds
 COPY --from=build /app/server/assets ./server/assets
@@ -346,6 +350,7 @@ COPY --from=build /app/docs/knowledge ./docs/knowledge
 COPY --from=build /app/docs/modules ./docs/modules
 COPY --from=build /app/docs/skills ./docs/skills
 COPY --from=build /app/docs/prototypes/grounds-v0.html ./docs/prototypes/grounds-v0.html
+COPY --from=build /app/docs/MAP_FROM_A_MASTERPLAN.md ./docs/MAP_FROM_A_MASTERPLAN.md
 # The release browser smoke, so a deploy can run it from the very image it is
 # about to promote (node scripts/browser-smoke.mjs --base-url ...). It is not
 # opened by the server; it imports only Node's own modules, and Playwright is

@@ -18,6 +18,8 @@
  * it knows from the record and cannot share a transaction with this table.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { contactJoins, contactLeaves } from "./commsContacts";
+import { addressIs, twice } from "./exactAddress";
 import { deliveryExtra, normalizeAddress, type EmailDelivery, type ExtraAddress } from "../../shared/memberEmails";
 
 const isDuplicate = (err: unknown): boolean => (err as { code?: string } | null)?.code === "ER_DUP_ENTRY";
@@ -30,28 +32,40 @@ export async function extrasFor(pool: Pool | PoolConnection, userId: string): Pr
     "SELECT email, verified_at, gets_mail FROM member_emails WHERE user_id = ? ORDER BY created_at, email",
     [userId],
   );
-  return rows.map((r) => ({ email: String(r.email), verifiedAt: iso(r.verified_at), getsMail: Number(r.gets_mail) === 1 }));
+  return rows.map((r) => ({ email: normalizeAddress(r.email), verifiedAt: iso(r.verified_at), getsMail: Number(r.gets_mail) === 1 }));
 }
 
-/**
- * The account an extra address belongs to, and the address exactly as it was
- * proved. The address handed in is compared by the column's collation, which
- * folds case and accents, so a caller that will SEND to the answer must send to
- * `email` here and never to what was typed.
- */
+/** The account an extra address belongs to, and the address as it was proved. An address is compared exactly. */
 export async function ownerOfAddress(pool: Pool, email: string): Promise<{ userId: string; email: string } | null> {
   const key = normalizeAddress(email);
   if (!key) return null;
-  const [rows] = await pool.query<RowDataPacket[]>("SELECT user_id, email FROM member_emails WHERE email = ? LIMIT 1", [key]);
+  const [rows] = await pool.query<RowDataPacket[]>(`SELECT user_id, email FROM member_emails WHERE ${addressIs("email")} LIMIT 1`, twice(key));
   return rows[0] ? { userId: String(rows[0].user_id), email: String(rows[0].email) } : null;
 }
 
-/** Whether the address is ANY account's main address. Collation-compared, like `users.email` everywhere. */
-export async function mainAddressOwner(pool: Pool, email: string): Promise<string | null> {
+/**
+ * The account that has this address's place, as its main address or an extra one, for the question of whether it may be
+ * attached here. LOOSE on purpose: both columns are UNIQUE keys that compare loosely, so an address that only meets one
+ * already held could not be kept beside it, and is refused before a code is sent. It says nothing about whose an address is.
+ */
+export async function accountInTheWay(pool: Pool, email: string): Promise<string | null> {
   const key = normalizeAddress(email);
   if (!key) return null;
-  const [rows] = await pool.query<RowDataPacket[]>("SELECT id FROM users WHERE email = ? LIMIT 1", [key]);
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT id FROM users WHERE email = ? UNION ALL SELECT user_id FROM member_emails WHERE email = ? LIMIT 1",
+    [key, key],
+  );
   return rows[0] ? String(rows[0].id) : null;
+}
+
+/** Whether an account other than this one holds the address, with or without a space stored around it. */
+export async function heldByAnother(db: Pool | PoolConnection, userId: string, email: string): Promise<boolean> {
+  const key = twice(normalizeAddress(email));
+  const [rows] = await db.query<RowDataPacket[]>( // module-review-ok: one address, asked only for an account whose own is stored with a space around it
+    `SELECT 1 FROM users WHERE id <> ? AND ${addressIs("LOWER(TRIM(email))")} UNION ALL SELECT 1 FROM member_emails WHERE user_id <> ? AND ${addressIs("email")} LIMIT 1`,
+    [userId, ...key, userId, ...key],
+  );
+  return rows.length > 0;
 }
 
 /** The raw choice stored on the account: `main`, `other`, `both`, or null for never chosen. */
@@ -88,6 +102,7 @@ export async function attachAddress(
       row.userId,
       row.verifiedAt,
     ]);
+    await contactJoins(pool, row.userId, normalizeAddress(row.email));
     return { ok: true };
   } catch (err) {
     if (isDuplicate(err)) return { ok: false, reason: "taken" };
@@ -95,10 +110,14 @@ export async function attachAddress(
   }
 }
 
-/** Detach one of the account's own extra addresses. False when it holds no such address. */
+/** Detach one of the account's own extra addresses, and its place in the address book with it. False when it holds no such address. */
 export async function detachAddress(pool: Pool, userId: string, email: string): Promise<boolean> {
-  const [r] = await pool.query<any>("DELETE FROM member_emails WHERE user_id = ? AND email = ?", [userId, normalizeAddress(email)]);
-  return Number(r?.affectedRows ?? 0) > 0;
+  const row = [userId, ...twice(normalizeAddress(email))];
+  const [held] = await pool.query<any[]>(`SELECT verified_at FROM member_emails WHERE user_id = ? AND ${addressIs("email")}`, row);
+  const [r] = await pool.query<any>(`DELETE FROM member_emails WHERE user_id = ? AND ${addressIs("email")}`, row);
+  if (!held.length || !Number(r?.affectedRows ?? 0)) return false;
+  await contactLeaves(pool, userId, normalizeAddress(email), held[0].verified_at);
+  return true;
 }
 
 /**
@@ -111,8 +130,8 @@ export async function setDelivery(pool: Pool, userId: string, delivery: EmailDel
     await conn.beginTransaction();
     await conn.query("UPDATE users SET email_delivery = ? WHERE id = ?", [delivery, userId]);
     if (to) {
-      await conn.query("UPDATE member_emails SET gets_mail = CASE WHEN email = ? THEN 1 ELSE 0 END WHERE user_id = ?", [
-        normalizeAddress(to),
+      await conn.query(`UPDATE member_emails SET gets_mail = CASE WHEN ${addressIs("email")} THEN 1 ELSE 0 END WHERE user_id = ?`, [
+        ...twice(normalizeAddress(to)),
         userId,
       ]);
     }
@@ -156,7 +175,7 @@ export async function makeMainAddress(pool: Pool, userId: string, email: string)
       "SELECT email, verified_at, gets_mail FROM member_emails WHERE user_id = ? ORDER BY created_at, email FOR UPDATE",
       [userId],
     );
-    const target = extras.find((r) => String(r.email) === key);
+    const target = extras.find((r) => normalizeAddress(r.email) === key);
     if (!u || !target) {
       await conn.rollback();
       return { ok: false, reason: "not_attached" };
@@ -167,12 +186,12 @@ export async function makeMainAddress(pool: Pool, userId: string, email: string)
     }
     const oldMain = normalizeAddress(u.email);
     const wasDeliveryTarget =
-      deliveryExtra(extras.map((r) => ({ email: String(r.email), getsMail: Number(r.gets_mail) === 1 }))) === key;
+      deliveryExtra(extras.map((r) => ({ email: normalizeAddress(r.email), getsMail: Number(r.gets_mail) === 1 }))) === key;
     const delivery = u.email_delivery == null ? null : String(u.email_delivery);
     const nextDelivery = delivery === "other" && wasDeliveryTarget ? "main" : delivery;
     const oldMainGetsMail = delivery === "both" && wasDeliveryTarget ? 1 : 0;
 
-    await conn.query("DELETE FROM member_emails WHERE email = ? AND user_id = ?", [key, userId]);
+    await conn.query(`DELETE FROM member_emails WHERE ${addressIs("email")} AND user_id = ?`, [...twice(key), userId]);
     if (oldMainGetsMail) await conn.query("UPDATE member_emails SET gets_mail = 0 WHERE user_id = ?", [userId]);
     await conn.query("INSERT INTO member_emails (email, user_id, verified_at, gets_mail) VALUES (?, ?, ?, ?)", [
       oldMain,

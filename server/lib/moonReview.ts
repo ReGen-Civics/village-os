@@ -56,6 +56,7 @@ import { memberUserIdRows, personRow, memberNoRows } from "../repos/liveSessions
 import { useRow } from "../repos/sessionTemplates";
 import { oweApprovedRoleCash } from "./cashOwed";
 import { recordLineRewards, settleLineRewards, settleNoCashInvoices, shareLines } from "./moonReward";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   ACCOMPLISHED_WORDS, ADJUST_AMOUNT_MAX, ADJUST_REFUSALS, adjustableLine, adjustsFrom, adjustUnconfirmed, confirmAdjustLines, parseAdjustInput, parseAdjustReply,
 } from "../../shared/accomplishedReview";
@@ -78,6 +79,7 @@ export interface Notice {
   link?: string | null;
   actorUserId?: string | null;
   dedupeKey: string;
+  words?: NoticeWordsRef | null;
 }
 
 export interface ReviewDeps {

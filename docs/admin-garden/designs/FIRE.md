@@ -344,7 +344,7 @@ When `rows` is empty and nothing is unknown:
 
 ### 2.10 On this device
 
-Open, at the foot (never folded: a fold would cost a press old never spent): Tour, Gentle quests, All clear line, Weekly recap (the four `FeelSettings` switches, unchanged), "Show everything" for a role that is not admin or founder (unchanged), "Replay the short tour", and the start page (Q9): "Open on the Fire instead of the grounds", kept on this device. In the garden it replaces "Start on the form list instead", which does nothing there (D3). With the switch off, Home keeps its own box unchanged.
+Open, at the foot (never folded: a fold would cost a press old never spent): Tour, Gentle quests, All clear line, Weekly recap (the four `FeelSettings` switches, unchanged), "Replay the short tour", and the start page (Q9): "Open on the Fire instead of the grounds", kept on this device, in place of "Start on the form list instead" (D3). Built 24 Dec 2026. "Show everything" went with the short menu it lifted: whoever holds Admin sees the whole map.
 
 ### 2.11 Find, from the Fire
 
@@ -526,8 +526,8 @@ Two honest notes:
 | G7 | All-clear line | Home | the all clear moment (2.8), from `gardenNeeds`, never from a string; its switch stays | kept, fixed (X8) |
 | G8 | Week recap | Home | its switch and line under On this device, with words that say it counts forms | kept (Q8) |
 | G9 | Device switches | Home | On this device | kept |
-| G10 | Simple view, show everything | Home | "Show everything" under On this device, unchanged | kept |
-| G11 | Start-page switch | Home | "Open on the Fire instead of the grounds" in the garden; Home's box unchanged off | kept, fixed (D3, Q9) |
+| G10 | Simple view, show everything | Home | gone (24 Dec 2026): whoever holds Admin sees the whole map, so nothing is hidden and nothing has to be lifted | went |
+| G11 | Start-page switch | Home | "Open on the Fire instead of the grounds", under On this device (`firstSearch` in `adminFeelState.ts`) | built 24 Dec 2026 (D3, Q9) |
 | G12 | Proposed changes link | every tab, always on Home | not drawn in the Fire: its rows are on the list; the Hall's Batches view is one press from any connector row; unchanged with the switch off | repointed by the Hall (Q17) |
 | G13 | Health strip | every tab | a broken connection is a row and lights the Spring; a missing one is under Missing; the strip itself is the Spring's | moves to the Spring, as ruled; the Fire shows rows only |
 | G19 | Village answers | every tab | the two asks under Missing, and in the Spring | moves to the Spring, as ruled; the Fire shows rows only |
@@ -826,7 +826,7 @@ Builders: this section says what is settled. Sections 1 to 6 are the design and 
 - **Free text.** The Fire has no free text box of its own. Scarlet's box in the side panel is the only one, and it grows and takes voice like every other.
 - **Pictures.** The Fire has no card with a picture today. It keeps the Seed of Life drawn small beside the all clear line, its own painting small beside its name, and a face or initials beside any person a row names ("Rowan sent it").
 - **Full panel.** None. The Fire decides nothing in place: every row is a door to the place that decides it, and that place draws the full panel.
-- **One line with "more".** Its own acts are the device switches (Tour, Gentle quests, All clear line, Weekly recap, Show everything, Replay the short tour, the start page), all of which can be undone.
+- **One line with "more".** Its own acts are the device switches (Tour, Gentle quests, All clear line, Weekly recap, Replay the short tour, the start page), all of which can be undone.
 - **Rooms.** The row keeps Today and Since; On this device and Village brain, which sit behind More today, are shown behind "More rooms" at the end of the one line row.
 
 The shared pieces come from the frame lane's branch wt/frame-shared-kit. A builder adds no skeleton, panel, composer, slip or stones of its own.

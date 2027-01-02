@@ -21,6 +21,8 @@
  * Raw SQL lives here and nowhere else. No cache sits above these tables.
  */
 import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { emailKeyOf } from "../../shared/comms/address";
+import { addressIn, addressOfKey, eachTwice, EMAIL_KEY_IS, linkedAccount, linkedAddress, spareKeyOf, twice } from "./exactAddress";
 import { parseLetterAudience, type LetterAudience, type LetterLayout, type LetterRecipientState, type LetterState } from "../../shared/comms/letters";
 
 const VILLAGE = "local";
@@ -305,9 +307,15 @@ export interface RecipientRow {
   messageId: string | null;
 }
 
+/**
+ * How a snapshot files an address: as it is in plain characters, and by its spare key otherwise (./exactAddress.ts). One
+ * INSERT writes two hundred people, so no two of them may meet in the table's loose key.
+ */
+const recipientKey = (emailKey: string): string => (/^[ -~]*$/.test(emailKey) ? emailKey : spareKeyOf(emailKey));
+
 const toRecipient = (r: RowDataPacket): RecipientRow => ({
   letterId: String(r.letter_id),
-  emailKey: String(r.email_key),
+  emailKey: addressOfKey(String(r.email_key)),
   contactId: String(r.contact_id),
   status: String(r.status) as LetterRecipientState,
   skipReason: r.skip_reason == null ? null : String(r.skip_reason),
@@ -324,7 +332,7 @@ export async function replaceRecipients(pool: Pool, letterId: string, rows: Read
       const chunk = rows.slice(i, i + 200);
       await conn.query( // module-review-ok: one letter's snapshot, rewritten by its preview
         `INSERT INTO comms_letter_recipients (letter_id, email_key, contact_id, status) VALUES ${chunk.map(() => "(?, ?, ?, 'pending')").join(", ")}`,
-        chunk.flatMap((r) => [letterId, r.emailKey, r.contactId]),
+        chunk.flatMap((r) => [letterId, recipientKey(r.emailKey), r.contactId]),
       );
     }
     await conn.commit();
@@ -354,8 +362,8 @@ export async function markRecipient(
   outcome: { status: "posted" | "skipped"; skipReason?: string | null; messageId?: string | null },
 ): Promise<boolean> {
   const [res] = await pool.query<ResultSetHeader>( // module-review-ok: one snapshot row by its primary key, only while pending
-    "UPDATE comms_letter_recipients SET status = ?, skip_reason = ?, message_id = ? WHERE letter_id = ? AND email_key = ? AND status = 'pending'",
-    [outcome.status, outcome.skipReason ? outcome.skipReason.slice(0, 64) : null, outcome.messageId ?? null, letterId, emailKey],
+    `UPDATE comms_letter_recipients SET status = ?, skip_reason = ?, message_id = ? WHERE letter_id = ? AND ${EMAIL_KEY_IS} AND status = 'pending'`,
+    [outcome.status, outcome.skipReason ? outcome.skipReason.slice(0, 64) : null, outcome.messageId ?? null, letterId, ...twice(emailKey)],
   );
   return res.affectedRows > 0;
 }
@@ -435,13 +443,13 @@ export interface AudienceContact {
 
 const toAudience = (r: RowDataPacket): AudienceContact => ({
   id: String(r.id),
-  emailKey: String(r.email_key),
+  emailKey: addressOfKey(String(r.email_key), emailKeyOf(String(r.email))),
   email: String(r.email),
   name: r.name == null ? null : String(r.name),
-  userId: r.user_id == null ? null : String(r.user_id),
+  userId: linkedAccount(r),
 });
 
-const CONTACT_COLUMNS = "c.id, c.email_key, c.email, c.name, c.user_id";
+const CONTACT_COLUMNS = `c.id, c.email_key, c.email, c.name, c.user_id, ${linkedAddress("c")}`;
 
 /**
  * Every contact with a stored yes to letters, oldest first. A stored yes is a
@@ -467,22 +475,22 @@ export async function contactsByIds(pool: Pool, ids: readonly string[]): Promise
   return rows.map(toAudience);
 }
 
-/** Contacts linked to member accounts, by user id. */
+/** Contacts that are member accounts' own (`linkedAccount`, ./exactAddress.ts), by user id. */
 export async function contactsByUserIds(pool: Pool, userIds: readonly string[]): Promise<AudienceContact[]> {
   if (!userIds.length) return [];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book, a set of contacts by their member id
     `SELECT ${CONTACT_COLUMNS} FROM comms_contacts c WHERE c.village_id = ? AND c.user_id IN (?) ORDER BY c.created_at, c.id`,
     [VILLAGE, userIds],
   );
-  return rows.map(toAudience);
+  return rows.map(toAudience).filter((c) => c.userId !== null);
 }
 
 /** Contacts by address key. */
 export async function contactsByEmailKeys(pool: Pool, keys: readonly string[]): Promise<AudienceContact[]> {
   if (!keys.length) return [];
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the address book, a set of contacts by address key
-    `SELECT ${CONTACT_COLUMNS} FROM comms_contacts c WHERE c.village_id = ? AND c.email_key IN (?) ORDER BY c.created_at, c.id`,
-    [VILLAGE, keys],
+    `SELECT ${CONTACT_COLUMNS} FROM comms_contacts c WHERE c.village_id = ? AND ${addressIn("c.email_key")} ORDER BY c.created_at, c.id`,
+    [VILLAGE, ...eachTwice(keys)],
   );
   return rows.map(toAudience);
 }

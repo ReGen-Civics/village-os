@@ -24,7 +24,7 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 export const BARE_ADMIN_DOOR: Partial<Record<InboxSource, string>> = {
   feedback: "/admin?tab=feedback",
   assistant: "/admin?tab=drafts",
-  letter: "/admin?tab=players",
+  letter: "/admin?tab=players&agent=letters",
   suggestion: "/admin/review",
 };
 

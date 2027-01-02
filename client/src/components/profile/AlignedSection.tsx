@@ -23,8 +23,10 @@
  *
  * BACK FROM GOOGLE. A member with no password confirms with Google before
  * aligning with money terms, and Google returns them HERE
- * (`CONFIRM_HOME.align`). The confirmation panel mounts at the top, spends the
- * cookie, and the row's Align button then aligns in one click.
+ * (`CONFIRM_HOME.align`), whatever page they left. That page's tab sends them
+ * on to it (lib/confirmTrip.ts). Only somebody whose tab noted nothing stays,
+ * and with no act waiting the confirmation panel mounts at the top and spends
+ * the cookie, so whatever they align with next goes in one click.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";

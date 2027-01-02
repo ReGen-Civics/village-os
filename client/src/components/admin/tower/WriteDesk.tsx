@@ -13,7 +13,7 @@
  * drawn only when that confirmation exists, with the Ledger block above it. Changing a word or the choice throws the
  * check away. One send key per check, so a press made twice sends once.
  */
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LETTER_LIMITS, NO_PICK, type ApplicantPicked } from "@shared/comms/letters";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TICK } from "@/components/journey/look";
@@ -78,8 +78,8 @@ export interface WriteDeskProps {
   /** What the mail settings read says around the press: rehearsing to whom, paused, and who runs comms. */
   mail?: { rehearsingTo: string | null; paused: boolean; holders: readonly string[] } | null;
   onOpenTab?: (tab: string) => void;
-  /** Opens the Tower's Connection. Left out, the Mail settings room. */
-  onOpenConnection?: () => void;
+  /** Opens the Tower's Connection. Left out, the Mail settings room. Null: no door (a viewer who may not open it). */
+  onOpenConnection?: (() => void) | null;
   /** A letter taken off the schedule to change it (This week, Change it): it opens on the desk with its words. */
   initial?: { id: string; fields: DeskFields; audience: AudienceValue; note: string; picked?: ApplicantPicked } | null;
 }
@@ -98,6 +98,11 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
   const [note, setNote] = useState(initial?.note ?? "");
   const [problems, setProblems] = useState<string[]>([]);
   const subjectRef = useRef<HTMLTextAreaElement>(null);
+  // READY TO TYPE INTO, WHERE THAT MOVES NOTHING. `autoFocus` rolled the page down to this field, so the Tower opened with
+  // its own name out of sight. Not on a touch screen, where it would raise the keyboard over the room.
+  useEffect(() => {
+    if (!window.matchMedia?.("(hover: none)").matches) subjectRef.current?.focus({ preventScroll: true });
+  }, []);
   // On a phone inside the kit's page, the desk's one main act sits in the thumb dock.
   const dock = useKitDock();
   const wide = useWide();
@@ -205,7 +210,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       words={words}
       holders={mail?.holders ?? []}
       onOpenTab={onOpenTab}
-      onOpenConnection={onOpenConnection ?? (() => onOpenTab("comms-settings"))}
+      onOpenConnection={onOpenConnection === undefined ? () => onOpenTab("comms-settings") : onOpenConnection}
       onChooseAgain={() => audienceRef.current?.focus()}
       onScheduleInstead={() => {
         setWhen("at");
@@ -252,7 +257,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       <div className="grid gap-4" data-tower-stone="words">
         <div className="grid gap-1">
           <label htmlFor="tower-desk-subject" className={LABEL}>{words.subject}</label>
-          <KitTextBox ref={subjectRef} className={FIELD} id="tower-desk-subject" autoFocus rows={1} value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} />
+          <KitTextBox ref={subjectRef} className={FIELD} id="tower-desk-subject" rows={1} value={fields.subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => set("subject")(e.target.value)} />
         </div>
         <div className="grid gap-1">
           <label htmlFor="tower-desk-preheader" className={LABEL}>{words.preheader}</label>

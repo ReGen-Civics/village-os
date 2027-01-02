@@ -474,6 +474,8 @@ describe("the keyboard (R32)", () => {
     serve({ "GET /api/saberra/differences": [200, listAnswer([move(), words()])] });
     render(<Harness />);
     await screen.findByText(/moving Water Steward/);
+    // The toggle sits under More with the circle filter (option A, 8 Dec 2026).
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     const toggle = screen.getByRole("checkbox", { name: "Keyboard keys" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(toggle.closest("label")?.className).toMatch(/\bhidden\b.*\bmd:flex\b/);
@@ -495,11 +497,13 @@ describe("the keyboard (R32)", () => {
     });
     const first = render(<Harness />);
     await screen.findByText(/moving Water Steward/);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Keyboard keys" }));
     expect(screen.getByText(/^Keys: j or Down for the next, k or Up for the one before, x tick, t take, a keep, e edit\. Escape leaves an edit\.$/)).toBeTruthy();
     first.unmount();
     render(<Harness />);
     await screen.findByText(/moving Water Steward/);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     expect((screen.getByRole("checkbox", { name: "Keyboard keys" }) as HTMLInputElement).checked, "remembered in this browser").toBe(true);
 
     const rows = screen.getAllByRole("article");

@@ -48,6 +48,7 @@ import { hasCapability } from "../../shared/capabilities";
 import type { AppDeps } from "../lib/appDeps";
 import { fromLedgerUnits, toLedgerUnits } from "../lib/economy";
 import { EXAMPLE_REFUSAL_BODY, isExampleRow, onRealItemPublished } from "../lib/examples";
+import { findPerson } from "../lib/foundPerson";
 import {
   MINT_FAUCET,
   allTokens,
@@ -271,7 +272,7 @@ export function register(app: Express, deps: Deps): void {
       "INSERT INTO stays (id, user_id, accommodation_id, status, arrive_on, autopay, notes) VALUES (?,?,?,?,?,?,?)",
       [id, user.id, acc.id, "requested", arrive, boolVar("stay.autopay_default") ? 1 : 0, String(notes ?? "").slice(0, 2000) || null],
     );
-    await notifyAdmins("stays", `${user.name ?? "A member"} requested a stay in ${acc.name}`, `stay:${id}:requested`, "/admin", [], { actorUserId: user.id });
+    await notifyAdmins("stays", `${user.name ?? "A member"} requested a stay in ${acc.name}`, `stay:${id}:requested`, "/admin?tab=stays-admin", [], { actorUserId: user.id });
     res.json({ id, status: "requested" });
   });
 
@@ -512,6 +513,7 @@ export function register(app: Express, deps: Deps): void {
       title: `Your stay is active, ${fromLedgerUnits(wantedToken, rate)} ${tokenDef(wantedToken)?.name ?? wantedToken} per night`,
       link: "/stay",
       dedupeKey: `stay:${stay.id}:activated`,
+      words: { key: "stays.active", params: { amount: fromLedgerUnits(wantedToken, rate), tokenName: tokenDef(wantedToken)?.name ?? wantedToken } },
     });
     // rateSnapshotCredits mirrors the column, so it is MINOR, and it ships with
     // the scale that turns it into the number a member reads. Same shape as
@@ -550,6 +552,7 @@ export function register(app: Express, deps: Deps): void {
         : "Nights stop posting now. Anything still owed is settled with the village.",
       link: "/stay",
       dedupeKey: `stay:${stay.id}:${to}`,
+      words: to === "cancelled" ? { key: "stays.cancelled", params: {} } : { key: "stays.closedOut", params: {} },
     });
     res.json({ success: true, status: to });
   });
@@ -579,12 +582,13 @@ export function register(app: Express, deps: Deps): void {
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (amount < 1) return refuse(res, 400, "stay.howManyCredits", "How many credits?");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await mintStayCredits(getPool(), {
       // A HUMAN boundary: `credits` is the number an admin typed, and the guard
       // above reads it human. `mintStayCredits` takes minor, so it converts here.
-      userId: String(userId), amount: toLedgerUnits(STAY_CREDIT, amount), source: "stay_comp", sourceRef: id,
+      userId: person.id, amount: toLedgerUnits(STAY_CREDIT, amount), source: "stay_comp", sourceRef: id,
       description: String(note ?? "Comped stay credits").slice(0, 255), idempotencyKey: id,
     });
     if (!r.ok) return res.status(409).json({ error: r.error });
@@ -597,12 +601,13 @@ export function register(app: Express, deps: Deps): void {
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
     if (!amount) return refuse(res, 400, "stay.creditsMustNonZeroInteger", "Credits must be a non-zero integer (negative removes)");
-    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
+    const person = await findPerson(members, userId);
+    if (!person) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await postTransfer(getPool(), {
       // The SIGN is read off the human number; only the magnitude converts.
-      from: amount > 0 ? MINT_FAUCET : memberAccount(String(userId)),
-      to: amount > 0 ? memberAccount(String(userId)) : MINT_FAUCET,
+      from: amount > 0 ? MINT_FAUCET : memberAccount(person.id),
+      to: amount > 0 ? memberAccount(person.id) : MINT_FAUCET,
       tokenType: STAY_CREDIT,
       // A HUMAN boundary: `credits` off the request body, whole units by the
       // route's own refusal above. Without this the correction tool claws back
@@ -666,6 +671,7 @@ export function register(app: Express, deps: Deps): void {
     await notify({
       userId: guest.id, type: "stays", title: `${grantedHuman} stay credit(s) added to your balance`,
       link: "/stay", dedupeKey: `ord:${id}:notify`,
+      words: { key: "stays.creditAdded", params: { credits: grantedHuman } },
     });
     // `creditsGranted` is the RECEIPT number, so it leaves in whole credits;
     // the column behind it stays minor. `balance` keeps the house shape.
@@ -776,6 +782,7 @@ export function register(app: Express, deps: Deps): void {
         body: "The hold on your account has been lifted. Booking and paying work as before.",
         link: "/wallet",
         dedupeKey: `suspension:${String(suspension.id)}:lifted`,
+        words: { key: "payment.openAgain", params: {} },
       });
     }
     res.json({ success: true });

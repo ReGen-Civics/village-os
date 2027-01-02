@@ -91,6 +91,7 @@ export function register(app: Express, deps: Deps): void {
       keySuffix: "open",
       except: [String(user.id)],
       roll: opened.electorate,
+      words: { key: "vote.tokenGrant", params: { closes: opened.ballot.closesAt } },
     });
     res.json({ success: true, ballot: { id: opened.ballot.id, closesAt: opened.ballot.closesAt } });
   });

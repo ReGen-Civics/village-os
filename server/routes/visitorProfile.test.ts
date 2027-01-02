@@ -17,15 +17,17 @@
  *
  * Every name and address is fake.
  */
+import { verifyLink } from "../lib/comms/links";
 import http from "node:http";
 import express from "express";
 import type { Pool } from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register, type EntranceHandle } from "./entrance";
-import { draftFromApplication } from "./visitorProfile";
+import { WRONG_CODE_MS } from "./visitorProfile";
 import nodeCrypto from "node:crypto";
 import { insertDraft } from "../repos/applicationDrafts";
+import { sourceHash } from "../repos/contentTranslations";
 import { grantAccess, hasAccess } from "../repos/investorAccess";
 import { ensureContact } from "../lib/comms/contacts";
 
@@ -186,15 +188,43 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     const stranger = await send("/api/visitor/sign-in", "POST", { email: "nobody@example.org" });
     const known = await send("/api/visitor/sign-in", "POST", { email: "ROWAN@example.org" });
     expect(await stranger.json()).toEqual(await known.clone().json());
-    expect(letters.map((l) => l.to)).toEqual(["rowan@example.org"]);
+    await vi.waitFor(() => expect(letters.map((l) => l.to)).toEqual(["rowan@example.org"]));
+    // Told apart by nothing: the same status, the same headers but for their own values, the same words.
+    const shape = (r: Response) => [r.status, Array.from(r.headers.keys()).sort(), (r.headers.getSetCookie?.() ?? []).map((c) => [c.split("=")[0], c.split(";").slice(1).join(";"), c.split(";")[0].length])];
+    expect(shape(stranger)).toEqual(shape(known));
     const pending = cookiesOf(known).find((c) => c.startsWith("vos_visitor_signin="))!;
     expect(pending).toBeTruthy();
-    expect((await send("/api/visitor/sign-in/code", "POST", { code: "000000" === codeIn(letters[0].html) ? "111111" : "000000" }, pending)).status).toBe(400);
+    // A code that does not fit is one answer too: the same words, after the same wait, whoever the address is.
+    const wrong = "000000" === codeIn(letters[0].html) ? "111111" : "000000";
+    const answers: unknown[] = [];
+    for (const held of [pending, cookiesOf(stranger).find((c) => c.startsWith("vos_visitor_signin="))!]) {
+      const from = performance.now();
+      const r = await send("/api/visitor/sign-in/code", "POST", { code: wrong }, held);
+      expect(performance.now() - from).toBeGreaterThan(WRONG_CODE_MS - 10);
+      answers.push([shape(r), await r.json()]);
+    }
+    expect(answers[0]).toEqual(answers[1]);
+    expect((answers[0] as any)[0][0]).toBe(400);
     const ok = await send("/api/visitor/sign-in/code", "POST", { code: codeIn(letters[0].html) }, pending);
     expect(ok.status).toBe(200);
     const fresh = cookiesOf(ok).find((c) => c.startsWith("vos_portal=") && c.length > "vos_portal=".length)!;
     expect((await me(fresh)).profile.email).toBe("rowan@example.org");
     cookie = fresh;
+  });
+
+  it("one address is one person's, letter for letter", async () => {
+    const [plain, accented] = ["zoe@example.org", "zoë@example.org"];
+    const body = JSON.stringify({ roles: [{ roleId: "r-gate", note: "" }], why: "TEST why", aim: "" });
+    for (const [id, email] of [["op-letterplain", plain], ["op-letteraccent", accented]])
+      await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, target_season_id, body_json, confirm_hash, created_at, confirmed_at) VALUES (?, 'Test Person', ?, ?, 'confirmed', 's-next', ?, ?, NOW(), NOW())", [id, email, email, body, `h-${id}`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    for (const [id, email] of [["ad-00000000000000letta", plain], ["ad-00000000000000lettb", accented]])
+      await insertDraft(pool, { id, tokenHash: `t-${id}`, roleId: "r-gate", link: null, email, body: {}, files: [], step: 0, at: new Date() });
+    const mine = await enterAndVerify("Zoë Test", accented);
+    expect((await me(mine)).profile.applications.map((x: any) => x.id)).toEqual(["op-letteraccent"]);
+    expect((await send("/api/visitor/me/applications/op-letterplain/withdraw", "POST", {}, mine)).status).toBe(409);
+    expect((await send("/api/visitor/me", "DELETE", { confirm: "DELETE" }, mine)).status).toBe(200);
+    expect(await read("SELECT id, status FROM open_role_proposals WHERE id LIKE 'op-letter%' ORDER BY id")).toEqual([{ id: "op-letteraccent", status: "withdrawn" }, { id: "op-letterplain", status: "confirmed" }]);
+    expect(await read("SELECT id FROM application_drafts WHERE id LIKE 'ad-%lett%'")).toEqual([{ id: "ad-00000000000000letta" }]);
   });
 
   it("lets the visitor change what they gave us, and their keep-in-touch answer", async () => {
@@ -205,7 +235,7 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect((await send("/api/visitor/me", "PATCH", { whatsapp: "call me" }, cookie)).status).toBe(400);
   });
 
-  it("shows the applications sent from the address, withdraws one, and edits another by withdrawing it into a draft", async () => {
+  it("shows the applications sent from the address, withdraws one, and never withdraws another to edit it", async () => {
     const body = { roles: [{ roleId: "r-gate", note: "", commitmentPct: 60 }], why: "I keep gates.", aim: "Open at dawn.", about: { based: "Dominical", languages: "es, en", story: "A story." }, knowUs: ["visit"] };
     for (const id of ["opp-one", "opp-two"]) {
       await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES (?, 'Rowan Oak', 'rowan@example.org', 'rowan@example.org', 'confirmed', ?, 'h', NOW())", [id, JSON.stringify(body)]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -215,6 +245,19 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
       [["Gate Keeper"], "confirmed", true],
       [["Gate Keeper"], "confirmed", true],
     ]);
+    // REHEARSAL FINDING 14: an outside proposal that waits carries a one-day status token, so the page's "links, then a
+    // photo" ask reads the applicant's own token door (the members' door refused the visitor with 401).
+    expect(profile.applications.every((a: any) => !("statusToken" in a)), "opp- ids are not outside proposals").toBe(true);
+    await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('op-0123456789abcdef0123', 'Rowan Oak', 'rowan@example.org', 'rowan@example.org', 'confirmed', ?, 'h', NOW())", [JSON.stringify(body)]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const withOp = (await me(cookie)).profile.applications.find((a: any) => a.id === "op-0123456789abcdef0123");
+    expect(verifyLink("application_status", withOp.statusToken)).toMatchObject({ ref: "op-0123456789abcdef0123" });
+    await pool.query("DELETE FROM open_role_proposals WHERE id = 'op-0123456789abcdef0123'"); // module-review-ok: cleaning the row this case added
+
+    // In the reader's language each role reads as the village accepted its name, the way the role pages do (9 Dec 2026).
+    await pool.query("INSERT INTO content_translations (kind, ref_key, field, locale, text, source_hash, status) VALUES ('role_card', 'r-gate', 'name', 'es', 'Guardián de la Puerta', ?, 'approved')", [sourceHash("Gate Keeper")]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const spanish = (await (await call("/api/visitor/me", { headers: { Cookie: cookie, "X-Village-Locale": "es" } })).json()) as { profile: any };
+    expect(spanish.profile.applications.map((a: any) => a.roles)).toEqual([["Guardián de la Puerta"], ["Guardián de la Puerta"]]);
+    expect((await me(cookie)).profile.applications[0].roles).toEqual(["Gate Keeper"]);
 
     // opp-one entered the review (its confirmed step), so its withdraw is said in its story as the applicant's own act.
     await pool.query("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES ('opp-one', 'confirmed', '', NOW(3))"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -227,16 +270,11 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(one.decided_at).not.toBeNull();
     expect((await send("/api/visitor/me/applications/opp-one/withdraw", "POST", {}, cookie)).status).toBe(409);
 
-    const edit = await send("/api/visitor/me/applications/opp-two/edit", "POST", {}, cookie);
-    expect(edit.status).toBe(200);
-    const { resume } = (await edit.json()) as { resume: string };
-    expect(resume).toMatch(/^\/propose-a-role#resume=[A-Za-z0-9_-]{43}$/);
+    // Editing never withdraws any more (the lead, 8 Dec 2026): it happens in place on the application's own form, so
+    // the door that withdrew it into a draft is gone, and the application waits exactly as it was.
+    expect((await send("/api/visitor/me/applications/opp-two/edit", "POST", {}, cookie)).status).toBe(404);
     const [two] = await read("SELECT status FROM open_role_proposals WHERE id = 'opp-two'");
-    expect(two.status).toBe("withdrawn");
-    const [draft] = await read("SELECT role_id, email, body FROM application_drafts ORDER BY created_at DESC LIMIT 1");
-    expect(draft.role_id).toBe("r-gate");
-    const kept = typeof draft.body === "string" ? JSON.parse(draft.body) : draft.body;
-    expect(kept).toMatchObject({ why: "I keep gates.", aim: "Open at dawn.", about: { based: "Dominical" }, email: "rowan@example.org" });
+    expect(two.status).toBe("confirmed");
 
     // Somebody else's application is never theirs to touch.
     await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('opp-other', 'Other', 'other@example.org', 'other@example.org', 'confirmed', '{}', 'h', NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -274,6 +312,62 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(((await (await send("/api/admin/visitors/invitations/promote", "POST", { ids: [req.visitorId] })).json()) as any).results[0].ok).toBe(false);
     expect((await me(cookie)).profile.invite.status).toBe("promoted");
     steward = false;
+  });
+
+  it("promotes onto an account already at the address: one never confirmed becomes the visitor's own first, an owned one is left as it is", async () => {
+    const make = async (id: string, email: string, more: Record<string, unknown>) => {
+      const row = { id, name: "Earlier Name", email, passwordHash: "h-earlier", tokenVersion: 3, bio: "Earlier words", avatar: "earlier.webp", prefs: { x: 1 }, paths: ["resident"], emailVerifiedAt: null, ...more };
+      await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [id, row.name, email]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await pool.query("INSERT INTO player_characters (id, village_id, user_id, archetype_key) VALUES (?, 'local', ?, 'building')", [`pc-${id}`, id]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      accounts.set(email, row);
+    };
+    const promote = async (name: string, email: string) => {
+      const c = await enterAndVerify(name, email);
+      return async () => {
+        await send("/api/visitor/me/invitation", "POST", {}, c);
+        steward = true;
+        const list = (await (await call("/api/admin/visitors/invitations")).json()) as { requests: any[] };
+        const id = list.requests.find((r) => r.email === email).visitorId;
+        const out = ((await (await send("/api/admin/visitors/invitations/promote", "POST", { ids: [id] })).json()) as any).results[0];
+        steward = false;
+        return out;
+      };
+    };
+    // Each account appears after the visitor proved the address.
+    const first = await promote("Lark Visitor", "lark@example.org");
+    await make("u-lark", "lark@example.org", {});
+    expect(await first()).toMatchObject({ ok: true });
+    const lark = accounts.get("lark@example.org");
+    expect(lark).toMatchObject({ id: "u-lark", name: "Lark Visitor", passwordHash: "", tokenVersion: 4, bio: "", avatar: null, prefs: {}, paths: [], membershipGranted: true });
+    expect(lark.emailVerifiedAt).toBeTruthy();
+    expect(await read("SELECT id FROM player_characters WHERE user_id = 'u-lark'")).toEqual([]);
+
+    for (const [who, more] of [["wade", { emailVerifiedAt: "2026-01-01T00:00:00.000Z" }], ["ivy", { membershipGranted: true }]] as const) {
+      const next = await promote(`${who} Visitor`, `${who}@example.org`);
+      await make(`u-${who}`, `${who}@example.org`, more);
+      expect(await next()).toMatchObject({ ok: true });
+      expect(accounts.get(`${who}@example.org`), who).toMatchObject({ name: "Earlier Name", passwordHash: "h-earlier", tokenVersion: 3, bio: "Earlier words", membershipGranted: true });
+      expect(await read("SELECT id FROM player_characters WHERE user_id = ?", [`u-${who}`])).toHaveLength(1);
+    }
+  });
+
+  it("promotes nobody onto an account whose address is another one: a plain answer, and the request still waits", async () => {
+    const theirs = await enterAndVerify("Ivy Visitor", "ivý@example.org"); // the case above made the account at ivy@example.org
+    await send("/api/visitor/me/invitation", "POST", {}, theirs);
+    steward = true;
+    const list = (await (await call("/api/admin/visitors/invitations")).json()) as { requests: any[] };
+    const req = list.requests.find((r) => r.email === "ivý@example.org");
+    expect(req.hasAccount).toBe(false);
+    letters.length = 0;
+    const res = await send("/api/admin/visitors/invitations/promote", "POST", { ids: [req.visitorId] });
+    steward = false;
+    expect(res.status).toBe(200);
+    const [out] = ((await res.json()) as any).results;
+    expect(out).toMatchObject({ id: req.visitorId, ok: false });
+    expect(out.message).not.toContain("example.org");
+    expect(letters).toEqual([]);
+    expect(await read("SELECT id FROM users WHERE email = 'ivy@example.org'")).toEqual([{ id: "u-ivy" }]);
+    expect((await me(theirs)).profile.invite.status).toBe("requested");
   });
 
   it("declines with words the visitor reads, and lets them ask again only after 30 days", async () => {
@@ -324,26 +418,5 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(await read("SELECT id FROM portal_entries WHERE email_key = 'gee@example.org'")).toHaveLength(1);
     const c = again.cookie.split(";")[0];
     expect((await me(c)).profile).toMatchObject({ email: "gee@example.org", viaGoogle: true });
-  });
-});
-
-describe("an application's answers as the form's draft", () => {
-  it("carries the applicant's own words, the roles and their terms, and nothing third-party", () => {
-    const d = draftFromApplication(
-      {
-        roles: [{ roleId: "r-a", commitmentPct: 40 }, { roleId: "r-b", commitmentPct: 20 }],
-        why: "Why.",
-        aim: "Aim.",
-        about: { based: "Here", languages: "es", story: "Story" },
-        links: [{ label: "Site", url: "https://example.org" }],
-        references: [{ name: "Somebody Else" }],
-        backgroundCheck: { needed: true },
-      },
-      { name: "Ana", email: "ana@example.org" },
-      new Date("2026-11-25T00:00:00Z"),
-    );
-    expect(d).toMatchObject({ why: "Why.", aim: "Aim.", name: "Ana", email: "ana@example.org", about: { based: "Here" }, terms: { commitmentPct: 40 }, extras: [{ roleId: "r-b", terms: { commitmentPct: 20 } }] });
-    expect(JSON.stringify(d)).not.toContain("Somebody Else");
-    expect(JSON.stringify(d)).not.toContain("backgroundCheck");
   });
 });

@@ -191,9 +191,25 @@ export function parseBlocks(markdown: string): Block[] {
  * The words a value brings are not expanded again here, so a recap that
  * happens to contain `{{recap.body}}` cannot repeat itself.
  */
+/**
+ * A button whose target is exactly one of these fields takes the words in the field beside it when that has a value, so a sender can say
+ * what the button does NOW ("See the gathering" for a gathering with a price) without a second template. With no value the template's own
+ * label stands, byte for byte. The label is plain words: braces are dropped, so nothing it carries can be read as a token.
+ */
+export const BUTTON_LABEL_FIELDS: Readonly<Record<string, string>> = { "nextGathering.rsvpLink": "nextGathering.rsvpLabel" };
+
 export function expandFields(blocks: Block[], values: MergeValues): Block[] {
   const out: Block[] = [];
   for (const block of blocks) {
+    if (block.type === "cta") {
+      const target = loneToken(block.href);
+      const labelKey = target ? BUTTON_LABEL_FIELDS[target] : undefined;
+      const label = labelKey ? values[labelKey] : undefined;
+      if (typeof label === "string" && label.trim()) {
+        out.push({ ...block, label: label.replace(/[{}]/g, "").trim() });
+        continue;
+      }
+    }
     const key = block.type === "p" ? loneToken(block.text) : null;
     const field = key ? MERGE_FIELDS_BY_KEY[key] : undefined;
     if (key && field && (field.type === "markdown" || field.type === "links")) {

@@ -236,23 +236,25 @@ export interface ResolvedAudience {
   note: string | null;
 }
 
-/** Contacts for a set of person keys: guests by their contact, members by their account. */
-async function contactsOfPeople(deps: LettersDeps, people: Array<{ userId: string | null; contactId: string | null }>): Promise<AudienceContact[]> {
+/** A contact in a group, with the account it stands for where the group names accounts: a letter reaches each account once. */
+type GroupContact = AudienceContact & { forAccount?: string };
+
+/** Contacts for a set of person keys: guests by their contact, members by their account, the one at its main address first. */
+async function contactsOfPeople(deps: LettersDeps, people: Array<{ userId: string | null; contactId: string | null }>): Promise<GroupContact[]> {
   const pool = deps.getPool();
   const contactIds = Array.from(new Set(people.map((p) => p.contactId).filter((v): v is string => Boolean(v))));
   const userIds = Array.from(new Set(people.filter((p) => !p.contactId && p.userId).map((p) => p.userId as string)));
-  const byId = await contactsByIds(pool, contactIds);
-  const byUser = await contactsByUserIds(pool, userIds);
-  const linked = new Set(byUser.map((c) => c.userId));
-  // A member whose contact was made before they had an account is found by address.
-  const unlinked: string[] = [];
+  const byId = (await contactsByIds(pool, contactIds)).map((c) => ({ ...c, forAccount: c.userId ?? undefined }));
+  const byUser = (await contactsByUserIds(pool, userIds)).map((c) => ({ ...c, forAccount: String(c.userId) }));
+  // The contact at a member's main address may have been made before they had an account, so it is found by address.
+  const mains = new Map<string, string>();
   for (const uid of userIds) {
-    if (linked.has(uid)) continue;
     const m = await deps.people.members.byId(uid).catch(() => null);
     const key = m?.email ? emailKeyOf(String(m.email)) : "";
-    if (key) unlinked.push(key);
+    if (key) mains.set(key, uid);
   }
-  return [...byId, ...byUser, ...(await contactsByEmailKeys(pool, unlinked))];
+  const byMain = (await contactsByEmailKeys(pool, Array.from(mains.keys()))).map((c) => ({ ...c, forAccount: mains.get(c.emailKey) }));
+  return [...byId, ...byMain, ...byUser];
 }
 
 /**
@@ -276,7 +278,7 @@ export function pickApplicants(all: readonly LetterApplicant[], a: ApplicantAudi
 }
 
 /** The people the audience names, before anybody is left out. */
-async function groupOf(deps: LettersDeps, a: LetterAudience): Promise<{ contacts: AudienceContact[]; size: number; note: string | null }> {
+async function groupOf(deps: LettersDeps, a: LetterAudience): Promise<{ contacts: GroupContact[]; size: number; note: string | null }> {
   const pool = deps.getPool();
   switch (a.kind) {
     case "everyone": {
@@ -322,14 +324,17 @@ async function groupOf(deps: LettersDeps, a: LetterAudience): Promise<{ contacts
 export async function resolveAudience(deps: LettersDeps, a: LetterAudience): Promise<ResolvedAudience> {
   const group = await groupOf(deps, a);
   const seen = new Set<string>();
+  const reached = new Set<string>();
   const recipients: AudienceContact[] = [];
   let stopped = 0;
   for (const c of group.contacts) {
-    if (seen.has(c.emailKey)) continue;
+    if (seen.has(c.emailKey) || (c.forAccount && reached.has(c.forAccount))) continue;
     seen.add(c.emailKey);
     const verdict = await permissionFor(deps.people, c.emailKey, "letters", c.id);
-    if (verdict.allowed) recipients.push(c);
-    else if (verdict.reason === "suppressed") stopped += 1;
+    if (verdict.allowed) {
+      recipients.push(c);
+      if (c.forAccount) reached.add(c.forAccount);
+    } else if (verdict.reason === "suppressed") stopped += 1;
   }
   recipients.sort((x, y) => (x.name ?? x.email).localeCompare(y.name ?? y.email) || x.emailKey.localeCompare(y.emailKey));
   return { recipients, inGroup: group.size, leftOut: Math.max(0, group.size - recipients.length), stopped, note: group.note };

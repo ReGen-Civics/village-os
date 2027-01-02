@@ -22,6 +22,8 @@ import { hasListingColumn, rolesWithListing } from "../repos/agentProposals";
 import { pageSpecForSection } from "../../shared/pageContent";
 import { pageChanges, plainChanges, rebasePage, rebasePlain, type PlainChanges } from "../../shared/approvalChanges";
 import { refusalWords } from "./refuse";
+import { VARIABLES } from "../../shared/gameVariables";
+import { readRoleIds, roleIdsIn, roleIdsShort, roleIdsText, type RoleIdsView } from "../../shared/roleIdsValue";
 
 /**
  * A page's words named as Admin Pages names the page ("the Team page" for `page-team`), never by its content key (QA
@@ -66,6 +68,59 @@ const refuse = (subject: string): Filing | null => {
   const never = neverProposable(subject);
   return never ? { ok: false, error: never.words } : null;
 };
+
+// ── A setting that holds role ids, read as role names ───────────────────────
+
+const VARIABLE_PATH = /^\/api\/admin\/variables\/([^/?#]+)$/;
+const valueOf = (c: InboxCall | null | undefined): string => {
+  const v = (c?.body as { value?: unknown } | undefined)?.value;
+  return typeof v === "string" ? v : "";
+};
+
+/**
+ * The setting a card's stored call sets, when that setting holds role ids (`valueKind: "roleIds"`), with its value before
+ * and after. Read from the call, so a card filed before names were shown reads with names too. Null for anything else.
+ */
+export function roleIdsSetting(body: InboxBody | null): { key: string; label: string; before: string; after: string } | null {
+  const m = VARIABLE_PATH.exec(String(body?.call?.path ?? ""));
+  if (!m) return null;
+  let key: string;
+  try {
+    key = decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+  const def = VARIABLES.find((d) => d.key === key);
+  if (!def || def.valueKind !== "roleIds") return null;
+  return { key, label: def.label, before: valueOf(body?.revert), after: valueOf(body?.call) };
+}
+
+/** Every role id the cards' role-id settings name, before and after, for one read of the chart. */
+export function roleIdsOnCards(bodies: readonly (InboxBody | null)[]): string[] {
+  const ids = new Set<string>();
+  for (const b of bodies) {
+    const s = roleIdsSetting(b);
+    if (s) for (const id of [...roleIdsIn(s.before), ...roleIdsIn(s.after)]) ids.add(id);
+  }
+  return Array.from(ids);
+}
+
+/**
+ * A role-id setting's card as people read it (the lead, 8 Dec 2026): the title names the roles, shortened ("Set The
+ * roles that consent ... to the Source Steward and 6 more"), the before and after name every role, and `roles` carries
+ * each id with its name, or null for an id that names no role, so the card can list them and keep the ids to hand.
+ */
+export function roleIdsCard(s: NonNullable<ReturnType<typeof roleIdsSetting>>, nameOf: (id: string) => string | null | undefined): {
+  title: string;
+  words: { what: string; before: string; after: string };
+  roles: { before: RoleIdsView; after: RoleIdsView };
+} {
+  const before = readRoleIds(s.before, nameOf);
+  const after = readRoleIds(s.after, nameOf);
+  // "Set the roles that consent ...": a label that opens with "The" reads mid-sentence.
+  const named = s.label.replace(/^The /, "the ");
+  return { title: `Set ${named} to ${roleIdsShort(after)}`, words: { what: s.label, before: roleIdsText(before), after: roleIdsText(after) }, roles: { before, after } };
+}
 
 // ── Filing ───────────────────────────────────────────────────────────────────
 

@@ -269,7 +269,23 @@ export type Capability =
   // opens no decision: adopting, declining, terms, a stage move, a reply, a
   // letter, the desk's settings and role cards all stay with the doors that had
   // them. Role-only (no stage unlocks it) and badge-grantable.
-  | "applicants.read"; // see everything in the onboarding process, and write your own interview notes and scores
+  | "applicants.read" // see everything in the onboarding process, and write your own interview notes and scores
+  // ── The crowdpool steward (crowdpool program C9, 2026-12-12) ─────────────
+  //
+  // The village's own crowdpool campaign: its settings, lots and needs, the
+  // answer to each offer (shortlist, waitlist, decline, each with a reason),
+  // "accept all shortlisted offers" (R4), offering a freed place in waitlist
+  // order, and the share switch. Held by a role; admins pass as the gate says.
+  // It moves no token: deliveries issue through the ledger's own doors.
+  | "crowdpool.manage" // keep the village's crowdpool: its settings, the answer to each offer, and accept all
+  // ── The camp (module `camp`, the lead, 25 Dec 2026) ─────────────────────
+  //
+  // An invited gathering of several days. `camp.desk` is the team that plans it: they read the list, vote,
+  // and mark who reached out and what was sent. `camp.host` holds it: they decide who is invited, shape the
+  // schedule, read what a guest told only the hosts, make private links and send the invitation. A host may
+  // do everything the desk may. Neither moves a token or opens any other door.
+  | "camp.desk" // plan the camp: read the list, vote, mark what was said and sent
+  | "camp.host"; // hold the camp: decide, shape the schedule, read what guests told the hosts, send invitations
 
 /**
  * The canonical list, as a VALUE: badge validation and unlock diffs iterate
@@ -337,6 +353,9 @@ export const ALL_CAPABILITIES: Capability[] = [
   "operator.recover",
   "qa.live_view",
   "applicants.read",
+  "crowdpool.manage",
+  "camp.desk",
+  "camp.host",
 ];
 
 /**
@@ -420,6 +439,9 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "operator.recover": "Run the village's repair tools",
   "qa.live_view": "See the live game read-only, signed in as yourself, through a personal QA token",
   "applicants.read": "See everything in the onboarding process, and write your own interview notes and scores",
+  "crowdpool.manage": "Keep the village's crowdpool: its settings and lots, the answer to each offer, and accepting the shortlist",
+  "camp.desk": "Plan the camp: read the guest list, vote, and mark who reached out and what was sent",
+  "camp.host": "Hold the camp: decide who is invited, shape the schedule, read what guests tell the hosts, and send invitations",
 };
 
 /**
@@ -814,6 +836,14 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
   // so an administrator is never turned away by it and there is no "past" to reach. Its
   // holders are the members a badge or a role names (Rye, 29 Nov 2026).
   "applicants.read": false,
+  // FALSE until Rye's word (crowdpool spec S4, constitution I.10): a governance power can pass
+  // to the village (I.9), and a NEW transferable power needs the founder to say so. Until then a
+  // village vote still takes any act with no live holder (0.3), as the gate already does.
+  "crowdpool.manage": false,
+  // FALSE until Rye's word, for the reason the line above gives: a new power passes to the village only when the
+  // founder says so. Both are a job for the weeks around one gathering, held by a role or a badge.
+  "camp.desk": false,
+  "camp.host": false,
 };
 
 /**
@@ -830,7 +860,7 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * ── THIS IS A READING OF THOSE WORDS, AND IT HAS A PRODUCT CONSEQUENCE ─────
  *
  * "All powers" is read here as ALL TRANSFERABLE POWERS, which is 34 keys
- * today. The other 26 are not withheld from anybody: they are personal acts
+ * today. The other 29 are not withheld from anybody: they are personal acts
  * and deployment plumbing that were never anyone's to hold, and `TRANSFERABLE`
  * carries the reasoning key by key.
  *
@@ -892,7 +922,11 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * back, a way of looking given by the QA seat, which moved only the second:
  * 34 and 25. `applicants.read` (Rye, 29 Nov 2026) was born held back for the
  * same reason, a way of looking given by a badge, which moved only the second:
- * 34 and 26.
+ * 34 and 26. `crowdpool.manage` (the crowdpool program, 12 Dec 2026) was born
+ * held back until Rye gives his word on it (the crowdpool spec's S4, I.10),
+ * which moved only the second: 34 and 27. `camp.desk` and `camp.host` (the
+ * camp, 25 Dec 2026) were born held back until Rye gives his word on them,
+ * which moved only the second: 34 and 29.
  *
  * This sentence was itself wrong for one batch, and it is the reason the check
  * below reads the WHOLE paragraph rather than three sentences. It claimed
@@ -1141,6 +1175,12 @@ export const DENIABLE: Record<Capability, boolean> = {
   // A job too: reading the onboarding process, and keeping one's own interview notes and
   // scores, as a welcome guide or interviewer. A warning may pause it; it decides nothing.
   "applicants.read": true,
+  // A job: keeping the crowdpool's answers and its shortlist. A warning pauses it and takes
+  // nothing the member holds as a say; their own offer is untouched.
+  "crowdpool.manage": true,
+  // Two jobs around one gathering. Pausing either takes nothing the member holds as a say.
+  "camp.desk": true,
+  "camp.host": true,
 };
 
 /**
@@ -1312,6 +1352,13 @@ export const BADGE_GRANTABLE: Record<Capability, boolean> = {
   // that we can give to any member"). It reads, and writes only its holder's own notes and
   // scores, so a badge is the honest way to give it.
   "applicants.read": true,
+  // FALSE: held by a role (crowdpool program C9). It answers people's offers to co-found the
+  // village and opens "accept all", so the village names who holds it through a role it can see.
+  "crowdpool.manage": false,
+  // TRUE: a camp is planned and hosted by whoever the village asks for those weeks, and a badge is the light way to
+  // ask. Neither reaches past the camp's own page.
+  "camp.desk": true,
+  "camp.host": true,
 };
 
 /**
@@ -1659,13 +1706,14 @@ export function hasCapability(cap: Capability, ctx: CapabilityCtx): boolean {
 //
 //   runs     the room's facilitator, or an admin
 //   notes    whoever runs it, or the room's secretary
-//   settles  resolving an item: the facilitator, the secretary, whoever
-//            brought the item, or an admin (`maySettleRoomItem`); dismissing
-//            one for a circle, the same people
-//   dismiss  an item for no circle shows in every room, so it is dismissed
-//            only by whoever brought it, or a host of a session that has it
-//            on its agenda (`mayDismissRoomItem`; the lead, 8 Dec 2026, QA
-//            finding 39). An admin is not enough here.
+//   settles  resolving or dismissing an item for a circle: the facilitator,
+//            the secretary, whoever brought the item, or an admin
+//            (`maySettleRoomItem`)
+//   no circle  an item for no circle shows in every room, so it is resolved
+//            or dismissed only by whoever brought it, or a host of a session
+//            that has it on its agenda (`mayResolveOrDismissRoomItem`; the
+//            lead, 8 Dec 2026, QA findings 39 for Dismiss and 52 for
+//            Resolve). An admin is not enough here.
 //
 // The sessions code adds what is its own business on top: the room is open,
 // the person is in it, the item fits the room's circle.
@@ -1702,10 +1750,11 @@ export function maySettleRoomItem(rights: RoomRights, broughtIt: boolean): boole
 }
 
 /**
- * May they dismiss an item from this room. An item for a circle: as `maySettleRoomItem`. An item for no circle shows in
- * every room, so only whoever brought it, or a host (facilitator or secretary) of a session that has it on its agenda.
+ * May they resolve or dismiss this item from this room. An item for a circle: as `maySettleRoomItem`. An item for no
+ * circle shows in every room, so only whoever brought it, or a host (facilitator or secretary) of a session that has
+ * it on its agenda (QA findings 39 and 52).
  */
-export function mayDismissRoomItem(rights: RoomRights, item: { broughtIt: boolean; hasCircle: boolean; onThisAgenda: boolean }): boolean {
+export function mayResolveOrDismissRoomItem(rights: RoomRights, item: { broughtIt: boolean; hasCircle: boolean; onThisAgenda: boolean }): boolean {
   if (item.hasCircle) return maySettleRoomItem(rights, item.broughtIt);
   return item.broughtIt || (item.onThisAgenda && (rights.facilitates || rights.secretary));
 }

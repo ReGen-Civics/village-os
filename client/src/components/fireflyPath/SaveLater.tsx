@@ -16,6 +16,8 @@ export interface SaveLaterState {
   saved: DraftSaved | null;
   url: string | null;
   problem: SaveResult | null;
+  /** Their photo was too big to go in the saved copy. */
+  photoLeftOut?: boolean;
 }
 
 export default function SaveLater({ state, onSave, email }: { state: SaveLaterState; onSave: () => void; email: string }) {
@@ -96,10 +98,23 @@ export default function SaveLater({ state, onSave, email }: { state: SaveLaterSt
             </button>
           </div>
           <p className={HINT}>{emailLine}</p>
+          {state.photoLeftOut && <p className={HINT} data-photo-left-out="">{t({ message: "Your photo is too big for the saved copy, so add it again when you come back.", context: "founding application, save and finish later: the photo did not fit" })}</p>}
           <p className={HINT}>{t({ message: `Keep it to yourself: anyone with the link can open your saved answers. We keep it for ${days} days after your last save, and nothing reaches the team until you send.`, context: "founding application, save and finish later" })}</p>
         </div>
       )}
     </div>
+  );
+}
+
+/** Over the list of roles: a link to finish later that did not open its proposal. */
+export function NotOpened({ problem }: { problem: SaveResult | null }) {
+  const { t } = useLingui();
+  return (
+    <p role="alert" className={`mt-6 ${TILE} text-sm text-foreground`} data-draft-not-opened="">
+      {problem && !problem.ok && problem.error === "gone"
+        ? t({ message: "This saved proposal is no longer kept. Save again to start a new link.", context: "founding application, save and finish later: draft gone" })
+        : t({ message: "Your saved proposal did not open. Reload the page to try again.", context: "founding application, save and finish later: the link did not open" })}
+    </p>
   );
 }
 
@@ -109,6 +124,7 @@ export function ResumedNote() {
   return (
     <p role="status" className={`mt-3 ${TILE} text-sm text-foreground`} data-draft-resumed="">
       {t({ message: "Your proposal is saved. Pick up where you left off.", context: "founding application, opened from a save and finish later link" })}
+      <span className="mt-1 block">{t({ message: "Check that your files and photo are still here.", context: "founding application: over words that came back" })}</span>
     </p>
   );
 }

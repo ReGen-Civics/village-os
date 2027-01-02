@@ -112,6 +112,7 @@ export interface VariableDef {
   withheld?: true;
   membersOnly?: true;
   movedToSecret?: string;
+  valueKind?: "roleIds";
 ${extraField}}
 
 export const VARIABLES: VariableDef[] = ${JSON.stringify(variables, null, 2)};

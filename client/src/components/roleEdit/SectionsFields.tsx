@@ -191,19 +191,22 @@ function RelatedRolesField({ value, roles, onChange }: { value: string[]; roles:
 }
 
 /**
- * `focusCeiling`: the editor was opened from an admin's "No pay ceiling set yet" note (NoCeilingNote.tsx, the lead,
- * 1 Dec 2026). The ceiling's amount takes the focus, scrolled into view, and while the card still has none the field
- * says so. Only that note passes it, and only an admin is ever sent the note.
+ * `focusField`: the editor was opened from a note on the card (NoCeilingNote.tsx): "ceiling" from an admin's "No pay
+ * ceiling set yet" (the lead, 1 Dec 2026), "applyBy" from "The last day to apply has passed". That field takes the focus,
+ * scrolled into view, and while the card still has no ceiling the ceiling field says so. Only those notes pass it.
  */
-export default function SectionsFields({ value, start, onChange, roles = [], focusCeiling = false }: { value: SectionsForm; start: SectionsForm; onChange: (v: SectionsForm) => void; roles?: ReadonlyArray<{ id: string; name: string }>; focusCeiling?: boolean }) {
+export type FocusField = "ceiling" | "applyBy";
+
+export default function SectionsFields({ value, start, onChange, roles = [], focusField }: { value: SectionsForm; start: SectionsForm; onChange: (v: SectionsForm) => void; roles?: ReadonlyArray<{ id: string; name: string }>; focusField?: FocusField }) {
   const { t } = useLingui();
   const ceilingRef = useRef<HTMLInputElement>(null);
+  const applyByRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const el = ceilingRef.current;
-    if (!focusCeiling || !el) return;
+    const el = focusField === "ceiling" ? ceilingRef.current : focusField === "applyBy" ? applyByRef.current : null;
+    if (!el) return;
     if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center" });
     el.focus({ preventScroll: true });
-  }, [focusCeiling]);
+  }, [focusField]);
   const set = <K extends keyof SectionsForm>(k: K, v: SectionsForm[K]) => onChange({ ...value, [k]: v });
   const same = (k: keyof SectionsForm) => JSON.stringify(value[k]) === JSON.stringify(start[k]);
   const total = value.payShape.reduce((n, x) => n + (Number(x.pct) || 0), 0);
@@ -230,7 +233,7 @@ export default function SectionsFields({ value, start, onChange, roles = [], foc
         <MicInput className={INPUT} value={value.where} maxLength={SECTION_LIMITS.whereChars} onChange={(e) => set("where", e.target.value)} aria-label={SECTION_WORDS.where} data-editor-where="" />
       </Field>
       <Field label={SECTION_WORDS.applyBy} changed={!same("applyBy")}>
-        <input type="date" className={INPUT} value={value.applyBy} onChange={(e) => set("applyBy", e.target.value)} aria-label={SECTION_WORDS.applyBy} data-editor-apply-by="" />
+        <input ref={applyByRef} type="date" className={INPUT} value={value.applyBy} onChange={(e) => set("applyBy", e.target.value)} aria-label={SECTION_WORDS.applyBy} data-editor-apply-by="" />
       </Field>
       <Field label={SECTION_WORDS.onboarding} changed={!same("onboarding")}>
         <p className={LEDE}>{t({ message: "The first steps once someone is chosen, one per line. Empty: the village's own steps show.", context: "role editor: how to write the onboarding steps" })}</p>
@@ -295,7 +298,7 @@ export default function SectionsFields({ value, start, onChange, roles = [], foc
             ))}
           </select>
         </div>
-        {focusCeiling && !start.ceilingAmount.trim() && (
+        {focusField === "ceiling" && !start.ceilingAmount.trim() && (
           <p className="mt-1 text-sm font-semibold text-notice" data-no-ceiling-editor="">
             <Trans context="role editor: an admin opened it to set the missing pay ceiling">No pay ceiling set yet</Trans>
           </p>

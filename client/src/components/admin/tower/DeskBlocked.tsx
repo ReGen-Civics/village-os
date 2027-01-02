@@ -13,8 +13,8 @@ export interface DeskBlockedProps {
   holders: readonly string[];
   /** Opens one of Admin's tabs. */
   onOpenTab: (tab: string) => void;
-  /** Opens the Tower's own Connection, or the Mail settings room where the Tower has none. */
-  onOpenConnection: () => void;
+  /** Opens the Tower's own Connection, or the Mail settings room where the Tower has none. Null: the sentence alone. */
+  onOpenConnection: (() => void) | null;
   /** Puts the cursor back on the choice of who it goes to. */
   onChooseAgain: () => void;
   /** Switches the desk to "at a time" and opens the time field. */
@@ -38,9 +38,11 @@ export default function DeskBlocked({ block, words, holders, onOpenTab, onOpenCo
       {block.kind === "not-connected" && (
         <>
           <p className="font-semibold text-foreground">{words.notConnected}</p>
-          <div className={doors}>
-            <button type="button" onClick={onOpenConnection} className={BTN_SECONDARY}>{words.openConnection}</button>
-          </div>
+          {onOpenConnection && (
+            <div className={doors}>
+              <button type="button" onClick={onOpenConnection} className={BTN_SECONDARY}>{words.openConnection}</button>
+            </div>
+          )}
         </>
       )}
       {block.kind === "limit" && (

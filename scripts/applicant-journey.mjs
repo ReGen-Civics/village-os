@@ -138,10 +138,15 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
   page.on("domcontentloaded", dcl);
   try {
     let response;
-    // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
-    // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
-    // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
-    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+    // A new tab starts on an about:blank the browser made itself, and Playwright never navigated there. In Firefox, the
+    // first navigation sent from that page can have its lifecycle lost: the document arrives whole, the app draws, and
+    // Playwright never hears that the tab moved, so goto times out and no locator matches (the signature of every
+    // Firefox failure here: "domcontentloaded" at +0.0s before the request, then 200, then nothing). Waiting for that
+    // blank page's "load" did not help, because it resolves at once. Navigating to about:blank first, as a navigation
+    // of Playwright's own, does: measured on 9 Dec 2026 with Firefox 155 (Playwright 1.63.0) against the built app,
+    // four cores busy, a fresh context's first tab sent to the confirm link lost 36 of 200 with the wait for "load"
+    // and 0 of 400 with this (in-page navigation also lost 0 of 100; a context's second tab still lost 20 of 100).
+    if (page.url() === "about:blank") await page.goto("about:blank", { timeout });
     try {
       response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     } catch (e) {
@@ -344,14 +349,16 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           record(p.label, "desk shows the three answers", ok ? "passed" : "failed", row ? `location ${JSON.stringify(row.location)}, years ${row.experienceYears}, would live ${row.wouldLive}` : "the proposal is not on the desk");
         }
         record(p.label, "confirm", "passed", `"${drawn.h1}"; a status link ${statusHref ? "is" : "is NOT"} on the screen`);
-        // The same link opened again, as a person does from their mail a day later to find where things stand.
+        // The same link opened again, as a person does from their mail a day later to find where things stand: it says the
+        // proposal is in, and leads to its page (23 Dec 2026).
         {
           const again = await fresh.newPage();
           await openPage(again, confirmUrl, p.label, "h1");
           await again.waitForTimeout(2500);
           const d = await whatIsDrawn(again);
           // Since #2060 the words say the application may already be in; before it they only said to send again.
-          const saysIn = /already with us|ya est[aá] con nosotros/i.test(d.text);
+          const leads = (await again.locator("[data-status-link]").first().getAttribute("href").catch(() => null)) ?? "";
+          const saysIn = /already with us|ya est[aá] con nosotros/i.test(d.text) && leads.startsWith("/application-status/");
           const sendsOnly = !saysIn && /send your application again|env[ií]e su solicitud de nuevo/i.test(d.text);
           record(p.label, "confirm link twice", saysIn ? "passed" : sendsOnly ? "known" : "failed", `the second open says: "${d.h1}": ${d.text.slice(0, 260)}`);
           retire(again);

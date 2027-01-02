@@ -55,7 +55,7 @@ import type { PostResult } from "../../../shared/comms/contracts";
 import { pathJourneyKey } from "../../../shared/comms/defaults/journeys";
 import { pathTitle } from "../../../shared/comms/defaults/templates";
 import { guestPersonKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhenBoth, localizedValue, type MergeValues } from "../../../shared/comms/mergeFields";
 import { windowZone, nextInWindow } from "../../../shared/comms/quietHours";
 import { nextGatheringOrder, type NextCandidate } from "../../../shared/comms/recap";
 import { villagePathLabel } from "../villagePaths";
@@ -87,8 +87,9 @@ import { noticePathHandoff, pathHandoffKey } from "./notices";
 import { pathIdOfJourney, PATHWAY_OF_PATH } from "./paths";
 import type { MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
-import { rsvpNextLink, type NextGathering } from "./recaps";
+import { nextGatheringLinkValues, type NextGathering } from "./recaps";
 import { loadEmailVillage, renderTemplate } from "./render";
+import { recipientLanguages } from "./recipientLanguage";
 import { readCommsSettings } from "./settings";
 
 // ── What this file is handed ────────────────────────────────────────────────
@@ -125,12 +126,16 @@ export function pathNameOf(pathId: string): string {
   return villagePathLabel(pathId) ?? pathTitle(pathId);
 }
 
-/** The next step on each shipped path, in a few words, and where it is taken. A fork's own path falls back to its page. */
-const NEXT_STEPS: Readonly<Record<string, { step: string; route: string }>> = {
-  resident: { step: "tell us what you're looking for", route: "/reserve" },
-  investor: { step: "ask for the investor packet", route: "/investor" },
-  steward: { step: "see the roles that are open and raise a hand", route: "/steward" },
-  "prosperity-creator": { step: "tell us what you'd like to build", route: "/work-with-us" },
+/**
+ * The next step on each shipped path, in a few words, and where it is taken. A fork's own path falls back to its page. The step is written in
+ * both languages (`stepEs`), and the render picks the ONE it decided for the email (`{ localized }`, shared/comms/mergeFields.ts), so a Spanish
+ * email never carries an English step. The Spanish words are the site's own (es.po: "paquete", "inversionistas", "roles", "levantó la mano").
+ */
+const NEXT_STEPS: Readonly<Record<string, { step: string; stepEs: string; route: string }>> = {
+  resident: { step: "tell us what you're looking for", stepEs: "cuéntenos qué busca", route: "/reserve" },
+  investor: { step: "ask for the investor packet", stepEs: "pida el paquete para inversionistas", route: "/investor" },
+  steward: { step: "see the roles that are open and raise a hand", stepEs: "vea los roles abiertos y levante la mano", route: "/steward" },
+  "prosperity-creator": { step: "tell us what you'd like to build", stepEs: "cuéntenos qué le gustaría construir", route: "/work-with-us" },
 };
 
 // ── The person a journey is about ───────────────────────────────────────────
@@ -189,7 +194,7 @@ export async function nextGatheringFor(deps: PathPartsDeps, guest: boolean, at: 
   const order = nextGatheringOrder(real, { eventId: "", occurrenceKey: "", now: at, layers });
   for (const c of order.slice(0, guest ? NEXT_GUEST_TRIES : 1)) {
     if (guest && (await guestDoorFacts(guestDepsOf(deps), c.id, c.occurrenceKey)).refusal) continue;
-    return { eventId: c.id, occurrenceKey: c.occurrenceKey, title: c.title, startsAt: new Date(c.startsAt) };
+    return { eventId: c.id, occurrenceKey: c.occurrenceKey, title: c.title, startsAt: new Date(c.startsAt), seatPrice: Math.max(0, Math.trunc(Number(c.seatPrice ?? 0))), seatTokenName: (c as { seatTokenName?: string | null }).seatTokenName ?? null };
   }
   return null;
 }
@@ -308,11 +313,11 @@ async function nextGatheringValues(deps: PathPartsDeps, ctx: VarsContext): Promi
   const at = ctx.now.getTime();
   const next = await nextGatheringFor(deps, !personOf(ctx)?.userId, at);
   if (!next) return {};
-  const link = rsvpNextLink(deps.postOffice.origin(), next, personKey, at);
+  const link = nextGatheringLinkValues(deps.postOffice.origin(), next, personKey, at);
   return {
     "nextGathering.title": next.title,
-    "nextGathering.when": gatheringWhen(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null).when,
-    ...(link ? { "nextGathering.rsvpLink": link } : {}),
+    "nextGathering.when": gatheringWhenBoth(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null).when,
+    ...(link ?? {}),
   };
 }
 
@@ -323,7 +328,7 @@ export async function pathValues(deps: PathPartsDeps, pool: Pool, pathId: string
   const base = site.replace(/\/+$/, "");
   return {
     "path.name": pathNameOf(pathId),
-    ...(next ? { "path.nextStep": next.step, ...(base ? { "path.nextStepLink": `${base}${next.route}` } : {}) } : {}),
+    ...(next ? { "path.nextStep": localizedValue(next.step, next.stepEs), ...(base ? { "path.nextStepLink": `${base}${next.route}` } : {}) } : {}),
     ...(contact.roleName ? { "path.contactName": contact.roleName } : {}),
     ...(pathInbox(deps, pathId) ? { "path.contactEmail": pathInbox(deps, pathId)! } : {}),
   };
@@ -425,6 +430,7 @@ export async function runPathRungs(deps: PathPartsDeps): Promise<{ looked: numbe
   if (deps.commsLifecycle() === "off") return out;
   const pool = deps.getPool();
   let village: Awaited<ReturnType<typeof loadEmailVillage>> | null = null;
+  const languages = recipientLanguages(pool);
   for (const pathId of villagePathIds()) {
     if (!hasLadder(pathId)) continue;
     const status = await journeyStatus({ getPool: deps.getPool }, pathJourneyKey(pathId));
@@ -450,7 +456,7 @@ export async function runPathRungs(deps: PathPartsDeps): Promise<{ looked: numbe
         "path.rung": reached?.name ?? "",
         ...(firstNameOf(contact.name) ? { "person.firstName": firstNameOf(contact.name) as string, "person.name": contact.name as string } : {}),
       };
-      const email = await renderTemplate("path.rung", vars, { getPool: deps.getPool, village, contactId: contact.id, kind: "paths" });
+      const email = await renderTemplate("path.rung", vars, { getPool: deps.getPool, village, contactId: contact.id, kind: "paths", languages });
       const quietStart = numberVar("comms.quiet_start_hour");
       const quietEnd = numberVar("comms.quiet_end_hour");
       await post(deps.postOffice, {

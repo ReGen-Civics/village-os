@@ -25,7 +25,8 @@ import { Check } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { FernUnfurl } from "@/components/journey/nature";
 import { BTN_SECONDARY, H2, HINT, TILE } from "@/components/journey/look";
-import { FIRST_DAYS, fourteenDays, moveDay, type StripPath, type StripStep } from "./fourteenDays";
+import { firstDaysLine, sayPathLine } from "@shared/yourPath";
+import { FIRST_DAYS, dateOfDay, fourteenDays, moveDay, type StripPath, type StripStep } from "./fourteenDays";
 
 /** A step's link: a page of this site opens in place, an https address in a new tab that is never handed this page. */
 export function StepLink({ link }: { link: { label: string; href: string } }) {
@@ -74,7 +75,13 @@ export default function FirstFourteenDays({
   };
 
   const next = strip.next;
-  const nextDate = next ? fmt(strip.days[Math.min(total, Math.max(1, next.dueDay)) - 1].date, locale, { weekday: "long", day: "numeric", month: "long" }) : "";
+  // Who it is with and when, in the path card's own words (shared/yourPath.ts), so the two read as one voice.
+  const nextLine = next
+    ? sayPathLine(
+        firstDaysLine({ title: next.title, dueOn: dateOfDay(path.openedOn, Math.max(1, next.dueDay)), day: next.dueDay, ...(next.mayTick ? {} : { with: next.ownerName }) }, dateOfDay(path.openedOn, path.day)),
+        locale,
+      )
+    : "";
 
   return (
     <div data-first-fourteen="" data-day={path.day} className="flex flex-col gap-5">
@@ -84,11 +91,7 @@ export default function FirstFourteenDays({
         {strip.whole ? null : next ? (
           <p className="max-w-xl text-foreground" data-next-step={next.key}>
             <span className="font-semibold">{t({ message: `Next: ${next.title}`, context: "first fourteen days strip, the next step" })}</span>{" "}
-            <span className="text-muted-foreground">
-              {next.ownerName
-                ? t({ message: `With ${next.ownerName}, by ${nextDate}.`, context: "first fourteen days strip, who the next step is with and when" })
-                : t({ message: `By ${nextDate}.`, context: "first fourteen days strip, when the next step is due" })}
-            </span>
+            <span className="text-muted-foreground">{nextLine}</span>
           </p>
         ) : null}
       </div>

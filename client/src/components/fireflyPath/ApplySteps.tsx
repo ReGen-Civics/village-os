@@ -95,7 +95,7 @@ export function StepMark({ labels, now, reached, onGo }: { labels: readonly stri
   );
 }
 
-type ChoiceRole = { id: string; name: string; circle: string; aim: string | null; opensLater?: boolean; held?: boolean };
+type ChoiceRole = { id: string; name: string; circle: string; aim: string | null; opensLater?: boolean; held?: boolean; full?: boolean };
 
 /**
  * With no role named: the open roles, each one door. One application is for one role.
@@ -140,6 +140,8 @@ function RoleDoors({ roles, onPick }: { roles: ReadonlyArray<ChoiceRole>; onPick
               <span className="text-xs uppercase tracking-widest text-muted-foreground">{r.circle}</span>
               <span className="break-words font-display text-xl leading-tight">{t({ message: `Make a proposal: ${r.name}`, context: "founding application choose" })}</span>
               {r.aim && <span className="break-words text-sm font-normal text-muted-foreground">{r.aim}</span>}
+              {/* Its seats are full (rehearsal finding 19): said before the applicant picks it. */}
+              {r.full && <span className="break-words text-sm font-normal text-muted-foreground" data-role-full={r.id}>{t({ message: "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.", context: "application form: a role whose places are all taken" })}</span>}
             </span>
             <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
           </button>
@@ -149,8 +151,11 @@ function RoleDoors({ roles, onPick }: { roles: ReadonlyArray<ChoiceRole>; onPick
   );
 }
 
-/** Step 1: each way ticked by the applicant. The note shows while any is open, and the step never locks. */
-export function KnowUsStep({ ways, note, ticked, onChange, links }: { ways: readonly string[]; note: string; ticked: readonly string[]; onChange: (next: string[]) => void; links?: KnowUsLinks }) {
+/**
+ * Step 1: each way ticked by the applicant. The note shows while any is open, and the step never locks. `shown` is
+ * each way in the reader's language; a tick is still the way's English, which is what the application sends.
+ */
+export function KnowUsStep({ ways, shown, note, ticked, onChange, links }: { ways: readonly string[]; shown?: readonly string[]; note: string; ticked: readonly string[]; onChange: (next: string[]) => void; links?: KnowUsLinks }) {
   const { t } = useLingui();
   const open = ways.some((w) => !ticked.includes(w));
   return (
@@ -169,7 +174,7 @@ export function KnowUsStep({ ways, note, ticked, onChange, links }: { ways: read
                 checked={ticked.includes(w)}
                 onChange={() => onChange(ticked.includes(w) ? ticked.filter((x) => x !== w) : [...ticked, w])}
               />
-              <span className="min-w-0 break-words text-foreground">{w}</span>
+              <span className="min-w-0 break-words text-foreground">{shown?.[i] || w}</span>
             </label>
           ))}
         </fieldset>

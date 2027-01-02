@@ -426,7 +426,15 @@ export function scanValueRoutes(root: string): ValueRouteScan {
     }
   }
   const byName = new Map<string, Array<Arity | null>>(posts.map((p) => [p, [null]]));
-  const named = (name: string, a: Arity | null) => byName.set(name, [...(byName.get(name) ?? []), a]);
+  // Each arity once per name. A shorthand handoff (`{ act }`) hands a name on under ITSELF, and the loop below then
+  // appended the name's whole list to itself: it doubled at every such site, 512 entries for `act` on main on
+  // 11 Dec 2026, and a few more sites (PR #2489) took it past 2^16 and hung this scan, and with it the CI shard that
+  // imports it, for half an hour. A repeated arity answers `fits` the same as one.
+  const sameArity = (x: Arity | null, y: Arity | null) => x === y || (!!x && !!y && x.least === y.least && x.most === y.most && x.rest === y.rest);
+  const named = (name: string, a: Arity | null) => {
+    const have = byName.get(name) ?? [];
+    if (!have.some((h) => sameArity(h, a))) byName.set(name, [...have, a]);
+  };
   for (const b of bodies) if (reaches.has(b.node)) named(b.name, arityOf(b.node));
   for (const h of handoffs) {
     const fns = reader.resolve(h.file, { name: h.value.text, qualifier: "", node: h.value }).filter((f) => reaches.has(f.node));

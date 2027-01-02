@@ -24,7 +24,7 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { civilDateKey } from "@shared/lunar";
-import { resolveSeatTerm, type CalendarSeason, type SeatCalendar } from "@shared/seatTerms";
+import { civilDateInstant, resolveSeatTerm, type CalendarSeason, type SeatCalendar } from "@shared/seatTerms";
 
 /** The parts of `GET /api/season` a term is decided against. */
 export interface SeasonPayload {
@@ -45,11 +45,15 @@ export function calendarFrom(season: SeasonPayload): SeatCalendar {
   };
 }
 
-/** The instant a seat starts: the forecast landing for a vote, or null for a seating made now. */
-export function voteStartsAt(season: SeasonPayload, byVote: boolean): Date | null {
+/**
+ * The instant a seat starts: the forecast landing for a vote, or null for a seating made now. Somebody who sits there
+ * already (`sitsUntil`, a civil day) is voted the time after that day, as `openSeatVote` measures it.
+ */
+export function voteStartsAt(season: SeasonPayload, byVote: boolean, sitsUntil: string | null = null): Date | null {
   if (!byVote || !season.seatVoteLandsAt) return null;
   const at = new Date(season.seatVoteLandsAt);
-  return Number.isNaN(at.getTime()) ? null : at;
+  const after = sitsUntil ? civilDateInstant(sitsUntil, season.timezone || "UTC") : null;
+  return after && !(at.getTime() > after.getTime()) ? after : Number.isNaN(at.getTime()) ? null : at;
 }
 
 export type SeatTermPreview =

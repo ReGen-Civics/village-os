@@ -31,6 +31,8 @@ import { cardOf, parseCard, type OpenProposalCard } from "./openProposalCard";
 import { counterOfferOf, type CounterOffer } from "./counterOffer";
 import { aboutOf, backgroundCheckOf, parseAboutYou, referencesOf, type BackgroundCheck, type ProposalAbout, type ProposalReference } from "./proposalAbout";
 import { filesOf, linksOf, parseProposalLinks, type ProposalFile, type ProposalLink } from "./proposalAttachments";
+import { keptNoteOf, type KeptNote } from "./applicantNote";
+import { applicantPhotoOf, facesDeclinedOf, parseSocials, socialsOf, type ApplicantPhoto, type FacesDeclined } from "./applicantPhoto";
 import type { TermKey } from "./termsWords";
 import { agentPartOf, type AgentProposalPart } from "./agentHolders";
 import { applicantText } from "./applicantText";
@@ -187,6 +189,14 @@ export interface OpenProposalBody {
   links?: ProposalLink[];
   /** Files the applicant attached, for the deciders only; the bytes are in a private folder (server/lib/proposalFiles.ts). */
   files?: ProposalFile[];
+  /** The neutral AI note for each role it names, for the people reviewing only, written from the version it names (shared/applicantNote.ts). */
+  aiNotes?: Record<string, KeptNote>;
+  /** The photo the applicant chose to send (the lead, 8 Dec 2026), for the people reviewing only; the bytes are in the private folder (shared/applicantPhoto.ts). */
+  photo?: ApplicantPhoto;
+  /** Their social media links, https only, never fetched, for the people reviewing only (shared/applicantPhoto.ts). */
+  socials?: string[];
+  /** When the applicant declined to add links or a photo when asked later (shared/applicantPhoto.ts). Only stops the asking; never shown to review. */
+  facesDeclined?: FacesDeclined;
   /** About you (joining lane PR 2): references and the background check are third-party data, for the deciders only, never read by an AI (shared/proposalAbout.ts). */
   references?: ProposalReference[];
   backgroundCheck?: BackgroundCheck;
@@ -261,6 +271,17 @@ export function membershipOf(raw: unknown): { letterVersion: string } | null {
   return typeof v === "string" && /^lv-[0-9a-f]{16}$/.test(v) ? { letterVersion: v } : null;
 }
 
+/** The kept AI notes, by role, read back safely; null when there are none. */
+function aiNotesOf(raw: unknown): Record<string, KeptNote> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Record<string, KeptNote> = {};
+  for (const [roleId, v] of Object.entries(raw as Record<string, unknown>).slice(0, OPEN_PROPOSAL_MAX_ROLES)) {
+    const kept = keptNoteOf(v);
+    if (kept && roleId) out[roleId] = kept;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 /** What a stored body reads as, whatever was stored. Never throws. */
 export function openBodyOf(raw: unknown): OpenProposalBody {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -285,6 +306,10 @@ export function openBodyOf(raw: unknown): OpenProposalBody {
     ...(membershipOf(o.membership) ? { membership: membershipOf(o.membership) as { letterVersion: string } } : {}),
     ...(linksOf(o.links).length ? { links: linksOf(o.links) } : {}),
     ...(filesOf(o.files).length ? { files: filesOf(o.files) } : {}),
+    ...(aiNotesOf(o.aiNotes) ? { aiNotes: aiNotesOf(o.aiNotes) as Record<string, KeptNote> } : {}),
+    ...(applicantPhotoOf(o.photo) ? { photo: applicantPhotoOf(o.photo) as ApplicantPhoto } : {}),
+    ...(socialsOf(o.socials).length ? { socials: socialsOf(o.socials) } : {}),
+    ...(Object.keys(facesDeclinedOf(o.facesDeclined)).length ? { facesDeclined: facesDeclinedOf(o.facesDeclined) } : {}),
     ...(referencesOf(o.references).length ? { references: referencesOf(o.references) } : {}),
     ...(backgroundCheckOf(o.backgroundCheck) ? { backgroundCheck: backgroundCheckOf(o.backgroundCheck) as BackgroundCheck } : {}),
     ...(Object.keys(aboutOf(o.about)).length ? { about: aboutOf(o.about) } : {}),
@@ -434,7 +459,10 @@ export function parseOpenProposal(
   // Links to their work (Rye, 10 Nov 2026): checked for shape, never fetched.
   const linked = parseProposalLinks(o.links);
   if (!linked.ok) return { ok: false, field: "links", error: linked.error };
-  const links = linked.links.length ? { links: linked.links } : {};
+  // Their social media (the lead, 8 Dec 2026): checked for shape, never fetched. The photo comes as a part, never here.
+  const social = parseSocials(o.socials);
+  if (!social.ok) return { ok: false, field: "socials", error: social.error };
+  const links = { ...(linked.links.length ? { links: linked.links } : {}), ...(social.socials.length ? { socials: social.socials } : {}) };
   // The application's own answers (the lead, 11 Nov 2026): the ticks, the ramp-up, and Human Design or Gene Keys.
   const listed = new Set((ctx.knowUs ?? []).map((l) => l.trim()));
   const knowUs = knowUsOf(o.knowUs).filter((l) => listed.has(l));
@@ -571,8 +599,8 @@ export interface StepAfterSubmit {
  * confirmed page (`steps` on the confirm route's answer, drawn by
  * components/fireflyPath/Thresholds.tsx).
  */
-export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null, opts: { reachedAlready?: boolean } = {}): StepAfterSubmit[] {
-  return applicantSteps(lang, replyMoons, opts);
+export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): StepAfterSubmit[] {
+  return applicantSteps(lang, replyMoons);
 }
 
 /** The steps as lines of an email: "Name: when". */
@@ -634,6 +662,11 @@ export const OPEN_WORDS = {
   sent: (email: string) => `Check ${email}. We sent a link to confirm it's you. Your proposal reaches us once you open it.`,
   confirmed: "Confirmed. Your proposal is with us now, and you'll hear back by email.",
   confirmGone: "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours.",
+  /** The link of a proposal that is over: it says so, and nothing else about it. */
+  confirmWithdrawn: "This proposal was withdrawn. You're welcome to make a proposal again any time.",
+  confirmCleared: "This proposal is closed, and its details were removed. You're welcome to make a proposal again any time.",
+  /** The link of a proposal we kept although its first email failed (server/lib/openProposalKept.ts), pressed after its 48 hours. */
+  confirmLate: "That link has run out, and your proposal is with us all the same. There is nothing to send again: we write to you by email.",
   // Refusals, each with what to do.
   needName: "Add your name.",
   needEmail: "Add an email address we can reach you at.",
@@ -663,8 +696,6 @@ export const OPEN_WORDS = {
   addressUnconfirmedAccount: "This address belongs to an account here and isn't confirmed yet, because our confirmation email to it failed. It can be adopted onto that account once the address is confirmed.",
   /** In the bell, to the admins, when an application is kept because its confirmation email failed. */
   keptAlertTitle: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.",
-  /** A kept application's address opened the link sent later. */
-  addressConfirmed: "Thanks, your email address is confirmed. We already had your proposal.",
   /** The sending connection already had its five accepted proposals this hour. Refused tries never count toward it. */
   tooMany: "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection.",
   /** Many tries in a short while, valid or not: the generous outer bucket. */

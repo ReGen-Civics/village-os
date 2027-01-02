@@ -12,6 +12,7 @@ export const ownStatusPath = (v: unknown): string | null => (typeof v === "strin
 export const stepsFrom = (v: unknown): StepAfterSubmit[] => (Array.isArray(v) ? v.filter((x: any) => x && typeof x.name === "string" && typeof x.when === "string").slice(0, 8) : []);
 
 /** The confirmed-at-send part of a send's answer, for a SentNote: nothing unless the server says it confirmed. */
-export function confirmedFrom(data: any): Pick<SentNote, "confirmed" | "statusPath" | "steps"> {
-  return data?.confirmed === true ? { confirmed: true, statusPath: ownStatusPath(data.statusPath), steps: stepsFrom(data.steps) } : {};
+export function confirmedFrom(data: any): Pick<SentNote, "confirmed" | "statusPath" | "steps" | "emailed" | "inProfile"> {
+  if (data?.confirmed !== true) return {};
+  return { confirmed: true, statusPath: ownStatusPath(data.statusPath), steps: stepsFrom(data.steps), ...(data.emailed === false ? { emailed: false } : {}), ...(data.inProfile === true ? { inProfile: true } : {}) };
 }

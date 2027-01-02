@@ -6,7 +6,6 @@
  *
  * Light-only, like the rest of this folder.
  */
-import { useState } from "react";
 import {
   AUTHORITY_KINDS,
   INVOICING_ROUTES,
@@ -16,6 +15,7 @@ import {
   type PayRoute,
 } from "@shared/moonRecap";
 import SaveBar from "@/components/SaveBar";
+import { useSeededDraft } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { listOf, useSettingsDocument, useSettingsKit } from "./useSettingsDocument";
 import { useMoonWords } from "@/components/myMoon/moonWords";
@@ -49,17 +49,12 @@ export default function PayersEditor({ password }: { password: string }) {
   const W = useMoonWords().admin.payers;
   const MW = useMoonWords();
   const { state, save, saving, message } = useSettingsDocument<PayersDoc>("payers", password);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [seededFrom, setSeededFrom] = useState<PayersDoc | null>(null);
-
   // Seed the drafts once per loaded document, in the same render that first sees it, so they
   // commit together with "Name who you pay first". An effect here ran in a later passive flush
   // and wiped a payer pressed into being in between (14 Nov 2026, PayersEditor.test.tsx). A new
-  // document (a save, a reload) seeds afresh; anything else leaves the person's drafts alone.
-  if (state.kind === "ready" && state.doc !== seededFrom) {
-    setSeededFrom(state.doc);
-    setDrafts(state.doc.payers.map(toDraft));
-  }
+  // document (a save, a reload) seeds afresh, and what was typed while a save ran stays.
+  const doc = state.kind === "ready" ? state.doc : null;
+  const { draft: drafts, setDraft: setDrafts, send } = useSeededDraft<Draft[]>(doc, () => (doc ? doc.payers.map(toDraft) : []));
 
   if (state.kind === "loading" || state.kind === "off") return null;
   if (state.kind === "refused") return <p role="alert" className="text-sm text-foreground">{state.text}</p>;
@@ -126,7 +121,7 @@ export default function PayersEditor({ password }: { password: string }) {
         <button type="button" className={buttonClass} onClick={() => setDrafts((all) => [...all, toDraft(blank())])}>{W.add}</button>
         {message?.ok && <p role="status" className="text-sm text-foreground">{message.text}</p>}
       </div>
-      <SaveBar count={docChangeCount(state.kind === "ready" ? JSON.stringify(state.doc.payers.map(toDraft)) : null, JSON.stringify(drafts))} onSave={() => save({ payers: drafts.map(fromDraft) })} onDiscard={() => setDrafts((state as { doc: PayersDoc }).doc.payers.map(toDraft))} what="the payers" />
+      <SaveBar count={docChangeCount(state.kind === "ready" ? JSON.stringify(state.doc.payers.map(toDraft)) : null, JSON.stringify(drafts))} onSave={() => send(() => save({ payers: drafts.map(fromDraft) }))} onDiscard={() => setDrafts((state as { doc: PayersDoc }).doc.payers.map(toDraft))} what="the payers" />
     </div>
   );
 }

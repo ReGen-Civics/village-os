@@ -19,6 +19,7 @@ import MaturityLadder from "./MaturityLadder";
 import PowersMap from "./PowersMap";
 import PathsPanel from "./PathsPanel";
 import type { GameStagePublic, ProgressionCapability } from "@/lib/gameApi";
+import { GAME_CONFIG } from "@shared/gameConfig";
 
 /**
  * A ladder shaped like the one `servedLadder()` sends: rules of several types,
@@ -43,22 +44,38 @@ const cap = (
   opens: ProgressionCapability["opens"],
 ): ProgressionCapability => ({ key, label, held, opens }) as ProgressionCapability;
 
-describe("MaturityLadder (the prune: the walk so far, nothing ahead)", () => {
-  it("marks the stage you stand in with aria-current and no separator character", () => {
-    const { container } = render(<MaturityLadder stages={stages} stageIndex={4} />);
-    const current = container.querySelectorAll('[aria-current="step"]');
-    expect(current).toHaveLength(1);
-    expect(current[0].textContent).toContain("Contributor");
-    const list = container.querySelector("ol");
-    expect(list?.textContent ?? "").not.toContain("·");
+describe("MaturityLadder (where you stand now, and nothing you have not done)", () => {
+  /**
+   * SOMEBODY ACCEPTED THIS MORNING. Holding a role makes them a Role Holder at once, on the platform's own ladder,
+   * with no training finished and no quest taken. The card ticked every stage under it and read each one out as
+   * walked: that they had finished the community training, and that the village had paid them.
+   */
+  it("ticks nothing for a role holder with no training and no quests, and claims no stage below theirs", () => {
+    const platform = GAME_CONFIG.stages as unknown as GameStagePublic[];
+    const at = platform.findIndex((s) => s.id === "role-holder");
+    const { container } = render(<MaturityLadder title="Path of Growth" stages={platform} stageIndex={at} />);
+    expect(screen.getByRole("heading", { name: "Path of Growth" })).toBeTruthy();
+    expect(screen.getByText("Where you stand now")).toBeTruthy();
+    expect(screen.getByText("Role Holder")).toBeTruthy();
+    expect(screen.getByText("Holding a seasonal role for the village.")).toBeTruthy();
+    expect(container.querySelector("svg, li")).toBeNull();
+    for (const below of platform.slice(0, at)) {
+      expect(container.textContent, below.name).not.toContain(below.name);
+      expect(container.textContent, below.name).not.toContain(below.description);
+    }
+    expect(container.textContent).not.toMatch(/walked/i);
   });
 
-  it("draws only the stages walked, never one ahead", () => {
+  it("says the one stage they stand in, never one ahead", () => {
     const { container } = render(<MaturityLadder stages={stages} stageIndex={2} />);
-    const items = container.querySelectorAll("ol > li");
-    expect(items).toHaveLength(3);
+    expect(container.querySelector("[data-stage-now]")?.textContent).toBe("ImmersantSpent immersive time here.");
     expect(container.textContent).not.toContain("Member");
     expect(container.textContent).not.toMatch(/ahead of you/);
+  });
+
+  it("draws nothing for a stage this village's ladder does not hold", () => {
+    expect(render(<MaturityLadder stages={stages} stageIndex={-1} />).container.firstChild).toBeNull();
+    expect(render(<MaturityLadder stages={[]} stageIndex={0} />).container.firstChild).toBeNull();
   });
 
   it("counts nothing toward a next rung and advertises no allowance", () => {

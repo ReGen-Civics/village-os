@@ -3,6 +3,7 @@
  * the review already records; nothing is written. Raw SQL only. Each read returns times and who, never a score, a level,
  * a reference's contact or notes, a note's words or a reason: the timeline says that something happened, not its content.
  */
+import { formIdOf } from "../../shared/gateInbound";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 
 type Db = Pool | PoolConnection;
@@ -82,14 +83,15 @@ export async function openInvitationUsedBy(db: Db, userId: string, prefix: strin
 }
 
 /**
- * Every letter the post office recorded for this application, by its key (`open-proposal:<id>:...`; the ref is an
- * `op-` id of hex characters, so it carries no LIKE wildcard). Its key, status and time. Never its address or words.
+ * Every letter the post office recorded for this application, by its key (`open-proposal:<id>:...`; an
+ * `op-` id is hex characters; a form's may hold `_`, so every character LIKE reads is escaped). Its key, status and time. Never its address or words.
  */
 export async function lettersFor(db: Db, ref: string): Promise<Array<{ key: string; status: string; reason: string | null; at: Date }>> {
-  if (!/^op-[0-9a-f]{20}$/.test(ref)) return [];
+  // A form's card (`sub-`) has the letters people wrote to whoever sent it, under a prefix of its own (shared/formLetter.ts).
+  if (!/^op-[0-9a-f]{20}$/.test(ref) && !formIdOf(ref)) return [];
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT idempotency_key, status, skip_reason, created_at FROM comms_messages WHERE idempotency_key LIKE ? ORDER BY created_at, id",
-    [`open-proposal:${ref}:%`],
+    [`${formIdOf(ref) ? "form" : "open-proposal"}:${ref.replace(/[\\%_]/g, "\\$&")}:%`],
   );
   return rows.map((r) => ({ key: String(r.idempotency_key), status: String(r.status), reason: r.skip_reason ?? null, at: new Date(r.created_at) }));
 }
@@ -102,6 +104,21 @@ export async function votesFor(db: Db, ref: string): Promise<Array<{ by: string;
 export async function commentTimesFor(db: Db, ref: string): Promise<Array<{ by: string; at: Date }>> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT author_user_id, created_at FROM gate_card_comments WHERE application_ref = ? ORDER BY created_at, id", [ref]);
   return rows.map((r) => ({ by: String(r.author_user_id), at: new Date(r.created_at) }));
+}
+
+/**
+ * The acts a person approved from the guide's card on this application (server/lib/guideActs.ts, `markGuideHelp`): which
+ * act, by whom and when, and the guide's name that day. The event's text is `<act kind>|<guide's name>` and nothing else.
+ */
+export async function guideHelpsFor(db: Db, ref: string): Promise<Array<{ by: string | null; act: string; guide: string | null; at: Date }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT actor_user_id, text, at FROM health_events WHERE entity_type = 'application_guide_help' AND entity_ref = ? AND kind = 'applicant_guide_help' ORDER BY at, id",
+    [ref],
+  );
+  return rows.map((r) => {
+    const [act, guide] = String(r.text ?? "").split("|");
+    return { by: r.actor_user_id == null ? null : String(r.actor_user_id), act: act ?? "", guide: guide ? guide : null, at: new Date(r.at) };
+  });
 }
 
 /** A member's application's own times. */

@@ -40,12 +40,12 @@ import { sameAddress, endUnprovenPassword, proveAddress } from "../lib/emailVeri
 import { holdsUnprovenPassword, isUnclaimable } from "../lib/oauthAccounts";
 import { codeMatches, domainTakesMail, hashCode, makeCode, sendCodeLetter, type CodeLetterDeps, type MailLookup } from "../lib/entranceCode";
 import { codesSentTo, countWrongTry, deletePortalCodesFor, insertPortalCode, latestPortalCode, takePortalCode } from "../repos/portalCodes";
-import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, LOOK_GRACE_MS, RESEND_AFTER_MS, backdropOf, cleanCode, type LookStatus } from "../../shared/entrance";
+import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, RESEND_AFTER_MS, backdropOf, cleanCode, lookClosed, type LookStatus } from "../../shared/entrance";
 import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_MAX, MIN_FILL_MS, parseEntrance, roleSlugOf, safeNext, type EntranceStatus, type PortalEntry } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
-import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, type HumanVerdict } from "../lib/entrance";
+import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, withEntranceHint, type HumanVerdict } from "../lib/entrance";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import { registerJob } from "../lib/scheduler";
 import { entryLook, markEntryInvited, markEntryVerified, type EntryLook } from "../repos/portalEntries";
@@ -60,7 +60,7 @@ import { brevoOn, removeFromBrevo, syncToBrevo, type BrevoDeps } from "../lib/po
 import { csvCell } from "./commsPeople";
 import { languageForAddress } from "../lib/mailLanguage";
 import { welcomesPeople } from "../lib/onboardingRole";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse, type RefusalWords } from "../lib/refuse";
 
 export { ENTRANCE_PASS_CARD } from "../lib/entrance";
 // Re-exported so server/index.ts takes the Integrations card and the page test (for the sitemap) on the same line as `register`.
@@ -122,18 +122,22 @@ const CONSENT_MAX = 2000;
 const VIEW_PATH_MAX = 500;
 const VIEWS_PER_HOUR = 600;
 
-const PROBLEM_WORDS: Record<string, string> = {
-  name: "Tell us your name.",
-  email: "That email address does not look right.",
-  whatsapp: "That WhatsApp number does not look right. Digits, spaces and a leading + are fine.",
-  link: "That link does not look right. Paste a web address or a handle such as @yourname.",
+const PROBLEM_WORDS: Record<string, RefusalWords> = {
+  name: refusalWords("entrance.nameNeeded", "Tell us your name."),
+  email: refusalWords("camp.badAddress", "That email address does not look right."),
+  whatsapp: refusalWords("entrance.whatsappNotRight", "That WhatsApp number does not look right. Digits, spaces and a leading + are fine."),
+  link: refusalWords("entrance.linkNotRight", "That link does not look right. Paste a web address or a handle such as @yourname."),
 };
 
-const HUMAN_WORDS: Record<string, string> = {
-  check_failed: "We could not confirm you are a person. Try the check again.",
-  too_fast: "That was quicker than a person types. Take a breath and press Enter again.",
-  check_unavailable: "The check that you are a person is not answering right now. Try again in a moment.",
+const HUMAN_WORDS: Record<string, RefusalWords> = {
+  check_failed: refusalWords("entrance.checkFailed", "We could not confirm you are a person. Try the check again."),
+  too_fast: refusalWords("entrance.tooFast", "That was quicker than a person types. Take a breath and press Enter again."),
+  check_unavailable: refusalWords("entrance.checkUnavailable", "The check that you are a person is not answering right now. Try again in a moment."),
 };
+const ENTER_FIRST = refusalWords("entrance.enterFirst", "Enter the portal first.");
+
+/** A refusal of the entrance: its words with their code, so the page says them in the reader's language, and the same English in `message`. */
+const said = (w: RefusalWords, extra: Record<string, unknown> = {}): RefusalWords & Record<string, unknown> => ({ ...extra, message: w.error, ...w });
 
 /** What the entrance hands the routes after it: the gate's own answer for a write (`entrancePasses`). */
 export interface EntranceHandle {
@@ -144,6 +148,8 @@ export interface EntranceHandle {
    * as it is sent (server/routes/openProposals.ts).
    */
   verifiedAddress(req: Request): Promise<string | null>;
+  /** The page shell with the entrance's hint on `<html>`, for a request that stands outside it (server/lib/entrance.ts, `withEntranceHint`). */
+  shellHint(html: string, req: Request): string;
 }
 
 export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle {
@@ -154,8 +160,9 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   /** Where an entry stands, for the gate: the server's half of the short look. */
   const stateOf = (e: EntryLook): "in" | "look" | "code" => {
     if (!e.codeRequired || e.verified) return "in";
-    const over = now() - e.createdAt > lookMs() + LOOK_GRACE_MS || e.views > lookPages();
-    return over ? "code" : "look";
+    // The clock starts at the first counted page, never at the role and apply pages (rehearsal finding 2).
+    const look = { startedAt: e.lookStartedAt ?? now(), lookMs: lookMs(), lookPages: lookPages() };
+    return lookClosed(look, e.views, now()) ? "code" : "look";
   };
   /** This device's own entry id, from its signed cookie, or null. */
   const ownEntry = (req: Request): string | null => readEntry(deps.secret, cookieValue(req), now());
@@ -184,7 +191,15 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     const e = id ? await entryLook(deps.getPool(), id) : null;
     return e && e.verified && !e.isTest && e.emailKey ? e.emailKey : null;
   };
-  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress };
+  const shellHint = (html: string, req: Request): string => {
+    try {
+      return withEntranceHint(html, { required: deps.boolVar("entrance.required"), path: req.path, hasEntry: !!cookieValue(req) || !!cookieValue(req, EVENT_PASS_COOKIE) || carriesPass(req, deps.passToken()), poster: deps.stringVar("entrance.background_video").trim() ? deps.stringVar("entrance.background_poster") : "" });
+    } catch {
+      // Dials not loaded yet: the page goes out as it always did.
+      return html;
+    }
+  };
+  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress, shellHint };
   const secureOf = (req: Request) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
 
   const siteKey = (): string | null => {
@@ -203,7 +218,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       passed = visitor = state !== false;
       const id = state === "look" || state === "code" ? ownEntry(req) : null;
       const e = id ? await entryLook(deps.getPool(), id) : null;
-      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.createdAt, pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email };
+      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.lookStartedAt ?? now(), pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email, over: stateOf(e) === "code" };
     }
     const privacyContact = deps.stringVar("entrance.privacy_contact").trim();
     const backdrop = backdropOf(deps.stringVar("entrance.background_video"), deps.stringVar("entrance.background_video_mobile"), deps.stringVar("entrance.background_poster"));
@@ -221,22 +236,22 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   app.post("/api/entrance", async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const parsed = parseEntrance(body);
-    if (!parsed.ok) return res.status(400).json({ error: "invalid", field: parsed.problem, message: PROBLEM_WORDS[parsed.problem] });
+    if (!parsed.ok) return res.status(400).json(said(PROBLEM_WORDS[parsed.problem], { field: parsed.problem }));
     const v = parsed.value;
     const smoke = isSmokeSubmission(req.headers[SMOKE_HEADER], v.email);
     const ip = deps.clientIp(req);
     if (!smoke && (await deps.overLimit(`entrance:${ipBucket(ip)}`, ENTRIES_PER_HOUR, 60 * 60 * 1000))) {
-      return res.status(429).json({ error: "slow_down", message: "Too many entries from this connection. Try again in an hour." });
+      return res.status(429).json(said(refusalWords("entrance.tooManyEntries", "Too many entries from this connection. Try again in an hour.")));
     }
     let human: HumanVerdict;
     if (smoke) human = { ok: true, how: "smoke" };
     else if (siteKey()) human = await verifyTurnstile(deps.turnstileSecret(), String(body.turnstileToken ?? ""), ip || null);
     else human = fallbackHuman({ website: body.website, shownAt: body.shownAt }, MIN_FILL_MS, now());
-    if (!human.ok) return res.status(human.why === "check_unavailable" ? 503 : 400).json({ error: human.why, message: HUMAN_WORDS[human.why] });
+    if (!human.ok) return res.status(human.why === "check_unavailable" ? 503 : 400).json(said(HUMAN_WORDS[human.why]));
     // The instant checks: a throwaway inbox, and a domain that receives no mail at all.
-    if (!smoke && isDisposable(v.email)) return res.status(400).json({ error: "invalid", field: "email", message: "That looks like a throwaway inbox. Use an address you read, so we can reach you." });
+    if (!smoke && isDisposable(v.email)) return res.status(400).json(said(refusalWords("entrance.throwawayInbox", "That looks like a throwaway inbox. Use an address you read, so we can reach you."), { field: "email" }));
     if (!smoke && (await domainTakesMail(domainOf(v.email), deps.mailLookup)) === "no") {
-      return res.status(400).json({ error: "invalid", field: "email", message: "That email domain does not receive mail. Check the part after the @." });
+      return res.status(400).json(said(refusalWords("entrance.domainTakesNoMail", "That email domain does not receive mail. Check the part after the @."), { field: "email" }));
     }
     // A code only while the village can send one, and never for a release smoke.
     const wantsCode = !smoke && deps.mail.ready();
@@ -311,19 +326,21 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   async function redeemCode(id: string, typed: string): Promise<{ ok: true; signedIn: { token: string; user: unknown } | null } | { ok: false; status: number; body: Record<string, unknown> }> {
     const pool = deps.getPool();
     const e = await entryLook(pool, id);
-    if (!e) return { ok: false, status: 401, body: { error: "entrance_required", message: "Enter the portal first." } };
+    if (!e) return { ok: false, status: 401, body: said(ENTER_FIRST) };
     const c = await latestPortalCode(pool, id);
-    const spent = (why: string) => ({ ok: false as const, status: 410, body: { error: "code_spent", message: why } });
-    if (!c || c.usedAt) return spent("That code has been used. Ask for a new one.");
-    if (c.expiresAt <= now()) return spent("That code has run out. Ask for a new one.");
-    if (c.attempts >= CODE_TRIES) return spent("Too many wrong tries for this code. Ask for a new one.");
+    const spent = (why: RefusalWords) => ({ ok: false as const, status: 410, body: said(why) });
+    const used = refusalWords("entrance.codeUsed", "That code has been used. Ask for a new one.");
+    const wornOut = refusalWords("entrance.codeTooManyTries", "Too many wrong tries for this code. Ask for a new one.");
+    if (!c || c.usedAt) return spent(used);
+    if (c.expiresAt <= now()) return spent(refusalWords("entrance.codeRunOut", "That code has run out. Ask for a new one."));
+    if (c.attempts >= CODE_TRIES) return spent(wornOut);
     if (!codeMatches(deps.secret, id, typed, c.codeHash)) {
       const tries = await countWrongTry(pool, c.id);
-      if (tries >= CODE_TRIES) return spent("Too many wrong tries for this code. Ask for a new one.");
+      if (tries >= CODE_TRIES) return spent(wornOut);
       const left = CODE_TRIES - tries;
-      return { ok: false, status: 400, body: { error: "wrong_code", message: left === 1 ? "That code is not right. One more try, then you will need a new one." : `That code is not right. ${left} more tries.` } };
+      return { ok: false, status: 400, body: said(left === 1 ? refusalWords("entrance.codeWrongOneLeft", "That code is not right. One more try, then you will need a new one.") : refusalWords("entrance.codeWrong", "That code is not right. {left} more tries.", { left })) };
     }
-    if (!(await takePortalCode(pool, c.id, new Date(now())))) return spent("That code has been used. Ask for a new one.");
+    if (!(await takePortalCode(pool, c.id, new Date(now())))) return spent(used);
 
     // The address is proved. An account at this address is signed in; nobody else gets one.
     let signedIn: { token: string; user: unknown } | null = null;
@@ -350,18 +367,19 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       }
     }
     await markEntryVerified(pool, id, new Date(now()), userId);
+    entered.forget(id);
     await listIfYes(id);
     return { ok: true, signedIn };
   }
 
   app.post("/api/entrance/code", async (req, res) => {
     if (await deps.overLimit(`entrance-code:${ipBucket(deps.clientIp(req))}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+      return res.status(429).json(said(refusalWords("camp.tooManyTries", "Too many tries from this connection. Try again in an hour.")));
     }
     const id = ownEntry(req);
-    if (!id) return res.status(401).json({ error: "entrance_required", message: "Enter the portal first." });
+    if (!id) return res.status(401).json(said(ENTER_FIRST));
     const typed = cleanCode(req.body?.code);
-    if (!typed) return res.status(400).json({ error: "invalid", message: "The code is 6 digits." });
+    if (!typed) return res.status(400).json(said(refusalWords("camp.codeShape", "The code is 6 digits.")));
     const r = await redeemCode(id, typed);
     if (!r.ok) return res.status(r.status).json(r.body);
     res.json({ ok: true, ...(r.signedIn ?? {}) });
@@ -369,21 +387,21 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
 
   app.post("/api/entrance/code/resend", async (req, res) => {
     const id = ownEntry(req);
-    if (!id) return res.status(401).json({ error: "entrance_required", message: "Enter the portal first." });
+    if (!id) return res.status(401).json(said(ENTER_FIRST));
     const pool = deps.getPool();
     const e = await entryLook(pool, id);
-    if (!e) return res.status(401).json({ error: "entrance_required", message: "Enter the portal first." });
+    if (!e) return res.status(401).json(said(ENTER_FIRST));
     if (!e.codeRequired || e.verified) return res.json({ ok: true, already: true });
-    if (!deps.mail.ready()) return res.status(503).json({ error: "mail_unavailable", message: "We cannot send email right now. Try again later." });
+    if (!deps.mail.ready()) return res.status(503).json(said(refusalWords("entrance.noMailNow", "We cannot send email right now. Try again later.")));
     const last = await latestPortalCode(pool, id);
     if (last && now() - last.createdAt < RESEND_AFTER_MS) {
-      return res.status(429).json({ error: "too_soon", message: "Give the first code a moment to arrive, then ask again." });
+      return res.status(429).json(said(refusalWords("entrance.codeTooSoon", "Give the first code a moment to arrive, then ask again.")));
     }
     if (
       (await deps.overLimit(`entrance-resend:${ipBucket(deps.clientIp(req))}`, 20, 60 * 60 * 1000)) ||
       (await codesSentTo(pool, e.emailKey, new Date(now() - 60 * 60 * 1000))) >= 6
     ) {
-      return res.status(429).json({ error: "slow_down", message: "That is a lot of codes for one hour. Try again later." });
+      return res.status(429).json(said(refusalWords("entrance.tooManyCodes", "That is a lot of codes for one hour. Try again later.")));
     }
     const sent = await sendNewCode(id, e.email, e.locale);
     res.json({ ok: true, sent });
@@ -394,12 +412,12 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   // Only a yes reaches the address book and the email list.
   app.post("/api/entrance/updates", async (req, res) => {
     const id = ownEntry(req);
-    if (!id) return res.status(401).json({ error: "entrance_required", message: "Enter the portal first." });
+    if (!id) return res.status(401).json(said(ENTER_FIRST));
     const answer = req.body?.answer;
     if (!isUpdatesAnswer(answer)) return res.status(400).json({ error: "invalid", message: "Answer yes or no." });
     const words = typeof req.body?.words === "string" ? req.body.words.trim().slice(0, CONSENT_MAX) : "";
     const entry = await portalEntryById(deps.getPool(), id);
-    if (!entry) return res.status(401).json({ error: "entrance_required", message: "Enter the portal first." });
+    if (!entry) return res.status(401).json(said(ENTER_FIRST));
     await setUpdatesAnswer(deps.getPool(), id, answer, words);
     // An address waiting on its code reaches no list yet; the code, when it comes, sends it on.
     if (answer === "yes" && !entry.isTest && (entry.verifiedAt || !entry.codeRequired)) {
@@ -439,7 +457,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   // so the calendar shows them their gathering and its RSVP. Nothing is kept about them here.
   app.post("/api/entrance/event-pass", async (req, res) => {
     if (await deps.overLimit(`entrance-event:${ipBucket(deps.clientIp(req))}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+      return res.status(429).json(said(refusalWords("camp.tooManyTries", "Too many tries from this connection. Try again in an hour.")));
     }
     const value = typeof req.body?.pass === "string" ? req.body.pass : "";
     const pass = readEventPass(deps.secret, value, now());
@@ -458,7 +476,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   // so a returning visitor on a new device confirms that code once there.
   app.post("/api/entrance/resume-pass", async (req, res) => {
     if (await deps.overLimit(`entrance-resume:${ipBucket(deps.clientIp(req))}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
+      return res.status(429).json(said(refusalWords("camp.tooManyTries", "Too many tries from this connection. Try again in an hour.")));
     }
     const token = req.body?.token;
     const gone = () => res.status(400).json({ error: "pass_invalid", message: "This link has run out or is not ours. Enter the portal to start again." });
@@ -611,7 +629,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     listIfYes,
     brevo: deps.brevo,
     roleNames: () => (deps.roleNames ? deps.roleNames() : Promise.resolve(new Map())),
-    accounts: { byEmail: deps.accounts.byEmail, update: deps.accounts.update, add: deps.accounts.add, makeHandle: deps.accounts.makeHandle, joined: deps.accounts.joined },
+    accounts: { byEmail: deps.accounts.byEmail, update: deps.accounts.update, add: deps.accounts.add, makeHandle: deps.accounts.makeHandle, joined: deps.accounts.joined, endReachAround: deps.accounts.endReachAround, recordAudit: deps.accounts.recordAudit },
     sendEmail: deps.mail.sendEmail,
     escapeHtml: deps.mail.escapeHtml,
     projectName: deps.mail.projectName,

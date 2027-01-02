@@ -54,7 +54,7 @@ export async function recordLaunchHeld(pool: Pool | PoolConnection, ballotId: st
 }
 
 /** Why this launch ballot carried and the Game did not start, or null. */
-export async function launchHeldOf(pool: Pool, ballotId: string): Promise<string | null> {
+export async function launchHeldOf(pool: Pool | PoolConnection, ballotId: string): Promise<string | null> {
   const doc = await readConfigDocument<{ ballotId?: unknown; sentence?: unknown }>(pool, `${LAUNCH_HELD_KEY_PREFIX}${ballotId}`);
   return doc && String(doc.ballotId ?? "") === ballotId && typeof doc.sentence === "string" && doc.sentence.trim() ? doc.sentence : null;
 }

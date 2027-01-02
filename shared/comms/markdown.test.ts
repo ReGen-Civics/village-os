@@ -138,3 +138,34 @@ describe("markdown in an email", () => {
     );
   });
 });
+
+describe("a button that says what it does now", () => {
+  const SAVE = "Hello,\n\n[Save me a seat]({{nextGathering.rsvpLink}})";
+  const base: MergeValues = { "nextGathering.rsvpLink": "https://village.example/email/a?t=abc" };
+
+  it("keeps the template's own label when the sender gives none, byte for byte", () => {
+    const html = render(SAVE, base).html;
+    expect(bodyOf(html)).toContain("Save me a seat");
+    expect(bodyOf(html)).toContain("https://village.example/email/a?t=abc");
+  });
+
+  it("takes the sender's label for the button whose target is that link, in the html and the text", () => {
+    const email = render(SAVE, { "nextGathering.rsvpLink": "https://village.example/events", "nextGathering.rsvpLabel": "See the gathering" });
+    expect(bodyOf(email.html)).toContain("See the gathering");
+    expect(bodyOf(email.html)).not.toContain("Save me a seat");
+    expect(email.text).toContain("See the gathering");
+    expect(email.text).not.toContain("Save me a seat");
+  });
+
+  it("leaves a button aimed at anything else alone, and drops braces from the label so it cannot become a token", () => {
+    const other = render("[Save me a seat](https://village.example/x)", { "nextGathering.rsvpLabel": "See the gathering" });
+    expect(bodyOf(other.html)).toContain("Save me a seat");
+    const braces = render(SAVE, { ...base, "nextGathering.rsvpLabel": "See {{village.name}} now" });
+    expect(bodyOf(braces.html)).toContain("See village.name now");
+  });
+
+  it("expands to a block with the new label and the same link", () => {
+    const blocks = expandFields(parseBlocks(SAVE), { ...base, "nextGathering.rsvpLabel": "Ver el encuentro" });
+    expect(blocks.find((b) => b.type === "cta")).toMatchObject({ type: "cta", label: "Ver el encuentro", href: "{{nextGathering.rsvpLink}}" });
+  });
+});

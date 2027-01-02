@@ -150,6 +150,7 @@ export async function raiseTension(
       link: TASK_BOARD_PATH,
       actorUserId: null,
       dedupeKey: `rt:${id}:raised:${holder}`,
+      words: { key: "role.tensionRaised", params: { roleName: role.name } },
     });
   }
   const stored = await store.tensionById(pool, id);
@@ -425,6 +426,7 @@ export async function remindTensionHolders(deps: ReminderDeps, now = new Date())
         link: TASK_BOARD_PATH,
         actorUserId: null,
         dedupeKey: `rt:${t.id}:remind:${holder}`,
+        words: { key: "role.tensionReminder", params: { roleName: roles.get(t.roleId)?.name || t.roleId } },
       });
       asked += 1;
     }

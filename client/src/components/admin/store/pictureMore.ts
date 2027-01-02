@@ -32,7 +32,7 @@ export interface RedemptionsRead {
 /** GET /api/admin/org-redemptions: readable by members; `holdsKey` says whether the reader may decide. */
 export interface OrgRedemptionsRead {
   holdsKey?: boolean;
-  waiting?: Array<{ id: string; ventureLabel: string; token: string; tokenName?: string; credits: number; currency: string; grossMinor: number }>;
+  waiting?: Array<{ id: string; ventureLabel: string; token: string; tokenName?: string; credits: number; currency: string; grossMinor: number; /** What there is to pay, after the fee. */ netMinor?: number }>;
 }
 /** GET /api/admin/exits: admin or operator.accounts. */
 export interface ExitsRead {
@@ -183,8 +183,8 @@ export function morePicture(reads: MoreReads, tokenName: (slug: string) => strin
     source: sourceOf(reads.orgRedemptions, "orgRedemptions"),
     figures: orgRedemptions
       ? [
-          // What the account asks for, in money, and the credits it holds against it: two units, two lines.
-          { key: "accounts-money", amounts: byCurrency(accountWaiting.map((w) => ({ minor: w.grossMinor, currency: w.currency }))), count: accountWaiting.length },
+          // What there is to pay the account, in money after any fee, and the credits it holds against it: two units, two lines.
+          { key: "accounts-money", amounts: byCurrency(accountWaiting.map((w) => ({ minor: w.netMinor ?? w.grossMinor, currency: w.currency }))), count: accountWaiting.length },
           { key: "accounts-credits", amounts: byToken(accountWaiting.map((w) => ({ token: w.token, name: w.tokenName ?? tokenName(w.token), amount: w.credits }))) },
         ]
       : [],

@@ -89,6 +89,7 @@
  * run did not reach keeps its items exactly as they were, and a run that ran out
  * of time says so as an item of its own, so a half-read list never looks current.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 
 import { NO_MEMBER_SECRETS_KEY } from "./agentInbox";
@@ -851,7 +852,7 @@ export interface RunDeps {
   sources: readonly FailureSource[];
   /** Work this job may redo without a person. Each returns a sentence for the summary, or null. */
   retries: ReadonlyArray<(deadline: number) => Promise<string | null>>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   /** True the first time this job runs on a village. Defaults to `firstRunHere`. */
   isFirstRun?: () => Promise<boolean>;
   now?: () => number;

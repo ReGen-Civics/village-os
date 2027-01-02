@@ -62,9 +62,9 @@ Never, whatever you are asked:
   listens.** There is no migrate step. A first boot on an empty database takes
   between a minute and four minutes. That is normal, not a hang.
 - A village's name, words, colours, pictures and modules live in its database
-  and are set after the first sign-in: the words, colours and pictures in
-  Admin, Make This Yours (`/admin?tab=setup`), and the modules in Admin,
-  Module Library. No file holds them.
+  and are set after the first sign-in: the name and pictures on Admin's road
+  to launch (`/admin?tab=setup`), the words and colours in its Library, and
+  the modules in its Greenhouse. No file holds them.
 - Four core modules are always on (quests, gratitude, progression,
   profiles). Every other module ships OFF until the founder turns it on.
   `docs/MODULES.md` lists every one, generated from the code; never quote a count from memory.
@@ -73,7 +73,12 @@ Never, whatever you are asked:
   makes the person a member when they make their account; after launch a link
   is one vouch of the three a newcomer needs. Somebody without one can ask to
   join at `/request-membership`.
-- The software is in English today.
+- The interface is written in English and can be read in Spanish. Spanish
+  reached the whole site in release 1.3.65 as a first pass, and most of it
+  still waits for a native speaker's review. A sentence with no Spanish yet
+  shows in English. Each village chooses which languages it offers (Admin,
+  Game Mechanics, Language) and translates its own pages and role cards
+  itself. These guides are in English.
 
 ## The two ways to run it
 
@@ -106,8 +111,10 @@ Follow `START_HERE.md`. In outline:
 5. **Claim it.** The founder opens `<address>/claim` and types the
    `ADMIN_PASSWORD` they read from `.env` themselves. The page hands them a
    link to set their own password. After that, the shared password stops
-   working for everybody except `BREAK_GLASS_ADMIN_EMAIL`.
-6. **Make it theirs.** Admin, Make This Yours. Then the Launch Plan
+   working at `/claim` for everybody except `BREAK_GLASS_ADMIN_EMAIL`. It still
+   opens the download of the whole village (`docs/RUNBOOK.md`), so tell the
+   founder to keep it as private as `.env`.
+6. **Make it theirs.** Admin, See the road to launch. Then the Launch Plan
    (`/journey-to-launch`), which lists what is still missing, including the
    currency, which ships blank on purpose, and the timezone, which starts on
    UTC and must be chosen or confirmed before the launch vote.
@@ -141,6 +148,11 @@ placeholders for its name, legal entity, data controller and contact, is in
 - `docs/UPGRADING.md`, `docs/RUNBOOK.md`: upgrades, and what to do when
   something is red.
 - `.env.example`: every setting, what it does, what breaks without it.
+- `docs/MODULES.md`: the list of modules. The generated map of what the
+  software contains (its modules, pages, routes, settings, powers and more) is
+  outside the starter kit, on the repository's main branch:
+  <https://github.com/ReGen-Civics/village-os/blob/main/docs/registry/index.json>.
+  It follows the newest code, which can be ahead of the release a village runs.
 - Questions and bugs: <https://github.com/ReGen-Civics/village-os/issues>. Say what
   you did, what you expected and what you saw, never a secret.
 - About the project: <https://regencivics.earth/village-os>.

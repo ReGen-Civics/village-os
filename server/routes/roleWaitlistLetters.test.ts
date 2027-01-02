@@ -106,7 +106,8 @@ describe.skipIf(!configured)("letters to the coming-soon waitlist", () => {
     // Eve (did NOT tick), Old (a row from before the tick existed, NULL). Dan waits only for the kitchen.
     await sign("ana@example.org", ["wll-garden"], new Date("2026-11-01T10:00:00Z"));
     await sign("ana@example.org", ["wll-garden", "wll-kitchen"], new Date("2026-11-03T10:00:00Z"));
-    await sign("ben@example.org", ["wll-garden"], new Date("2026-11-02T10:00:00Z"));
+    // Ben's was signed in, with an address typed on the form.
+    await addWaitlistSignUp(pool, { emailKey: "ben@example.org", whatsapp: null, roleIds: ["wll-garden"], consent: true }, "u-typed", new Date("2026-11-02T10:00:00Z"));
     await sign("cleo@example.org", ["wll-garden"], new Date("2026-11-02T11:00:00Z"));
     await sign("dan@example.org", ["wll-kitchen"], new Date("2026-11-02T12:00:00Z"));
     await sign("eve@example.org", ["wll-garden"], new Date("2026-11-02T13:00:00Z"), false);
@@ -200,6 +201,11 @@ describe.skipIf(!configured)("letters to the coming-soon waitlist", () => {
     expect(log.json.blocked).toBeNull();
     expect(log.json.sent[0]).toMatchObject({ by: "Fern Oak", roleId: "wll-garden" });
     expect(JSON.stringify(log.json)).not.toContain("@example.org");
+  });
+
+  it("an address typed on a sign-up does not become the account's own contact", async () => {
+    const [rows] = await pool.query<any[]>("SELECT user_id FROM comms_contacts WHERE email = 'ben@example.org'"); // module-review-ok: reading back the scratch schema this suite provisioned
+    expect(rows).toEqual([{ user_id: null }]);
   });
 
   it("never writes to somebody who unsubscribed from letters, and never turns that no back into a yes", async () => {

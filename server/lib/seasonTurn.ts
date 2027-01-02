@@ -20,13 +20,18 @@
  *      `seatFromApplication`: the same locked count adoption makes, renewals
  *      included (an existing seating ends and the member is seated afresh on
  *      the new terms).
+ *   3. opens the ready renewal of a seat held on a confirmed multi-year
+ *      crowdpool commitment, through the member door, when its term nears its
+ *      end (`openCrowdpoolRenewals`, server/lib/crowdpoolRoles.ts). It never
+ *      extends a seat: the village adopts the renewal or it does not.
  *
  * The member hears the outcome through the closer's own notices, keyed so an
  * hourly retry of a held application says nothing new. No public event.
  *
  * A gap of up to an hour after the turn is real: the Season tab's save runs
  * the sweep at once (`seasonSaved`), which closes it whenever a founder moves
- * the calendar.
+ * the calendar, and so does the agreement a role was waiting on
+ * (`startWaitingRoles`), whichever of them comes last.
  */
 import type { Pool } from "mysql2/promise";
 import type { SubjectCloser } from "./applyDue";
@@ -36,6 +41,7 @@ import type { LapseContext } from "./orgChart";
 import { settleText } from "./alignmentSubjects";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import { applicationsToSeat, latestBallotsFor, votingApplications } from "../repos/seatApplications";
+import { openCrowdpoolRenewals } from "./crowdpoolRoles";
 
 export const SEASON_TURN_JOB = "season-plan-turn";
 export const SEASON_TURN_EVERY_MS = 60 * 60 * 1000;
@@ -106,29 +112,21 @@ export async function runSeasonTurn(deps: SeasonTurnDeps): Promise<string> {
       if (stored.status === "adopted") await tellOutcome(deps, stored, outcome, "turn", null);
     }
   }
-  if (!healed && !seated && !held) return "";
-  return `${seated} seated, ${held} still held, ${healed} ended vote(s) closed`;
+  // 3. A confirmed multi-year crowdpool commitment opens its ready renewal (server/lib/crowdpoolRoles.ts, K2).
+  // Nothing extends a seat by itself (III.4): the renewal goes through the member door and the village decides it.
+  // Last, and on its own, so a renewal that fails never undoes the seating above.
+  let renewed = 0;
+  try {
+    renewed = (await openCrowdpoolRenewals({ getPool: deps.getPool, calendar: deps.calendar, now: () => now })).opened.length;
+  } catch (e: any) {
+    console.error("[season-turn] the crowdpool renewals could not be opened:", e?.message ?? e);
+  }
+  if (!healed && !seated && !held && !renewed) return "";
+  return `${seated} seated, ${held} still held, ${healed} ended vote(s) closed${renewed ? `, ${renewed} crowdpool renewal(s) opened` : ""}`;
 }
 
 /*
- * THE SEASON TAB'S SAVE RUNS THE SWEEP. The seasons route and the seat
- * application route are separate modules registered from server/index.ts, so
- * the second hands its sweep to this list and the first calls it, the way the
- * scheduler's `registerJob` keeps its jobs. A failure is logged and never
- * fails the save: the hourly job runs the same sweep.
+ * THE SEASON TAB'S SAVE RUNS THE SWEEP, and so does the last agreement a role was waiting on. The list the sweep is
+ * handed to, and the two ways to run it, live in ./seasonSweep, which imports nothing.
  */
-const onSaved: Array<() => Promise<unknown>> = [];
-
-export function whenSeasonsSaved(fn: () => Promise<unknown>): void {
-  onSaved.push(fn);
-}
-
-export async function seasonSaved(): Promise<void> {
-  for (const fn of onSaved) {
-    try {
-      await fn();
-    } catch (e: any) {
-      console.error("[season-turn] the sweep after a season save failed:", e?.message ?? e);
-    }
-  }
-}
+export { seasonSaved, whenSeasonsSaved } from "./seasonSweep";

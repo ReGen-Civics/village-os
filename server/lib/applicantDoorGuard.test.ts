@@ -38,12 +38,14 @@ const poolOf = (agents: Set<string> | "unreadable") =>
     },
   }) as any;
 
-async function knock(opts: { method: string; viewer: string | null; connector?: boolean; agents?: Set<string> | "unreadable" }) {
+async function knock(opts: { method: string; viewer: string | null; connector?: boolean; agents?: Set<string> | "unreadable"; url?: string; body?: unknown; type?: string }) {
   const guard = applicantDoorGuard({
     getPool: () => poolOf(opts.agents ?? new Set([AGENT])),
     authedUser: async () => (opts.viewer ? { id: opts.viewer } : null),
   });
-  const req = { method: opts.method, headers: opts.connector ? { "x-village-connector": "1" } : {} } as any;
+  const headers: Record<string, string> = opts.connector ? { "x-village-connector": "1" } : {};
+  if (opts.type ?? (opts.body !== undefined ? "application/json" : undefined)) headers["content-type"] = opts.type ?? "application/json";
+  const req = { method: opts.method, headers, originalUrl: opts.url ?? "/api/governance/applications/op-0123456789abcdef0123/shortlist", body: opts.body } as any;
   const out = { status: 0, body: null as any, passed: false };
   const res = {
     status(code: number) {
@@ -60,6 +62,69 @@ async function knock(opts: { method: string; viewer: string | null; connector?: 
   });
   return out;
 }
+
+describe("the one named opening: three writes on the person's quoted approval (the lead, 15 Dec 2026, item 116, and 24 Dec 2026)", () => {
+  const REF = "op-0123456789abcdef0123";
+  const MOVE = `/api/governance/applications/${REF}/move-on`;
+  const NOTES = `/api/governance/applications/${REF}/interviews/12/notes`;
+  const LETTERS = [`/api/governance/applications/${REF}/agent-letter`, "/api/governance/applications/sub-1700000000000-work1/agent-letter"];
+  const approval = { approvedBy: "Ana", approvalNote: "Yes, move Rowan to references." };
+
+  it("lets a person's own agent make exactly these three writes when it quotes the person's approval", async () => {
+    for (const url of [MOVE, `${MOVE}?x=1`, NOTES, ...LETTERS]) {
+      const r = await knock({ method: "POST", viewer: PERSON, connector: true, url, body: { to: "references", ...approval } });
+      expect(r.passed, url).toBe(true);
+    }
+  });
+
+  it("refuses them without the quoted approval, or with half of it, or an empty or overlong one", async () => {
+    for (const body of [{ to: "references" }, { approvedBy: "Ana" }, { approvalNote: "yes" }, { approvedBy: " ", approvalNote: "yes" }, { approvedBy: "Ana", approvalNote: "   " }, { approvedBy: "Ana", approvalNote: "y".repeat(1201) }]) {
+      for (const url of [MOVE, ...LETTERS]) {
+        const r = await knock({ method: "POST", viewer: PERSON, connector: true, url, body });
+        expect(r.passed, `${url} ${JSON.stringify(body)}`).toBe(false);
+        expect(r.body).toMatchObject({ error: "person_only" });
+      }
+    }
+  });
+
+  it("refuses every other write, even quoting an approval: another door, another method, another kind of reference, a file", async () => {
+    for (const [method, url, type] of [
+      ["POST", `/api/governance/applications/${REF}/shortlist`, undefined],
+      ["POST", `/api/governance/applications/${REF}/references/ask`, undefined],
+      ["POST", `/api/governance/applications/${REF}/move-on/extra`, undefined],
+      ["DELETE", `/api/governance/applications/${REF}/conversation-notes/3`, undefined],
+      ["PATCH", MOVE, undefined],
+      ["POST", "/api/governance/applications/sa-0123456789abcdef0123/move-on", undefined],
+      ["POST", NOTES, "multipart/form-data; boundary=x"],
+      // The letter's door is its own: the doors a person presses to reply, write and decline stay shut, and so do forms and investors.
+      ["POST", `/api/governance/applications/${REF}/write`, undefined],
+      ["POST", `/api/governance/applications/${REF}/first-reply`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/decline`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/not-invited`, undefined],
+      ["POST", `/api/governance/open-proposals/${REF}/agent-letter`, undefined],
+      ["POST", "/api/admin/letter-drafts/prop_1/send", undefined],
+      ["POST", "/api/governance/applications/sa-0123456789abcdef/agent-letter", undefined],
+      ["POST", "/api/governance/applications/sub-x/agent-letter", undefined],
+      ["POST", "/api/admin/submissions/1700000000000-work1/write", undefined],
+      ["PUT", "/api/admin/submissions/1700000000000-work1/status", undefined],
+      ["POST", "/api/admin/investor-access/agent-letter", undefined],
+      ["POST", `${LETTERS[0]}/extra`, undefined],
+      ["PUT", LETTERS[0]!, undefined],
+      ["POST", LETTERS[0]!, "multipart/form-data; boundary=x"],
+    ] as const) {
+      const r = await knock({ method, viewer: PERSON, connector: true, url, body: approval, type });
+      expect(r.passed, `${method} ${url}`).toBe(false);
+    }
+  });
+
+  it("still refuses an agent ACCOUNT, quoting or not", async () => {
+    for (const url of [MOVE, ...LETTERS]) {
+      const r = await knock({ method: "POST", viewer: AGENT, connector: true, url, body: approval });
+      expect(r.passed, url).toBe(false);
+      expect(r.body).toMatchObject({ error: "agent_account" });
+    }
+  });
+});
 
 describe("the applicant doors' guard", () => {
   it("(a) refuses an agent account on a read and on a write, by name", async () => {
@@ -139,9 +204,11 @@ const MODULES: { key: keyof typeof APPLICANT_DOOR_PREFIXES; load: () => Promise<
   { key: "letterDrafts", load: async () => (await import("../routes/letterDrafts")).register },
   { key: "openProposalDecide", load: async () => (await import("../routes/openProposalDecide")).registerOpenProposalDecide },
   { key: "applicationReview", load: async () => (await import("../routes/applicationReview")).registerApplicationReview },
+  { key: "agentLetters", load: async () => (await import("../routes/agentApplicantLetters")).registerAgentApplicantLetters },
   { key: "applicantOnboarding", load: async () => (await import("../routes/applicantOnboarding")).registerApplicantOnboarding },
   { key: "seatApplications", load: async () => (await import("../routes/seatApplications")).register },
   { key: "applicationCard", load: async () => (await import("../routes/applicationCard")).register },
+  { key: "submissions", load: async () => (await import("../routes/formLetters")).register as any },
   { key: "investorAccess", load: async () => (await import("../routes/investorAccess")).register as any },
 ];
 

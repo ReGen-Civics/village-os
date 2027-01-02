@@ -1,7 +1,7 @@
 /**
  * Moon renewal (G11, D25).
  *
- * A holder whose term is shorter than two cycles sees "Carry on into the next
+ * A holder whose role runs by the moon (`runsByMoon`) sees "Carry on into the next
  * moon?" in the term's last week and files it with next moon's contribution.
  * One holder of the power to fill roles then renews every filed role in a
  * single action, which writes the next moon's term. Nothing here runs from a
@@ -9,7 +9,7 @@
  */
 import type { Pool } from "mysql2/promise";
 import { termWarningOpensFor, type CycleClock } from "../../shared/cycleClock";
-import { CONTRIBUTION_MAX, nextMoonTermEnd } from "../../shared/moonRenewal";
+import { CONTRIBUTION_MAX, nextMoonTermEnd, runsByMoon } from "../../shared/moonRenewal";
 import {
   fileRenewal,
   filedRenewals,
@@ -20,6 +20,7 @@ import {
   withdrawRenewal,
 } from "../repos/roleAccess";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface CarryOnCard {
   assignmentId: string;
@@ -37,8 +38,7 @@ export async function carryOnCardsFor(pool: Pool, userId: string, now: Date, clo
   for (const s of await liveSeatingsOfUser(pool, userId)) {
     if (s.termEndsAt.getTime() <= now.getTime()) continue;
     if (now.getTime() < termWarningOpensFor(s.startedAt, s.termEndsAt, clock).getTime()) continue;
-    const short = termWarningOpensFor(s.startedAt, s.termEndsAt, clock).getTime() !== termWarningOpensFor(null, s.termEndsAt, clock).getTime();
-    if (!short) continue;
+    if (!runsByMoon(s)) continue;
     const r = await renewalFor(pool, s.id, s.termEndsAt);
     out.push({
       assignmentId: s.id,
@@ -89,7 +89,7 @@ export async function renewAllFiled(
   pool: Pool,
   actorId: string,
   clock: CycleClock,
-  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }) => Promise<unknown>,
+  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>,
 ): Promise<RenewAllResult> {
   const res: RenewAllResult = { renewed: [], skipped: 0 };
   for (const r of await filedRenewals(pool)) {
@@ -108,6 +108,7 @@ export async function renewAllFiled(
         body: null,
         link: "/season#plan",
         dedupeKey: `moon-renewed:${r.assignmentId}:${next.toISOString().slice(0, 10)}`,
+        words: { key: "governance.roleCarriesIntoNext", params: {} },
       }).catch(() => undefined);
     }
   }

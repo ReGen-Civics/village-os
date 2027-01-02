@@ -31,6 +31,7 @@ import {
   selfHostedDef,
   transcribeLocally,
   whisperArgs,
+  whisperLanguageOf,
   transcribeTake,
   transcribeWithHttp,
   triedField,
@@ -168,6 +169,71 @@ describe("the server's own Whisper is never told the page's language", () => {
     expect(args.slice(args.indexOf("-l"), args.indexOf("-l") + 2)).toEqual(["-l", "auto"]);
     expect(args).not.toContain("es");
     expect(args).not.toContain("en");
+  });
+});
+
+/*
+ * "IN ENGLISH" (the lead, 11 Dec 2026: "need to be able to translate the spanish voice notes for me to be able to read
+ * them"). Each service's own translate mode, from the recording: whisper.cpp's -tr on this server, the translations
+ * endpoint of a provider the admin's choice already sends recordings to.
+ */
+describe("an English version, in each service's translate mode", () => {
+  const formOf = async (init: { headers: Record<string, string>; body: Uint8Array }) => new Response(init.body, { headers: { "content-type": init.headers["Content-Type"] } }).formData();
+  const answer = (seen: any[]) => (async (url: string, init: any) => {
+    seen.push({ url, init });
+    return new Response(JSON.stringify({ text: " I open the gate. " }), { status: 200 });
+  }) as any;
+
+  it("this server's Whisper: -tr only when English is asked for, and -oj always, so the language heard can be read", () => {
+    const words = whisperArgs({ bin: "/w", model: "/m.bin", threads: 2 }, "/in.wav", "/out");
+    const english = whisperArgs({ bin: "/w", model: "/m.bin", threads: 2 }, "/in.wav", "/out", true);
+    expect(words).not.toContain("-tr");
+    expect(english).toContain("-tr");
+    expect(words).toContain("-oj");
+    // Still never told a language: it detects Spanish and writes English.
+    expect(english.slice(english.indexOf("-l"), english.indexOf("-l") + 2)).toEqual(["-l", "auto"]);
+  });
+
+  it("reads the language whisper.cpp heard from its JSON, and nothing from anything else", () => {
+    expect(whisperLanguageOf(JSON.stringify({ result: { language: "es" }, transcription: [] }))).toBe("es");
+    expect(whisperLanguageOf(JSON.stringify({ result: { language: "Spanish; DROP" } }))).toBeUndefined();
+    expect(whisperLanguageOf("not json")).toBeUndefined();
+    expect(whisperLanguageOf(null)).toBeUndefined();
+  });
+
+  it("Groq: its translations endpoint, on Whisper large-v3 (the one model it translates with)", async () => {
+    const seen: any[] = [];
+    const got = await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm", english: true }, { def: HTTP_PROVIDERS.groq, key: "gsk-test-not-real" }, answer(seen));
+    expect(got).toEqual({ ok: true, text: "I open the gate.", by: "groq" });
+    expect(seen[0].url).toBe("https://api.groq.com/openai/v1/audio/translations");
+    const form = await formOf(seen[0].init);
+    expect(form.get("model")).toBe("whisper-large-v3");
+    expect(form.get("language")).toBeNull();
+    expect(Buffer.from(await (form.get("file") as File).arrayBuffer()).equals(TINY_WEBM_OPUS)).toBe(true);
+  });
+
+  it("OpenAI and the village's speech server: their translations endpoints; writing down is unchanged", async () => {
+    const seen: any[] = [];
+    await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm", english: true }, { def: HTTP_PROVIDERS.openai, key: "sk-test-not-real" }, answer(seen));
+    expect(seen[0].url).toBe("https://api.openai.com/v1/audio/translations");
+    expect((await formOf(seen[0].init)).get("model")).toBe("whisper-1");
+    const sh = selfHostedDef({ url: "https://speech.example.test", model: "Systran/faster-whisper-small" });
+    await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm", english: true }, { def: sh, key: "" }, answer(seen));
+    expect(seen[1].url).toBe("https://speech.example.test/v1/audio/translations");
+    // CONTROL: without `english` the same providers are asked to write the words as spoken.
+    await transcribeWithHttp({ bytes: TINY_WEBM_OPUS, kind: "webm" }, { def: HTTP_PROVIDERS.groq, key: "gsk-test-not-real" }, answer(seen));
+    expect(seen[2].url).toBe("https://api.groq.com/openai/v1/audio/transcriptions");
+    expect((await formOf(seen[2].init)).get("model")).toBe("whisper-large-v3-turbo");
+  });
+
+  it("asks the providers the admin's choice asks, in the same order, falling back the same way", async () => {
+    const groq: ReadyProvider = { id: "groq", def: HTTP_PROVIDERS.groq, key: "gsk-test-not-real" };
+    const local: ReadyProvider = { id: "local", local: LOCAL };
+    const runLocal = vi.fn(async (input: any): Promise<TranscribeResult> => ({ ok: true, text: input.english ? "In English." : "En español.", by: "local" }));
+    const refuses = (async () => new Response("{}", { status: 500 })) as any;
+    const got = await transcribeTake({ bytes: TINY_WEBM_OPUS, kind: "webm", english: true }, { providers: [groq, local], fetchImpl: refuses, runLocal, level: async () => -10 });
+    expect(got).toEqual({ ok: true, text: "In English.", by: "local" });
+    expect(runLocal.mock.calls[0][0].english).toBe(true);
   });
 });
 
@@ -315,6 +381,17 @@ describe.skipIf(!HAS_LOCAL)("the server's own Whisper, run for real", () => {
     // CONTROL: the next run still has its turn (the one-at-a-time queue was released).
     expect((await transcribeLocally({ bytes: TINY_WEBM_OPUS, kind: "webm" }, local)).ok).toBe(true);
   }, 120_000);
+
+  // A real Spanish voice, when a sample is handed in (VOICE_SAMPLE_ES_WEBM, VOICE_SAMPLE_EN_WORD): "In English" end to end.
+  const spanishSample = process.env.VOICE_SAMPLE_ES_WEBM ?? "";
+  it.skipIf(!spanishSample)("hears a Spanish recording as Spanish, and puts it into English", async () => {
+    const bytes = fs.readFileSync(spanishSample);
+    const words = await transcribeLocally({ bytes, kind: "webm" }, local);
+    expect(words.ok && words.lang).toBe("es");
+    const english = await transcribeLocally({ bytes, kind: "webm", english: true }, local);
+    expect(english.ok).toBe(true);
+    if (english.ok) expect(english.text.toLowerCase()).toContain((process.env.VOICE_SAMPLE_EN_WORD ?? "").toLowerCase());
+  }, 300_000);
 
   // A real voice, when a sample is handed in (VOICE_SAMPLE_WEBM, VOICE_SAMPLE_WORD): how the lane measured a five-minute take.
   const sample = process.env.VOICE_SAMPLE_WEBM ?? "";

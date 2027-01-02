@@ -50,12 +50,14 @@ import {
   ballotWordsOpenedBy,
   ballotWordsOpenedOf,
   forgetPublicLinesOn,
+  rewriteBallotDocument,
   rewriteBallotWords,
   slatesHolding,
   type BallotWords,
 } from "../repos/ballotWords";
 import { SUBJECT_FOR_ITEM_KIND, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
 import { HAND_NOTE_OPENS, HAND_RAISED_LINE, SEAT_VOTE_REASON_HEADING } from "../../shared/powerHands";
+import { renameOnTheList, votesThatList } from "./launchProposal";
 import { isTombstone } from "./oauthAccounts";
 
 /** What the member's name reads as inside a ballot's words. */
@@ -105,7 +107,7 @@ export function nameInTitle(subjectType: string, title: string): string | null {
     subjectType === "role_unseat"
       ? /^.+: the village asks to take the role back from (.+)$/.exec(title)
       : subjectType === "role_seat"
-        ? /^.+: the village asks (.+) to sit in it$/.exec(title)
+        ? /^.+: the village asks (.+) to (?:sit in it(?: again)?|stay in it)$/.exec(title) // `openSeatVote`: somebody new, somebody whose place ended, somebody who sits there
         : subjectType === "badge_grant"
           ? /^.+: the village asks to (?:give it to|take it back from) (.+)$/.exec(title)
           : null;
@@ -283,7 +285,8 @@ export function scrubProposedBy(doc: string): string {
 const LAUNCH_OPENER: ReadonlyArray<[RegExp, string]> = [
   [/^.+ (opened this vote and chose who it puts forward\. )/, `${DEPARTED_OPENS_A_SENTENCE} $1`],
   [/^.+ (named nobody for the steward role, so the village starts with it empty\. )/, `${DEPARTED_OPENS_A_SENTENCE} $1`],
-  [/^(Every item on the journey to launch read done when ).+( opened this, on \d{4}-\d{2}-\d{2}\.\r?)$/, `$1${DEPARTED_IN_A_BALLOT}$2`],
+  // It ends at the date, or goes on to what only the host can set.
+  [/^(Every item on the journey to launch read done when ).+( opened this, on \d{4}-\d{2}-\d{2}(?:\.|, except what only the host can set, .*)\r?)$/, `$1${DEPARTED_IN_A_BALLOT}$2`],
 ];
 
 /** A launch vote's document with its opener named nowhere. */
@@ -380,6 +383,52 @@ export async function forgetProposalBallotWordsOf(
       continue;
     }
     if (await save(ballot, out.doc)) counts.slateLines += out.changed;
+  }
+  return counts;
+}
+
+/*
+ * A LAUNCH VOTE'S LIST OF WHO RECEIVES WHAT (25 December 2026). Its document
+ * names each person with the amount the launch sends them, on a line each, and
+ * the line of somebody who was erased reads "- A departed member: 400 Credits".
+ * The amount stays, so the lines still add up to the totals the village voted
+ * on.
+ *
+ * NOTHING IS MATCHED BY NAME HERE, unlike the slate above. The transaction that
+ * opened the vote kept who each line is for (`keepWhoIsListed`,
+ * server/lib/launchProposal.ts), so a living namesake keeps their line, a
+ * person renamed since still loses theirs, and it makes no difference that the
+ * rows the list came from are gone: a person who left before the vote carried
+ * took theirs along, and a later vote stamped the rest for itself. One record
+ * for each vote, so a vote that carried, one that missed and one that was
+ * withdrawn are each found. A document whose lines and record disagree is left
+ * as it is and counted.
+ *
+ * CALLED AFTER THE PERSON'S OWN ROWS ARE DELETED, as the last thing the same step
+ * does ("launch-contributions-after-tombstone", server/lib/erasure.ts), so a
+ * fault in here cannot cost the founders their notice. A vote that
+ * is opening in that moment, over a document that was written before the
+ * tombstone, holds those rows locked until it stands: either it finds them
+ * gone and opens nothing, or it stands with its record before this looks.
+ */
+
+export interface LaunchListErasureCounts {
+  /** Lines that now read "- A departed member". */
+  lines: number;
+  /** Launch documents that name them on a list that could not be read, left as they were. */
+  left: number;
+}
+
+/** Take an erased person's name off their line in every launch document that lists them. */
+export async function forgetLaunchListLinesOf(pool: Pool, userId: string): Promise<LaunchListErasureCounts> {
+  const counts: LaunchListErasureCounts = { lines: 0, left: 0 };
+  if (!userId) return counts;
+  for (const { ballotId, people } of await votesThatList(pool)) {
+    const place = people.indexOf(userId);
+    if (place < 0) continue;
+    const done = await rewriteBallotDocument(pool, ballotId, (doc) => renameOnTheList(doc, place, people.length, DEPARTED_OPENS_A_SENTENCE));
+    if (done === "changed") counts.lines += 1;
+    if (done === "unread") counts.left += 1;
   }
   return counts;
 }

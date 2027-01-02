@@ -242,6 +242,7 @@ export function register(app: Express, deps: Deps): void {
         body: departing ? `${votedOutSentence(firstName(user.name), departing.landsAt)}\n\n${reason}` : reason,
         link: decisionLink(ballot),
         dedupeKey: `bal:${ballot.id}:vetoed:${user.id}`,
+        words: departing ? { key: "ballot.stewardStopped", params: { title: ballot.title } } : { key: "ballot.stewardStopped", params: { title: ballot.title } },
       });
     }
 

@@ -152,6 +152,7 @@ export function register(app: Express, deps: Deps): void {
         body: "Enough of your places are vouched for. Every place the members have logged is yours to explore.",
         link: "/hidden-map",
         dedupeKey: `hidden-map-opened:${userId}`,
+        words: { key: "hidden.mapOpen", params: {} },
       }).catch((e: unknown) => console.error("[hidden-map] the opening notice did not go", e));
     }
   };

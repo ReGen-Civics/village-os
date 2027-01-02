@@ -107,6 +107,13 @@ describe("the Sea chart's palette", () => {
  * whole site)".
  */
 describe("the weathered map", () => {
+  it("puts no paper under a card or a tile in the admin garden, whose words are light on dark", () => {
+    const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)];
+    const papers = rules.filter(([, sel, body]) => /\.bg-(card|muted)\b/.test(sel) && !/\[role="dialog"\]|:focus-visible/.test(sel) && /background|border-image|box-shadow/.test(body));
+    expect(papers.length).toBeGreaterThanOrEqual(5);
+    for (const [, sel] of papers) expect(sel.trim()).toMatch(/:not\(\.garden \*\)$/);
+  });
+
   const svgs = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)].map((m) => decodeURIComponent(m[1]));
 
   it("rules no lines on the paper: no grid tile anywhere", () => {

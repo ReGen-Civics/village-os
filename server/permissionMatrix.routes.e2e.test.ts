@@ -240,6 +240,7 @@ const NOTHING_THERE = "aimed at the placeholder, or at something this village do
  */
 const ANSWERS_AN_EMPTY_WRITE: Readonly<Record<string, string>> = {
   // Jobs and sweeps a person can start by hand.
+  "POST /api/admin/agent-approvals/retry": `${NOTHING_DUE}: no approved write's record had failed to reach the memory`,
   "POST /api/admin/badges/evaluate": `${NOTHING_DUE}: it weighed the badges and awarded none, and the people are asked again after the walk`,
   "POST /api/admin/brand/resync": `${NOTHING_DUE}: the brand had not changed`,
   "POST /api/admin/cycles/close": `${NOTHING_DUE}: no cycle was ready to close`,

@@ -12,6 +12,7 @@
 import { useLingui, Trans } from "@lingui/react/macro";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { startSecretCopy } from "@/lib/secretCopy";
 import { ArrowRight, Copy, Link2 } from "lucide-react";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { OPEN_WORDS } from "@shared/openProposals";
@@ -223,11 +224,13 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!label.trim()) return;
+              const clip = startSecretCopy();
               void act(() => call(`${API_BASE}/admin/open-proposals/links`, "POST", { label })).then((d) => {
                 if (d?.url) {
                   setMade({ label: d.label, url: d.url });
                   setLabel("");
-                }
+                  void clip.give(d.url, { kind: "link" });
+                } else clip.drop();
               });
             }}
           >

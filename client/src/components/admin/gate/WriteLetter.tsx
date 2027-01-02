@@ -30,9 +30,9 @@ export default function WriteLetter({ cardRef, first, onSent }: { cardRef: strin
   const [said, setSaid] = useState("");
 
   const STATE: Record<LetterState, string> = {
-    sent: t({ message: `Sent to ${first}. It is in their story.`, context: "admin gate card, a person's own letter, what became of it" }),
-    queued: t({ message: `Waiting to go to ${first}. It is in their story.`, context: "admin gate card, a person's own letter, what became of it" }),
-    not_sent: t({ message: "It did not go. The story says why; try again later.", context: "admin gate card, a person's own letter, what became of it" }),
+    sent: t({ message: `Sent to ${first}. It is in their timeline.`, context: "admin gate card, a person's own letter, what became of it" }),
+    queued: t({ message: `Waiting to go to ${first}. It is in their timeline.`, context: "admin gate card, a person's own letter, what became of it" }),
+    not_sent: t({ message: "It did not go. The timeline says why; try again later.", context: "admin gate card, a person's own letter, what became of it" }),
     none: t({ message: "Nothing was sent.", context: "admin gate card, a person's own letter, what became of it" }),
   };
 
@@ -67,6 +67,18 @@ export default function WriteLetter({ cardRef, first, onSent }: { cardRef: strin
         <Trans context="admin gate card, open the box to write to the person proposing">Write to {first}</Trans>
       </summary>
       <div className="gate-comments-body">
+        {/* ASKING FOR LINKS, THEN A HEADSHOT (the lead, 8 Dec 2026): two starting letters a person can change and sends
+            with Send. Nothing goes by itself; their page asks the same, the links first. Outside applications only. */}
+        {cardRef.startsWith("op-") ? (
+          <div className="gate-write-starts" role="group" aria-label={t({ message: "Start from a letter", context: "admin gate card, the starting letters for asking for social links or a headshot" })} data-gate-write-starts="">
+            <button type="button" className="gate-open" onClick={() => { setSubject(t({ message: "Would you like to add your social media?", context: "admin gate card, starting letter asking for social links: subject" })); setBody(t({ message: `Hello ${first},\n\nIf you have social media you are happy for the people reviewing your proposal to see, you can add the links on your proposal's page. It is up to you, and saying no never counts against you.`, context: "admin gate card, starting letter asking for social links: words" })); }} data-gate-write-start="socials">
+              <Trans context="admin gate card, start from the letter asking for social links">Ask for social links</Trans>
+            </button>
+            <button type="button" className="gate-open" onClick={() => { setSubject(t({ message: "Would you like to add a photo?", context: "admin gate card, starting letter asking for a headshot: subject" })); setBody(t({ message: `Hello ${first},\n\nA clear photo of your face helps the people reviewing your proposal remember you after a call. You can add one on your proposal's page. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you.`, context: "admin gate card, starting letter asking for a headshot: words" })); }} data-gate-write-start="photo">
+              <Trans context="admin gate card, start from the letter asking for a headshot">Ask for a headshot</Trans>
+            </button>
+          </div>
+        ) : null}
         <label className="gate-comment-field">
           <span className="gate-card-line"><Trans context="admin gate card, a person's own letter, its subject">Subject</Trans></span>
           <MicInput className="gate-letter-subject" value={subject} maxLength={APPLICANT_LETTER_LIMITS.subject} onChange={(e) => setSubject(e.target.value)} data-gate-write-subject="" />

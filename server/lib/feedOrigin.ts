@@ -13,6 +13,8 @@
  * with: the outside website's when one is set, as they always have been.
  * Moving the feed's ADDRESS then changes no event's identity.
  */
+import { requestScheme } from "./requestScheme";
+
 type Req = { headers: Record<string, unknown>; protocol?: string; get(name: string): string | undefined };
 type Where = { frontendUrl?: string | null; siteUrl?: string | null };
 
@@ -21,8 +23,7 @@ const trim = (s: unknown) => String(s ?? "").trim().replace(/\/$/, "");
 export function feedOrigin(where: Where, req: Req): string {
   const configured = trim(where.frontendUrl);
   if (configured) return configured;
-  const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol ?? "https").split(",")[0].trim();
-  return `${proto}://${req.get("host")}`;
+  return `${requestScheme(req)}://${req.get("host")}`;
 }
 
 export function feedUidHost(where: Where, origin: string): string {

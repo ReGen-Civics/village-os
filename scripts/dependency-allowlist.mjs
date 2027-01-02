@@ -19,13 +19,16 @@
 export const ALLOWED_NEW_DEPENDENCIES = [
   // i18n, coordinator ruling 2026-11-06 (option a, with conditions). No
   // install scripts in any of the six or in @lingui/native-tools 0.2.0, their
-  // native transitive; pnpm audit shows no advisory on them.
-  { name: "@lingui/core", version: "6.12.0", section: "dependencies", purpose: "i18n runtime: message lookup and ICU interpolation in the browser", date: "2026-11-06" },
-  { name: "@lingui/react", version: "6.12.0", section: "dependencies", purpose: "i18n runtime: the React provider and the Trans component", date: "2026-11-06" },
-  { name: "@lingui/cli", version: "6.12.0", section: "devDependencies", purpose: "i18n build: extracting messages and compiling catalogs", date: "2026-11-06" },
-  { name: "@lingui/vite-plugin", version: "6.12.0", section: "devDependencies", purpose: "i18n build: the macro transform in vite and vitest", date: "2026-11-06" },
-  { name: "@lingui/format-po", version: "6.12.0", section: "devDependencies", purpose: "i18n build: reading and writing the PO catalogs", date: "2026-11-06" },
-  { name: "@lingui/message-utils", version: "6.12.0", section: "devDependencies", purpose: "i18n build: compiling English at build time, message ids in tests", date: "2026-11-06" },
+  // native transitive; pnpm audit shows no advisory on them. Moved to 6.13.0
+  // on 2026-12-23 (dependabot #2533, #2534) after the same two checks: no
+  // install script in the six or in @lingui/native-tools 0.2.0/0.2.1, and
+  // pnpm audit lists no advisory on any of them.
+  { name: "@lingui/core", version: "6.13.0", section: "dependencies", purpose: "i18n runtime: message lookup and ICU interpolation in the browser", date: "2026-11-06" },
+  { name: "@lingui/react", version: "6.13.0", section: "dependencies", purpose: "i18n runtime: the React provider and the Trans component", date: "2026-11-06" },
+  { name: "@lingui/cli", version: "6.13.0", section: "devDependencies", purpose: "i18n build: extracting messages and compiling catalogs", date: "2026-11-06" },
+  { name: "@lingui/vite-plugin", version: "6.13.0", section: "devDependencies", purpose: "i18n build: the macro transform in vite and vitest", date: "2026-11-06" },
+  { name: "@lingui/format-po", version: "6.13.0", section: "devDependencies", purpose: "i18n build: reading and writing the PO catalogs", date: "2026-11-06" },
+  { name: "@lingui/message-utils", version: "6.13.0", section: "devDependencies", purpose: "i18n build: compiling English at build time, message ids in tests", date: "2026-11-06" },
   // The send and receive page's request-link QR code, credits lane 3 brief
   // (23 Nov 2026: "a QR library must be small or lazy-loaded"). No install
   // scripts and no dependencies of its own; pnpm audit --prod shows no

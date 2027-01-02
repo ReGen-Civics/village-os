@@ -16,7 +16,7 @@
  *   - the sent and confirmed thresholds follow, as before
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OPEN_AI_DRAFTS, OPEN_WORDS } from "@shared/openProposals";
 import { ATTACHMENT_WORDS } from "@shared/proposalAttachments";
 import { draftKey } from "@/components/fireflyPath/applyDraft";
@@ -27,7 +27,8 @@ vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: Reac
 const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user }) }));
 
-import ProposeARole, { ConfirmProposal, firstUnanswered } from "./ProposeARole";
+import ProposeARole, { firstUnanswered } from "./ProposeARole";
+import { ConfirmProposal } from "@/components/fireflyPath/Thresholds";
 
 const GOALS = [
   { id: "g-team", text: "Build the team that can build the village" },
@@ -79,24 +80,30 @@ function serve(form: unknown, answer: { status: number; body: unknown } = { stat
   );
 }
 
+/** The form of a role, with everything it opens on put in: its heading is drawn a moment before, and a press in that moment is lost. */
+const formOf = async (heading: string | RegExp) => {
+  await screen.findByRole("heading", { level: 1, name: heading });
+  await act(async () => {});
+};
+
 /** Open the proposal as a role card's Apply link does. */
 const applyFor = async (id = "r-gate", form: unknown = FORM, answer?: { status: number; body: unknown }) => {
   window.history.pushState({}, "", `/propose-a-role?role=${id}`);
   serve(form, answer);
   render(<ProposeARole />);
-  await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+  await formOf(/^Make a proposal: /);
 };
 
 /** About you, as the step asks it. */
-const fillAbout = () => {
+const fillAbout = async () => {
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.nameLabel), { target: { value: "Rowan" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.whyLabel), { target: { value: "The gate is always shut." } });
-  fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+  fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
 };
 /** Everything the proposal asks before it will send. */
 const completeAll = async () => {
-  fillAbout();
+  await fillAbout();
   fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
   fillValue();
   fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: "50" } });
@@ -149,7 +156,7 @@ describe("one role per application", () => {
     expect(within(later).getAllByRole("button").map((d) => d.getAttribute("data-role"))).toEqual(["r-host"]);
     expect(later.textContent).toMatch(/it may be a while before we reply/);
     fireEvent.click(within(later).getByRole("button", { name: /Make a proposal: Welcome Host/ }));
-    await screen.findByRole("heading", { level: 1, name: OPEN_WORDS.heading("Welcome Host") });
+    await formOf(OPEN_WORDS.heading("Welcome Host"));
     expect(document.querySelector("[data-opens-later]")?.textContent).toMatch(/opens after the founding team/);
   });
 
@@ -339,7 +346,7 @@ describe("a role that can be shared (Rye, 14 Nov 2026)", () => {
     window.history.pushState({}, "", "/propose-a-role?role=r-gate&commitment=60&split=50.50.0");
     serve(SPLIT);
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+    await formOf(/^Make a proposal: /);
     // The link's commitment lands once the role's terms settle, which can be a tick after the heading.
     await waitFor(() => expect((screen.getByLabelText("Your commitment") as HTMLSelectElement).value).toBe("60"));
     // At 60% of $13,000 the suggested price is $7,800; the card's 50/50/0 split is shown at it (the control loads lazily).
@@ -354,7 +361,7 @@ describe("a role that can be shared (Rye, 14 Nov 2026)", () => {
     expect(document.querySelector("[data-comp-shape] [data-own-splits]")?.textContent).toBe(document.querySelector("[data-rewards-beside] [data-own-splits]")?.textContent);
     // The ramp-up is the applicant's own choice: nothing the link, the split or a default does ticks it (1.3.22 check).
     expect((screen.getByLabelText(/I would like a ramp-up/) as HTMLInputElement).checked).toBe(false);
-    fillAbout();
+    await fillAbout();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
     fillValue();
     fireEvent.click(await screen.findByLabelText(LETTER.intent));
@@ -517,7 +524,7 @@ describe("the six steps", () => {
   it("Your value: items can be added and removed, each must say how we will know it is done, and each is tagged to a season goal from its own choice", async () => {
     await applyFor();
     pressNext();
-    fillAbout();
+    await fillAbout();
     pressNext();
     expect(stoneNow()).toBe("value");
     // The goals are offered once, in each item's choice, with no list above it as well (idea 16, 20 Nov 2026).
@@ -573,7 +580,7 @@ describe("the six steps", () => {
   it("Back keeps every word, and the step circles return to any step already reached", async () => {
     await applyFor();
     pressNext();
-    fillAbout();
+    await fillAbout();
     pressNext();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -594,7 +601,7 @@ describe("the six steps", () => {
     const nameBox = screen.getByLabelText(OPEN_WORDS.nameLabel);
     fireEvent.keyDown(nameBox, { key: "ArrowLeft" });
     expect(stoneNow()).toBe("about");
-    fillAbout();
+    await fillAbout();
     answerPlace();
     fireEvent.keyDown(screen.getByLabelText(OPEN_WORDS.whyLabel), { key: "Enter" });
     expect(stoneNow()).toBe("about");
@@ -707,7 +714,7 @@ describe("the six steps", () => {
   it("a malformed email stops the step with words that say so, by the server's own rule (applicant journey QA, 15 Nov 2026)", async () => {
     await applyFor();
     pressNext();
-    fillAbout();
+    await fillAbout();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example" } });
     pressNext();
     expect(stoneNow()).toBe("about");
@@ -825,7 +832,7 @@ describe("the saved draft", () => {
     fireEvent.click(box());
     expect(box().checked).toBe(false);
     pressNext();
-    fillAbout();
+    await fillAbout();
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBeNull();
     cleanup();
     await applyFor();
@@ -842,7 +849,7 @@ describe("the saved draft", () => {
   it("CONTROL: left ticked, the draft is written as they type", async () => {
     await applyFor();
     pressNext();
-    fillAbout();
+    await fillAbout();
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("The gate is always shut.");
   });
 
@@ -851,7 +858,7 @@ describe("the saved draft", () => {
     // The box starts ticked (the lead, 19 Nov 2026).
     expect((screen.getByLabelText("Remember my answers on this device") as HTMLInputElement).checked).toBe(true);
     pressNext();
-    fillAbout();
+    await fillAbout();
     fireEvent.change(screen.getByLabelText("Reference 1: name"), { target: { value: "Ines Vargas" } });
     fireEvent.change(screen.getByLabelText("Reference 1: how you know them"), { target: { value: "We built a fence" } });
     fireEvent.change(screen.getByLabelText("Reference 1: email or phone"), { target: { value: "ines@example.org" } });
@@ -881,16 +888,18 @@ describe("the saved draft", () => {
     expect(window.localStorage.getItem(draftKey("r-gate", ""))).toBeNull();
   });
 
-  it("a draft for one role never fills another role's application", async () => {
+  it("a draft for one role starts the next role's form only with a line that says whose words they are, and stays saved", async () => {
     await applyFor("r-gate");
     // The box starts ticked (the lead, 19 Nov 2026).
     expect((screen.getByLabelText("Remember my answers on this device") as HTMLInputElement).checked).toBe(true);
     pressNext();
-    fillAbout();
+    await fillAbout();
     cleanup();
     await applyFor("r-host");
-    expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("The gate is always shut.");
+    expect(document.querySelector("[data-unsent-brought]")?.textContent).toContain("Gate Keeper");
     expect(stoneNow()).toBe("know");
+    expect(window.localStorage.getItem(draftKey("r-gate", ""))).toContain("The gate is always shut.");
   });
 });
 
@@ -935,7 +944,7 @@ describe("what the form kept from the Firefly Path", () => {
     expect(posted[0].body.links).toEqual([{ label: "Gates I built", url: "https://gates.example.org/rowan" }]);
     // The file went first, in a request of its own (the host's five-minute body limit), and the proposal names it.
     expect(partsSent.map((p) => [p.kind, p.file.name])).toEqual([["files", "portfolio.pdf"]]);
-    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [] });
+    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [], photo: [] });
     expect(sentAs[0]).toEqual({ files: [], headers: { "Content-Type": "application/json" } });
   });
 
@@ -1191,7 +1200,9 @@ describe("the confirmation link", () => {
     await screen.findByRole("heading", { name: "Confirmed" });
     const items = Array.from(document.querySelectorAll("[data-step-after]")).map((li) => li.getAttribute("data-step-after"));
     expect(items).toEqual(["received", "review"]);
-    expect(document.querySelector('[data-step-after="review"]')?.textContent).toBe("Our review Within 7 days");
+    // Where they stand: the proposal is here, and our review is now (each name and its line apart: fireflyPath/confirmLink.test.tsx).
+    expect(document.querySelector('[aria-current="step"]')?.getAttribute("data-step-after")).toBe("review");
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toMatch(/Our review.*Within 7 days/);
   });
 
   it("a bare address with no token sends nothing, says the link is not usable, and offers to apply again", async () => {
@@ -1263,7 +1274,7 @@ describe("design G2: the desk and the panes", () => {
   it("D-06: the path stands in its own column on a desk, a passed step marked with a check and a way back", async () => {
     await applyFor();
     pressNext();
-    fillAbout();
+    await fillAbout();
     pressNext();
     expect(stoneNow()).toBe("value");
     const trail = document.querySelector("[data-step-trail]") as HTMLElement;
@@ -1325,7 +1336,7 @@ describe("design G2: the desk and the panes", () => {
     pressOnce();
     expect(paneNow()).toBe(0);
     expect(document.querySelector("[data-problems]")?.textContent).not.toMatch(/background check/);
-    fillAbout();
+    await fillAbout();
     pressOnce();
     expect(panes()).toEqual([false, true, false]);
     expect(screen.getByLabelText("Your Human Design, Gene Keys, or other ways of working we should know about (optional)").closest("[data-about-pane]")?.getAttribute("data-about-pane")).toBe("1");
@@ -1347,7 +1358,7 @@ describe("design G2: the desk and the panes", () => {
   it("M7: walking on, a gap in a later pane holds you on that pane", async () => {
     await applyFor();
     await completeAll();
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     walk();
     expect(stoneNow()).toBe("about");
     expect(paneNow()).toBe(2);
@@ -1374,7 +1385,7 @@ describe("a form that would not load (performance QA sweep, resilience P2-6)", (
     expect((await screen.findByRole("alert")).textContent).toMatch(/didn't load/);
     expect(screen.queryByText("Not open right now")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+    await formOf(/^Make a proposal: /);
     expect(tries).toBe(2);
   });
 
@@ -1387,22 +1398,20 @@ describe("a form that would not load (performance QA sweep, resilience P2-6)", (
   });
 });
 
-describe("the journey's end names the profile (ops, 7 Dec 2026)", () => {
-  it("the sent threshold links a visitor to their applications on their visitor profile", async () => {
+describe("the journey's end names the profile (ops, 7 Dec 2026), where the profile shows it (23 Dec 2026)", () => {
+  it("before the address is confirmed no profile shows the proposal, so the sent threshold names only the email", async () => {
     await applyFor("r-gate", FORM, { status: 200, body: { sent: true, message: OPEN_WORDS.sent("rowan@gmail.com") } });
     await completeAll();
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@gmail.com" } });
     sendNow();
     await screen.findByRole("heading", { name: "Check your email" });
-    const line = document.querySelector("[data-follow-in-profile]") as HTMLElement;
-    expect(line.textContent).toMatch(/check where your proposal is any time in your profile/);
-    expect(within(line).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/visitor#applications");
+    expect(document.querySelector("[data-follow-in-profile]")).toBeNull();
   });
 
-  it("the confirmed threshold links a member to their own profile", async () => {
+  it("the confirmed threshold links a member to their own profile, when the server says it is there", async () => {
     auth.user = { name: "Rowan", email: "rowan@example.test" };
     window.history.pushState({}, "", "/propose-a-role/confirm?token=abc");
-    serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret" } });
+    serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret", inProfile: true } });
     render(<ConfirmProposal />);
     await screen.findByRole("heading", { name: "Confirmed" });
     expect(within(document.querySelector("[data-follow-in-profile]") as HTMLElement).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/profile");
@@ -1413,6 +1422,7 @@ describe("a visitor who came in through the portal (7 Dec 2026)", () => {
   it("finds the name and the address they confirmed there already filled in, and can change them", async () => {
     const { forgetEntranceStatusRead } = await import("@/lib/entranceStatus");
     forgetEntranceStatusRead();
+    document.cookie = "vos_gate=1; path=/"; // the server's hint on every page while an entrance is kept
     window.history.pushState({}, "", "/propose-a-role?role=r-gate");
     serve(FORM);
     const base = (globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>);
@@ -1423,11 +1433,12 @@ describe("a visitor who came in through the portal (7 Dec 2026)", () => {
       return base(url, init);
     }));
     render(<ProposeARole />);
-    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+    await formOf(/^Make a proposal: /);
     await waitFor(() => expect((screen.getByLabelText(OPEN_WORDS.nameLabel) as HTMLInputElement).value).toBe("Rowan Field"));
     expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@gmail.com");
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
     expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@example.test");
+    document.cookie = "vos_gate=; path=/; max-age=0";
     forgetEntranceStatusRead();
   });
 });

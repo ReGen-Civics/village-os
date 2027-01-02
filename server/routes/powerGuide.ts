@@ -23,6 +23,7 @@ import { seraGuideAsk } from "../lib/seraGuideCall";
 import { guideStateFor } from "./guideChoice";
 import { POWER_REPLY_MAX, namedPowers, namedRoles, powerGuidePrompt, type PowerGuideAnswer, type PowerGuideRole, type PowerGuideRow } from "../../shared/powerGuide";
 import { refuse, refuseWith } from "../lib/refuse";
+import { carriedReadOnlyHeaders, carryWriteRefused } from "../lib/readOnlyMark";
 
 export interface PowerGuideDeps extends Pick<AppDeps, "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -40,10 +41,11 @@ async function loopback(req: express.Request, deps: PowerGuideDeps, path: string
   if (deps.read) return deps.read(req, path);
   try {
     const r = await fetch(`http://127.0.0.1:${deps.port()}${path}`, { // module-review-ok: the loopback to this same process, read as the person asking, never an outside host
-      headers: { authorization: String(req.headers.authorization ?? ""), accept: "application/json" },
+      headers: { authorization: String(req.headers.authorization ?? ""), accept: "application/json", ...carriedReadOnlyHeaders() },
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
+    carryWriteRefused(r.headers);
     return r.ok ? await r.json() : null;
   } catch {
     return null;

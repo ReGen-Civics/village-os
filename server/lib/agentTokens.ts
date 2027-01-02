@@ -58,9 +58,10 @@ export const TOKEN_PREFIX = "vat_";
  * calls. Both are opt-in, unlike the three reads below (addendum v6, B4).
  */
 /*
- * `admin` opens one connector tool, `admin_request`, which calls an
- * allow-listed admin path as the holder (shared/agentAdmin.ts; addendum v6,
- * B6). Only an admin may mint it, and the holder's own admin gates still run.
+ * `admin` opens the connector's admin tools. The first was `admin_request`,
+ * which calls an allow-listed admin path as the holder (shared/agentAdmin.ts;
+ * addendum v6, B6), and `admin_read` is the same call for a read alone. Only an
+ * admin may mint it, and the holder's own admin gates still run.
  */
 /*
  * `sera.undoable` opens Sera's closed list of undoable tools
@@ -92,8 +93,15 @@ export const TOKEN_PREFIX = "vat_";
  * agenda library, added as the holder, after their yes. It brings nothing into
  * a session and changes no agenda already set; a person does that in the room.
  */
-export const AGENT_SCOPES = ["calendar.read", "directory.read", "me.read", "rsvp.write", "intents.write", "map.draft", "moon.read", "tasks.write", "admin", "sera.undoable", "moon.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "live.view", "live.view.admin", "consent.answer"] as const;
+export const AGENT_SCOPES = ["calendar.read", "directory.read", "me.read", "rsvp.write", "intents.write", "map.draft", "moon.read", "tasks.write", "admin", "sera.undoable", "moon.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "live.view", "live.view.admin", "consent.answer", "applications.move", "applications.notes", "applications.letters", "forms.letters"] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
+
+/*
+ * `applications.letters` opens one connector tool, `send_applicant_letters` (server/lib/agentMcpLetters.ts): letters,
+ * and noes, to applicants the holder names, on the holder's quoted yes after the whole of it was shown.
+ * `forms.letters` lets the same tool answer people who sent a form the holder names, and nothing else. It is its own
+ * line because whoever agreed to letters to applicants did not agree to these.
+ */
 
 /** Read scopes are on by default in the panel; writes are opt-in. */
 export const READ_SCOPES: readonly AgentScope[] = ["calendar.read", "directory.read", "me.read"];
@@ -651,7 +659,7 @@ export function mintConfirmToken(secret: string, claims: ConfirmClaims, now = Da
 
 export type ConfirmCheck =
   | { ok: true }
-  | { ok: false; reason: "missing" | "malformed" | "bad_signature" | "expired" | "wrong_action" | "wrong_holder" | "echo_mismatch" | "spent" };
+  | { ok: false; reason: "missing" | "malformed" | "bad_signature" | "expired" | "wrong_action" | "wrong_holder" | "echo_mismatch" | "spent" | "price_changed" };
 
 /**
  * Every reason is distinct so the agent can say which step it got wrong, and
@@ -689,6 +697,8 @@ export const CONFIRM_REASON_SENTENCE: Record<Exclude<ConfirmCheck, { ok: true }>
   wrong_holder: "That confirmToken belongs to a different member. Nothing was written",
   echo_mismatch: "The echo you sent back does not match what you were shown. Nothing was written",
   spent: "That confirmToken was already used. Call again without it to get a fresh one. Nothing was written",
+  // The RSVP's own (server/lib/agentRsvpEcho.ts): what the answer takes moved between the echo and the yes.
+  price_changed: "What this answer costs has changed since you were asked. Call again without the confirmToken to see it as it is now, and ask again. Nothing was written",
 };
 
 /**

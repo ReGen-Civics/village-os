@@ -50,7 +50,7 @@ Words in "quotes" attributed to Rye are his exact words. Anything called a propo
 | The Fire | `fire` | Today: what needs this person now |
 | The Hall | `hall` | Review and proposals, approvals, decisions |
 | The Gate | `gate` | People applying for a role, and who holds what |
-| The Library | `library` | Words, documents, languages |
+| The Library | `library` | Words, documents, languages; Look and names (pictures, colours, fonts, sounds, menu, notices, characters) |
 | The Greenhouse | `greenhouse` | What runs: modules, dials, the season |
 | The Store | `store` | Money: treasury, pay, invoices |
 | The Tower | `tower` | Messages and mail |

@@ -110,12 +110,18 @@ export function confirmCookieName(action: ConfirmAction, secure = false): string
   return hostCookieName(`village_confirm_${action}`, secure);
 }
 
-/** Where each action's screen lives, for a return with no `next`. */
+/**
+ * Where each action's screen lives, and the part of it that holds the control, which a phone opens by its name.
+ *
+ * It has to be where the control IS. Two of these said `/profile` for a month after their controls had moved to the
+ * settings page, so a confirmation landed where nothing used it, and aligning and deleting both asked again without
+ * end. client/src/pages/ProfileSettings.google.test.tsx opens each address and looks for the control.
+ */
 export const CONFIRM_HOME: Record<ConfirmAction, string> = {
   "request-exit": "/exit-policy",
-  "delete-account": "/profile",
-  // The profile's "What you have aligned with" section, where a pending row carries its Align button.
-  align: "/profile",
+  "delete-account": "/profile/settings#notifications",
+  // "What you have aligned with". Whoever left another page is sent on from here by their own tab (client/src/lib/confirmTrip.ts).
+  align: "/profile/settings#account",
 };
 
 /** A password typed into the align re-confirm that does not match. */
@@ -313,7 +319,8 @@ export function readCookieValue(header: string | undefined, name: string): strin
  * normalised twice over and safe, and this version needs no argument at all.
  */
 export function confirmReturnUrl(action: ConfirmAction, query: string): string {
-  return `${CONFIRM_HOME[action]}?${query}`;
+  const [page, part] = CONFIRM_HOME[action].split("#");
+  return `${page}?${query}${part ? `#${part}` : ""}`;
 }
 
 export type ConfirmWith = "password" | "google" | "none";

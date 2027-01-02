@@ -13,22 +13,32 @@
  * Phone and desktop: a phone reads the seed, whose move it is, the steps and
  * the doors in one column; a desktop keeps the seed and whose move it is
  * standing on the left while the rest is read on the right.
+ *
+ * WHEN IT CANNOT BE READ (23 Dec 2026). Only the server's own answer says a link matches nothing, is closed, or needs a
+ * sign-in. A dropped connection, a silence, a busy server or a fault of ours says only that we could not open it just now,
+ * that the proposal is safe, and offers to try again; it tries by itself when the connection returns.
  */
-import { useEffect, useState } from "react";
+import { withBackupLine } from "@shared/backupRetention";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "wouter";
 import Layout from "@/components/Layout";
-import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, DOOR, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, TILE, WORLD } from "@/components/journey/look";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
+import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, DOOR, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, NOTE, STATEMENT, TILE, WORLD } from "@/components/journey/look";
 import { ArrowRight, Check } from "lucide-react";
 import { SeedOfLife } from "@/components/journey/nature";
 import NextAct from "@/components/path/NextAct";
 import { useModuleOn } from "@/modules/ModuleProvider";
-import { sayPath, tokenFacts, yourPath } from "@shared/yourPath";
+import { outsidePathAll, sayPath, tokenFacts } from "@shared/yourPath";
 import { BreathingLoader, useReducedMotion } from "@/components/natural";
-import { gameFetch } from "@/lib/gameApi";
+import { authToken, gameFetch } from "@/lib/gameApi";
+import OwnChanges from "@/components/openProposal/OwnChanges";
+import { editPath } from "@/components/fireflyPath/editDoors";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import { DECLINED_PAGE_WORDS } from "@shared/openProposalDecide";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
-import { applicantSteps, nameCircle, statusView, wordsIn, type ApplicantLanguage, type StatusServedForView } from "@shared/applicantWords";
+import { applicantSteps, LINK_AGAIN_PATH, nameCircle, statusView, wordsIn, type ApplicantLanguage, type StatusServedForView } from "@shared/applicantWords";
+import { rolePath } from "@shared/roleSlug";
 import RefineProposal from "@/components/openProposal/RefineProposal";
 import WithdrawApplication from "@/components/openProposal/WithdrawApplication";
 import LinkAgain from "@/components/openProposal/LinkAgain";
@@ -38,6 +48,13 @@ import { useLingui } from "@lingui/react/macro";
 import { TERM_NOTE_MAX } from "@shared/termsWords";
 import GrowingField from "@/components/form/GrowingField";
 import { STEP_WORDS } from "@shared/applicationReview";
+
+/** How long one read waits: long enough for a slow line, and then the page says what is true and offers to try again. */
+const READ_WAIT_MS = 20_000;
+/** A try that fails at once still shows as a try, so a press is never answered by nothing. */
+const TRY_SHOWS_MS = 600;
+/** The eye goes to what the page says, and so does the focus. One function, so it runs once, as the words arrive. */
+const focusOnArrival = (el: HTMLElement | null) => el?.focus();
 
 interface Served {
   step: string;
@@ -176,7 +193,8 @@ export function ChangedTerms({ offer, answerUrl, onSaved, lang = "en" }: { offer
   };
   const choice = (c: "accept" | "talk") => (c === "accept" ? tw.accept : tw.talk);
   return (
-    <section aria-labelledby="changed-terms" className="rounded-2xl border-2 border-notice/60 bg-card p-5 shadow-sm sm:p-6" data-changed-terms="">
+    // Gold-edged while it waits on them; once every change is answered it is only there to change an answer.
+    <section aria-labelledby="changed-terms" className={`rounded-2xl ${offer.open > 0 ? "border-2 border-notice/60" : "border border-border"} bg-card p-5 shadow-sm sm:p-6`} data-changed-terms="">
       <p className="text-xs font-semibold uppercase tracking-widest text-notice">{tw.eyebrow}</p>
       <h2 id="changed-terms" className="font-display text-2xl font-bold text-card-foreground">{tw.heading}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{tw.line}</p>
@@ -274,12 +292,14 @@ export default function ApplicationStatus() {
   const { t, i18n } = useLingui();
   const params = useParams<{ ref: string }>();
   const ref = String(params.ref ?? "");
+  /** They came to ask for their link again: no proposal is named, so there is nothing to read. */
+  const asksAgain = `/application-status/${ref}` === LINK_AGAIN_PATH;
   const [s, setS] = useState<Served | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing" | "closed">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "closed" | "locked" | "unread">("loading");
+  const [tries, setTries] = useState(0);
   // The references form opened again to replace the list (the lead, 27 Nov 2026: "offer them a chance to edit").
   const [editRefs, setEditRefs] = useState(false);
   // QA pass 1: the page ran 3,600 to 7,000 px on a phone. The refine form and the reference rows fold behind one button each.
-  const [refineShown, setRefineShown] = useState(() => typeof window !== "undefined" && window.location.hash === "#refine-heading");
   const [refsShown, setRefsShown] = useState(() => typeof window !== "undefined" && window.location.hash === "#reference-form");
   const token = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("token") ?? "");
 
@@ -295,21 +315,43 @@ export default function ApplicationStatus() {
   const promiseShown = !!s && s.outcome == null && (windowAhead || (!view?.applicantActs && (!!s.afterFounding || typeof s.replyMoons === "number")));
 
   useEffect(() => {
+    if (asksAgain) return setState("locked");
     const token = new URLSearchParams(window.location.search).get("token") ?? "";
     const url = token ? `/api/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/status`;
+    let live = true;
+    const began = Date.now();
+    const stop = new AbortController();
+    const late = window.setTimeout(() => stop.abort(), READ_WAIT_MS);
     void (async () => {
-      try {
-        const res = await gameFetch(url, { cache: "no-store" });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.status) {
-          setS(data.status as Served);
-          setState("ready");
-        } else setState(res.status === 410 ? "closed" : "missing");
-      } catch {
-        setState("missing");
-      }
+      const res = await gameFetch(url, { cache: "no-store", signal: stop.signal }).catch(() => null);
+      const data = await res?.json().catch(() => null);
+      window.clearTimeout(late);
+      const said = res?.ok && data?.status ? "ready" : res?.status === 404 ? "missing" : res?.status === 410 ? "closed" : res?.status === 401 ? "locked" : "unread";
+      if (said === "unread" && tries > 0) await new Promise((r) => window.setTimeout(r, TRY_SHOWS_MS - (Date.now() - began)));
+      if (!live) return;
+      if (said === "ready") setS(data.status as Served);
+      setState(said);
     })();
-  }, [ref]);
+    return () => {
+      live = false;
+      window.clearTimeout(late);
+      stop.abort();
+    };
+  }, [ref, asksAgain, tries]);
+
+  const readAgain = () => {
+    setState("loading");
+    setTries((n) => n + 1);
+  };
+  // The connection came back while the page could not be read: one try, by itself.
+  useEffect(() => {
+    if (state !== "unread") return;
+    window.addEventListener("online", readAgain);
+    return () => window.removeEventListener("online", readAgain);
+  }, [state]);
+
+  /** The roles on this proposal, each by its id, which opens its own page whatever its name became (shared/roleSlug.ts). */
+  const roles = (s?.roles ?? []).map((name, i) => ({ name, id: s?.roleIds?.[i] ?? null, href: s?.roleIds?.[i] ? rolePath({ id: s.roleIds[i] }) : "/roles" }));
 
   const still = useReducedMotion();
   const byDay = s?.by && !s.outcome ? w.day(new Date(s.by).toISOString().slice(0, 10)) : null;
@@ -336,7 +378,7 @@ export default function ApplicationStatus() {
    */
   const path =
     s && s.outcome !== "adopted"
-      ? yourPath(
+      ? outsidePathAll(
           tokenFacts(new Date(), "UTC", {
             ref,
             statusHref: `/application-status/${encodeURIComponent(ref)}${token ? `?token=${encodeURIComponent(token)}` : ""}`,
@@ -351,7 +393,7 @@ export default function ApplicationStatus() {
             ownAccountAtAdoption: false,
             nextSeason: null,
           }),
-        )
+        )[0]
       : null;
   const pathSaid = path ? sayPath(path, lang) : null;
   const termsWait = !!s?.offer && s.offer.mayAnswer && s.offer.open > 0;
@@ -410,6 +452,27 @@ export default function ApplicationStatus() {
             <LinkAgain words={w.status.linkAgain} />
           </div>
         )}
+        {state === "unread" && (
+          <div className="sel-rise mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 text-foreground" data-unread="">
+            <h1 ref={focusOnArrival} tabIndex={-1} className={`${STATEMENT} outline-none`}>{w.status.unread.heading}</h1>
+            <p className={`mt-2 ${NOTE}`}>{w.status.unread.line}</p>
+            <button type="button" className={`mt-4 ${BTN_PRIMARY}`} onClick={readAgain} data-read-again="">
+              {w.status.unread.again}
+            </button>
+          </div>
+        )}
+        {state === "locked" && (
+          <div className="sel-rise mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-border bg-card p-6 text-foreground" data-locked="">
+            <h1 className={STATEMENT}>{w.status.heading}</h1>
+            <p className="mt-2">{w.status.locked.line}</p>
+            {!(asksAgain && authToken()) && (
+              <a className={`mt-3 ${BTN_SECONDARY}`} href={`/login?next=${encodeURIComponent(asksAgain ? "/profile" : window.location.pathname)}`} data-locked-sign-in="">
+                {w.status.locked.signIn}
+              </a>
+            )}
+            <LinkAgain words={w.status.linkAgain} />
+          </div>
+        )}
         {/* A link to an application since closed and cleared says so (QA round 5), and offers the roles again. */}
         {state === "closed" && (
           <div className="sel-rise mx-auto max-w-2xl rounded-2xl border-2 border-dashed border-border bg-card p-6 text-foreground" data-closed-link="">
@@ -424,11 +487,18 @@ export default function ApplicationStatus() {
               {/* A kicker over the heading, like every page in the night world (QA round 4). */}
               <p className={EYEBROW}>{w.status.kicker}</p>
               <h1 className={`mt-1 ${H1}`}>{view.heading}</h1>
-              {s.roles.length > 0 && (
-                <div className="mt-2 flex items-center gap-3" data-status-role="">
-                  <RoleArtBeside roleId={s.roleIds?.[0] ?? null} />
-                  <p className="min-w-0 text-muted-foreground">{s.roles.join(", ")}</p>
-                </div>
+              {/* Each role, its painting and its name, opens that role's own page. */}
+              {roles.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-2" data-status-role="">
+                  {roles.map((r) => (
+                    <li key={r.id ?? r.name}>
+                      <a href={r.href} className={`inline-flex min-h-11 items-center gap-3 ${LINK}`}>
+                        <RoleArtBeside roleId={r.id} />
+                        <span className="min-w-0">{r.name}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               )}
             </header>
             {/* Phone: the seed across the top, then one thing at a time. Desktop: the seed and whose move it is
@@ -504,6 +574,11 @@ export default function ApplicationStatus() {
               </div>
               <div className="space-y-6">
             {view.six && trail}
+            {ref.startsWith("op-") && (
+              <Suspense fallback={null}>
+                <FacesAsk applicationRef={ref} token={token} />
+              </Suspense>
+            )}
             {/* One button per action, each saying done or to do (the lead, 27 Nov 2026: "easy to see and click
                 buttons so each stage for them is really easy to track and participate in"). */}
             {view.tasks && (
@@ -544,15 +619,18 @@ export default function ApplicationStatus() {
                         >
                           {task.action}
                         </button>
-                      ) : task.action && (task.key === "proposal" || task.key === "references") && !task.external ? (
+                      ) : task.action && task.key === "proposal" ? (
+                        // The one door to change it: its own form, every answer, every change noted (the lead, 9 Dec 2026, Q78).
+                        <a href={editPath(ref, token || null)} className={BTN_NOTICE} data-task-action={task.key}>
+                          {task.action}
+                        </a>
+                      ) : task.action && task.key === "references" && !task.external ? (
                         <button
                           type="button"
                           className={BTN_NOTICE}
                           onClick={() => {
-                            if (task.key === "proposal") setRefineShown(true);
-                            else setRefsShown(true);
-                            const id = task.key === "proposal" ? "refine-heading" : "reference-form";
-                            window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 0);
+                            setRefsShown(true);
+                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView({ block: "start" }), 0);
                           }}
                           data-task-action={task.key}
                         >
@@ -687,7 +765,8 @@ export default function ApplicationStatus() {
             <WithdrawApplication
               act="erase"
               url={token ? `/api/application-status/${encodeURIComponent(ref)}/erase?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/erase`}
-              words={w.status.erase}
+              // The erasure promise names how long backups keep an earlier copy, once that number is set (shared/backupRetention.ts).
+              words={{ ...w.status.erase, ask: withBackupLine(w.status.erase.ask, w.status.erase.backups) }}
               onDone={() => setState("closed")}
             />
             {view.references && (
@@ -714,14 +793,8 @@ export default function ApplicationStatus() {
                 {view.booking.book && "text" in view.booking.book && <p className="mt-2 text-sm text-muted-foreground" data-book-write="">{view.booking.book.text}</p>}
               </section>
             )}
-            {view.refine && view.refine.open && !refineShown && !view.tasks?.some((task) => task.key === "proposal" && !!task.action) && (
-              <div id="refine-heading" className={`scroll-mt-24 ${TILE}`} data-refine-folded="">
-                <button type="button" className={BTN_NOTICE} onClick={() => setRefineShown(true)} data-refine-open="">
-                  {w.status.six.tasks.refine}
-                </button>
-              </div>
-            )}
-            {view.refine && (!view.refine.open || refineShown) && (
+            {/* Fixed once it is with the circle: said here. While it may change, "Change your application" is the one door (Q78). */}
+            {view.refine && !view.refine.open && (
               <RefineProposal
                 refine={view.refine}
                 words={{ ...w.status.six.refine, line: nameCircle(lang, w.status.six.refine.line, s.sixStages?.anchorCircle), frozen: nameCircle(lang, w.status.six.refine.frozen, s.sixStages?.anchorCircle) }}
@@ -729,15 +802,26 @@ export default function ApplicationStatus() {
                 onSaved={(versions) => setS((cur) => (cur?.sixStages ? { ...cur, sixStages: { ...cur.sixStages, refine: { ...cur.sixStages.refine, versions } } } : cur))}
               />
             )}
+            {/* Change anything on it, in place on its own form, and read back what you changed (the lead, 8 Dec 2026). */}
+            {view.refine && <OwnChanges applicationRef={ref} token={token} open={view.refine.open} door={!view.tasks?.some((task) => task.key === "proposal" && !!task.action)} />}
             {s.outcome == null && !view.applicantActs && (
               <section aria-labelledby="while-you-wait" className={CARD} data-while-you-wait="">
                 <h2 id="while-you-wait" className={H2}>{w.status.wait.heading}</h2>
-                <p className="mt-1 text-foreground">{t({ message: `None of this is required. These are open doors to meet us.`, context: "applicant's application status, while you wait" })}</p>
+                <p className="mt-1 text-foreground">
+                  {/* Doors to meet us are named only when one is drawn: with no events on, a founding application has the role alone. */}
+                  {founding && !eventsOn
+                    ? t({ message: `There is nothing you need to do now.`, context: "applicant's application status, while you wait" })
+                    : t({ message: `None of this is required. These are open doors to meet us.`, context: "applicant's application status, while you wait" })}
+                </p>
                 {/* The one next act wears the fireflies; while changed terms wait above, that panel is the act and these are plain doors.
                     A founding application is quiet while it waits (D-07): no gold act, the role to read again, and the events. */}
                 {founding ? (
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3" data-founding-wait="">
-                    <a className={BTN_SECONDARY} href="/roles">{t({ message: `Read the role again`, context: "applicant's application status, while you wait" })}</a>
+                    {roles.map(({ name: role, id, href }) => (
+                      <a key={id ?? role} className={BTN_SECONDARY} href={href} data-read-role="">
+                        {roles.length > 1 ? t({ message: `Read ${role} again`, context: "applicant's application status, while you wait: one of several roles, by name" }) : t({ message: `Read the role again`, context: "applicant's application status, while you wait" })}
+                      </a>
+                    ))}
                     {eventsOn && <a className={`${LINK} inline-flex min-h-11 items-center text-sm`} href="/events">{w.status.wait.events}</a>}
                   </div>
                 ) : (

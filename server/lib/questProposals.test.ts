@@ -308,6 +308,7 @@ describe.skipIf(!configured)("a proposed quest and the reward a human types", ()
         title: "Your quest idea is on the board",
         link: `/quests/${r.ok ? r.questId : ""}`,
         dedupeKey: `quest-idea:${p.ok ? p.id : ""}:on_board`,
+        words: { key: "quest.ideaOnBoard", params: {} },
       },
     ]);
     expect(JSON.stringify(notices)).not.toContain("swale");
@@ -326,6 +327,7 @@ describe.skipIf(!configured)("a proposed quest and the reward a human types", ()
         body: "The swale is already cleared this season.",
         link: "/propose-quest",
         dedupeKey: `quest-idea:${id}:declined`,
+        words: { key: "quest.ideaDeclined", params: {} },
       },
     ]);
   });

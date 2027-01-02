@@ -792,7 +792,7 @@ describe.skipIf(!configured)("the vote the member handed on", () => {
     expect(isCarrying(await delegationOf(pool, CAL)), "the vote somebody handed to the member was ended").toBe(true);
     expect(ended.delegation).toBe(true);
     expect(told, "the member was not told, or was told twice").toEqual([
-      { userId: WREN, type: "governance", title: VOICE_BACK_NOTICE.title, body: VOICE_BACK_NOTICE.body, link: "/governance", actorUserId: null, dedupeKey: expect.stringContaining(WREN) },
+      { userId: WREN, type: "governance", title: VOICE_BACK_NOTICE.title, body: VOICE_BACK_NOTICE.body, link: "/governance", actorUserId: null, dedupeKey: expect.stringContaining(WREN), words: { key: "governance.voiceBack", params: {} } },
     ]);
 
     // A ballot opened since: the delegate's vote copies nothing onto Wren.

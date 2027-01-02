@@ -5,7 +5,9 @@
  * opens, in one order:
  *
  *   1. a link to one field (`&setting=project.fiatCurrency`) opens the stone that holds that field, with the field's
- *      key kept in the address so the field takes focus (client/src/components/admin/settingFocus.ts);
+ *      key kept in the address so the field takes focus (client/src/components/admin/settingFocus.ts); a link to one
+ *      setup step (`&setting=step.needs`) opens the stone that holds that step. A link to a panel of the village's look
+ *      (`&setting=look.menu`) never arrives here: the Library's Look and names serves it (./../admin/library/place.ts);
  *   2. after launch (the vote carried), the stone this person last worked on, so "Project Settings" goes back to it;
  *   3. otherwise the first stone not yet walked (the road's own `current`);
  *   4. and the road itself when none of those names a stone.
@@ -15,7 +17,7 @@
  *
  * Pure apart from the two storage helpers, which never throw.
  */
-import { stoneOfWizardField, isRoadStoneId, type RoadStoneId } from "@shared/roadStones";
+import { stoneOfWizardField, stoneOfWizardStep, stepOfSetting, isRoadStoneId, type RoadStoneId } from "@shared/roadStones";
 
 /** The mark the Ceiba puts on an address that came through the old Setup tab. */
 export const SETUP_DOOR_PARAM = "from";
@@ -38,6 +40,8 @@ export interface DoorFacts {
 /** The stone the door opens, or null for the road itself. */
 export function doorStone({ setting, current, launched, remembered }: DoorFacts): RoadStoneId | null {
   if (setting) {
+    const step = stepOfSetting(setting);
+    if (step) return stoneOfWizardStep(step).stone;
     const placed = stoneOfWizardField(setting);
     // A field the road's tables do not hold is not guessed at: the rest of the order decides, and the key stays in
     // the address in case the stone that opens holds it after all.

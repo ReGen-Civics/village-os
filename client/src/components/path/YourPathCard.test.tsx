@@ -84,6 +84,28 @@ describe("the Your path card", () => {
     expect(container.querySelector(".nk-life svg")?.getAttribute("aria-label")).toBe("Your path: 8 of 10 steps walked");
   });
 
+  it("does not say the role has taken root while the page around it does not hold the role yet", () => {
+    const path = view({ seatings: [{ roleId: "r", role: "Land Steward", startedOn: "2026-11-10", termEndsOn: null, warningOpen: false, lapsed: false, renewing: false }] });
+    const { rerender } = render(<YourPathCard path={path} roleHere={false} />);
+    expect(screen.queryByText("Your role has taken root.")).toBeNull();
+    rerender(<YourPathCard path={path} roleHere />);
+    // Said aloud as well: the button they pressed has gone with its card.
+    expect(screen.getByText("Your role has taken root.").closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("says a first day in one voice: whose move it is, who and when, and what is theirs after it", () => {
+    const next = { title: "A welcome from the Welcomers", dueOn: "2026-11-11", day: 1, with: "Wren" };
+    const path = view({
+      seatings: [{ roleId: "r", role: "Land Steward", startedOn: "2026-11-11", termEndsOn: null, warningOpen: false, lapsed: false, renewing: false }],
+      onboarding: { title: "Our first 14 days", dueOn: "2026-11-24", next, then: { title: "Meet your circle", dueOn: "2026-11-12", day: 2 } },
+    });
+    render(<YourPathCard path={path} />);
+    expect(screen.getByRole("heading", { level: 2, name: "A welcome from the Welcomers" })).toBeInTheDocument();
+    expect(screen.getByText("Our move").getAttribute("data-whose")).toBe("ours");
+    expect(document.querySelector("[data-path-after]")?.textContent).toBe("With Wren today, day 1 of our first 14 days. Then, tomorrow: Meet your circle.");
+    expect(document.querySelector("[data-next-act]")?.textContent).toContain("Open our first days");
+  });
+
   it("our move draws no act when the step has no door", () => {
     const path: PathView = { ...view({}), state: "invitation", whose: "yours", step: { key: "path.invitation.step", href: null, vars: {} }, after: { key: "path.invitation.after", vars: { day: "2026-11-25" } } };
     render(<YourPathCard path={path} />);

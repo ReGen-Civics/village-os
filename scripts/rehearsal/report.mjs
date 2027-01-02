@@ -2,11 +2,13 @@
  * Turns one night's walks into summary.json and summary.md, and compares this
  * run's screenshots with the previous run's.
  *
- * What fails a run: an act that did not complete. Everything else is reported
- * and fails nothing, at first: console errors, failed requests, sideways
- * scroll, axe violations, the phone and desktop findings, and visual change.
- * A green run therefore means every person got all the way through, and the
- * summary is where to read how well.
+ * What fails a run: an act that did not complete, and at 390 a control that
+ * gives a finger less than 44px (tapTargets.mjs holds the short list that is let
+ * off). Everything else is reported and fails nothing: console errors, failed
+ * requests, sideways scroll, axe violations, the other phone and desktop
+ * findings, and visual change. A green run therefore means every person got all
+ * the way through and could press everything they met, and the summary is where
+ * to read how well.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -54,7 +56,7 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
     const failed = w.steps.filter((s) => !s.ok && !s.skipped);
     const skipped = w.steps.filter((s) => s.skipped).length;
     const axe = w.pages.reduce((n, p) => n + (p.axe ?? []).reduce((m, v) => m + (v.id === "axe-error" ? 0 : v.nodes), 0), 0);
-    const findings = w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f })));
+    const findings = [...w.pages.flatMap((p) => p.findings.map((f) => ({ page: p.name, ...f }))), ...(w.unseenAnswers ?? [])];
     return {
       persona: w.persona,
       width: w.width,
@@ -76,13 +78,19 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
     sidewaysScroll: rows.reduce((n, r) => n + r.sidewaysScroll.length, 0),
     axeViolations: rows.reduce((n, r) => n + r.axeViolations, 0),
     findings: rows.reduce((n, r) => n + r.findings.length, 0),
+    answers: walks.reduce((n, w) => n + (w.answers ?? 0), 0),
+    answersInSight: walks.reduce((n, w) => n + (w.answers ?? 0) - (w.unseenAnswers?.length ?? 0), 0),
     emails: emails.length,
     aiCalls: aiCalls.length,
     visualChanged: visual.changed.length,
   };
-  const ok = rows.every((r) => r.steps.failed.length === 0 && r.steps.skipped === 0);
+  const stopped = rows.some((r) => r.steps.failed.length > 0 || r.steps.skipped > 0);
+  const failing = rows.flatMap((r) => r.findings.filter((f) => f.fails).map((f) => ({ ...f, who: `${r.persona} at ${r.width}` })));
+  const ok = !stopped && failing.length === 0;
   return {
     ok,
+    stopped,
+    failing,
     meta,
     totals,
     rows,
@@ -93,12 +101,12 @@ export function buildSummary({ walks, emails, aiCalls, visual, meta }) {
 
 export function summaryMarkdown(s) {
   const L = [];
-  L.push(`# Nightly rehearsal: ${s.ok ? "everyone got through" : "someone was stopped"}`);
+  L.push(`# Nightly rehearsal: ${s.stopped ? "someone was stopped" : s.ok ? "everyone got through" : "everyone got through, but a tap target fails"}`);
   L.push("");
   L.push(`Build ${s.meta.build ?? "unknown"}, ${s.meta.startedAt}, ${Math.round(s.meta.seconds)}s.`);
   L.push("");
   const t = s.totals;
-  L.push(`Acts passed ${t.steps} of ${t.stepsTotal}. Console errors ${t.consoleErrors}. Failed requests ${t.failedRequests}. Sideways scroll on ${t.sidewaysScroll} page(s). Axe violations ${t.axeViolations}. Phone and desktop findings ${t.findings}. Emails sent ${t.emails}. AI stub calls ${t.aiCalls}. Screenshots changed since the last run ${t.visualChanged}.`);
+  L.push(`Acts passed ${t.steps} of ${t.stepsTotal}. Console errors ${t.consoleErrors}. Failed requests ${t.failedRequests}. Sideways scroll on ${t.sidewaysScroll} page(s). Axe violations ${t.axeViolations}. Answers on the screen ${t.answersInSight} of ${t.answers}. Phone and desktop findings ${t.findings}. Emails sent ${t.emails}. AI stub calls ${t.aiCalls}. Screenshots changed since the last run ${t.visualChanged}.`);
   L.push("");
   L.push("| persona | width | acts | console | failed requests | sideways | axe | findings |");
   L.push("|---|---|---|---|---|---|---|---|");
@@ -110,7 +118,11 @@ export function summaryMarkdown(s) {
     L.push("", "## Where someone was stopped", "");
     for (const r of stopped) for (const f of r.steps.failed) L.push(`- ${r.persona} at ${r.width}: ${f}`);
   }
-  const finds = s.rows.flatMap((r) => r.findings.map((f) => ({ ...f, who: `${r.persona} at ${r.width}` })));
+  if (s.failing.length) {
+    L.push("", "## Tap targets that fail the run", "");
+    for (const f of s.failing) for (const line of f.samples) L.push(`- ${f.who}, ${f.page}: ${line}`);
+  }
+  const finds = s.rows.flatMap((r) => r.findings.filter((f) => !f.fails).map((f) => ({ ...f, who: `${r.persona} at ${r.width}` })));
   if (finds.length) {
     L.push("", "## Phone and desktop findings (reported, not failing)", "");
     for (const f of finds) L.push(`- ${f.who}, ${f.page}: ${f.kind}, ${f.detail}${f.samples ? ` (${f.samples.join("; ")})` : ""}`);

@@ -5,6 +5,7 @@
  * member's token when there is one, so an editor reads an unlisted role too.
  */
 import { gameFetch } from "@/lib/gameApi";
+import { readerLanguage } from "@/lib/readerLanguage";
 import { readRoleCardTranslation, type RoleCardTranslationWire } from "@shared/contentTranslationOverlay";
 import { NO_VILLAGE_PAY, readSections, villagePayFrom, type RoleCardSections, type VillagePay } from "@shared/roleCardSections";
 import { DEFAULT_OTHER_WAYS, otherWaysOf, type OtherWays } from "@shared/otherWays";
@@ -101,10 +102,14 @@ function payOf(v: any): VillagePay {
   return villagePayFrom({ shape, atRisk: String(v.atRisk ?? ""), note: String(v.note ?? ""), splitAmounts: v.splitAmounts === true });
 }
 
-/** The founding team, or the section off (marked `failed`) when the read fails: the page never waits on it to show its roles. */
-export async function readFoundingTeam(): Promise<FoundingTeamAnswer> {
+/**
+ * The founding team, or the section off (marked `failed`) when the read fails: the page never waits on it to show its roles.
+ * `locale` asks for the roles' names and sections' words in the reader's language (client/src/lib/readerLanguage.ts); an
+ * editor passes none, so it always holds the English.
+ */
+export async function readFoundingTeam(locale: string | null = null): Promise<FoundingTeamAnswer> {
   try {
-    const r = await gameFetch("/api/org/founding-team");
+    const r = await gameFetch("/api/org/founding-team", readerLanguage(locale ?? ""));
     if (!r.ok) return FAILED;
     const d = await r.json();
     const roleIds = Array.isArray(d?.roleIds) ? d.roleIds.filter((x: unknown): x is string => typeof x === "string") : [];

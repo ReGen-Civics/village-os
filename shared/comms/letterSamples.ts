@@ -87,7 +87,7 @@ export function renderSampleLetters(i: SampleInput = {}): LetterSample[] {
     return { id, label: LABELS[id], ...f };
   };
 
-  const stay = { program: stayClose, quests: true, events: true };
+  const connect = { gathering: null, eventsUrl: `${site}/events`, venturesUrl: `${site}/roles#open-ventures` };
   const member = composeEmail({
     words: {
       subject: "Your thank-you was received",
@@ -102,9 +102,9 @@ export function renderSampleLetters(i: SampleInput = {}): LetterSample[] {
   });
 
   return [
-    frame("not-invited", notInvitedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, stayClose: stay, lang: "en", doorsInBlock: true }), "en", true),
-    frame("not-invited-es", notInvitedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, stayClose: stay, lang: "es", doorsInBlock: true }), "es", true),
-    frame("declined", declinedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, lang: "en", doorsInBlock: true }), "en", true),
+    frame("not-invited", notInvitedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, connect, lang: "en" }), "en", true),
+    frame("not-invited-es", notInvitedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, connect, lang: "es" }), "es", true),
+    frame("declined", declinedLetter({ firstName: "Sam", village: village.name, roleNames: roles, site, lang: "en", connect }), "en", true),
     frame("join-declined", declineLetter({ firstName: "Sam", village: village.name }), "en", true),
     frame(
       "invited",

@@ -22,9 +22,12 @@
  * ISO string, trainingComplete as boolean) so route code and API responses
  * are unchanged; the mapping to snake_case columns lives here and only here.
  */
+import { addressProved } from "../lib/addressProved";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { getPool } from "../db/pool";
 import { isTombstone } from "../lib/oauthAccounts";
+import { normalizeAddress } from "../../shared/memberEmails";
+import { addressIs, twice } from "./exactAddress";
 
 /** Loose on purpose: the record's shape is still owned by server/index.ts. */
 export type MemberRecord = Record<string, any> & { id: string; email: string };
@@ -252,23 +255,31 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
     },
 
     async byEmail(email) {
-      // Collation is case-insensitive, matching the JSON repo's sameEmail().
-      const r = await rows(`${select} WHERE email = ?`, [String(email ?? "")]);
-      if (r[0]) return rowToMember(r[0]);
+      // Letter for letter, whatever the case: an address that only meets this one in the index is somebody else's
+      // (./exactAddress.ts). The index finds the rows that could be theirs, and the comparison says whose it is: the one
+      // stored just as it was typed, and otherwise the one stored with no space around it.
+      const key = normalizeAddress(email);
+      const typed = String(email ?? "");
+      const near = (await rows(`${select} WHERE email IN (?)`, [[typed, key]])).filter((r) => normalizeAddress(r.email) === key);
+      const main = near.find((r) => String(r.email) === typed) ?? near.find((r) => String(r.email) === String(r.email).trim());
+      if (main) return rowToMember(main);
       // ANY ADDRESS THE ACCOUNT PROVED finds it (0430): one account, more than
       // one address, and every door that looks a member up by address (sign-in,
       // recovery, Google, sign-up's "already exists") reaches the same account.
       // Rows in member_emails exist only once a mailed code came back.
-      const x = await rows(`${select} WHERE id = (SELECT user_id FROM member_emails WHERE email = ? LIMIT 1)`, [
-        String(email ?? "").trim().toLowerCase(),
-      ]);
+      const x = await rows(`${select} WHERE id = (SELECT user_id FROM member_emails WHERE ${addressIs("email")} LIMIT 1)`, twice(key));
       return x[0] ? rowToMember(x[0]) : null;
     },
 
+    /**
+     * Whether an account here stands in the way of a new one at this address. LOOSE on purpose, the one reader of an
+     * account's address that is: the UNIQUE key would refuse the new row for an address that only meets one already
+     * here, so sign-up says so first, in its own words, and tells nobody whose it is. Never use it to say whose an address is.
+     */
     async existsByEmail(email) {
       const r = await rows(
         "SELECT 1 FROM users WHERE email = ? UNION ALL SELECT 1 FROM member_emails WHERE email = ? LIMIT 1",
-        [String(email ?? ""), String(email ?? "").trim().toLowerCase()],
+        [String(email ?? ""), normalizeAddress(email)],
       );
       return r.length > 0;
     },
@@ -288,6 +299,8 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
 
     async update(id, mutate, opts) {
       const conn: PoolConnection = await pool.getConnection();
+      let member: MemberRecord;
+      let provedBefore = true;
       try {
         await conn.beginTransaction();
         const [r] = await conn.query<RowDataPacket[]>(`${select} WHERE id = ? FOR UPDATE`, [id]);
@@ -295,7 +308,8 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
           await conn.rollback();
           return null;
         }
-        const member = rowToMember(r[0]);
+        member = rowToMember(r[0]);
+        provedBefore = !!member.emailVerifiedAt;
         // Copied before the mutator runs, deeply: it may change `prefs` or
         // `contributions` in place, and the row hands those over by reference.
         const fixed =
@@ -312,13 +326,15 @@ export function usersRepo(pool: Pool = getPool()): UsersRepo {
           [...params.slice(1), id],
         );
         await conn.commit();
-        return member;
       } catch (e) {
         await conn.rollback();
         throw e;
       } finally {
         conn.release();
       }
+      // The one write every proof of an address goes through, so what waits for one hears it here.
+      if (!provedBefore && member.emailVerifiedAt) await addressProved(id);
+      return member;
     },
 
     async remove(id) {
@@ -429,8 +445,9 @@ export async function lockUserRowForUpdate(conn: PoolConnection, id: string): Pr
  * For an erasure resumed after its tombstone (`asTheyWere`, server/lib/erasure.ts).
  * The tombstone frees both, so sign-up can give them to somebody new while the
  * sweep waits for its retry, and matching by them then finds a living member.
- * The address is matched trimmed and lower-cased, the way the sweep matches it,
- * and the handle lower-cased. An empty key is held by nobody.
+ * The address is matched exactly, the way the sweep matches it, as another
+ * account's main address or as an extra one it proved, and the handle lower-cased. An empty key is held by nobody. An
+ * address has one holder, whatever space is stored around it (`ownsItsAddress`, server/lib/applicantAccount.ts).
  */
 export async function heldByAnotherAccount(
   pool: Pool,
@@ -440,9 +457,10 @@ export async function heldByAnotherAccount(
   const emailKey = String(who.emailKey ?? "");
   const handle = String(who.handle ?? "").trim().toLowerCase();
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT EXISTS(SELECT 1 FROM users WHERE id <> ? AND ? <> '' AND LOWER(TRIM(email)) = ?) AS email_held, " +
+    `SELECT (EXISTS(SELECT 1 FROM users WHERE id <> ? AND ? <> '' AND email IN (?) AND ${addressIs("LOWER(email)")}) ` +
+      `OR EXISTS(SELECT 1 FROM member_emails WHERE user_id <> ? AND ? <> '' AND ${addressIs("email")})) AS email_held, ` +
       "EXISTS(SELECT 1 FROM users WHERE id <> ? AND ? <> '' AND LOWER(handle) = ?) AS handle_held",
-    [userId, emailKey, emailKey, userId, handle, handle],
+    [userId, emailKey, twice(emailKey)[0], ...twice(emailKey), userId, emailKey, ...twice(emailKey), userId, handle, handle],
   );
   return { email: Number(rows[0]?.email_held ?? 0) === 1, handle: Number(rows[0]?.handle_held ?? 0) === 1 };
 }

@@ -8,13 +8,14 @@
  *
  *   - "At least" while a queue did not load: the number is then a floor, and the line says how many are unknown.
  *   - Blocked rows are said beside the count, never inside it.
- *   - Applications are named as listed and not counted. No number here is about a person. When some of them, or none,
- *     wait on this reader (an admin with no seat reads the desk and is waited on by none of it), the line says so.
+ *   - The proposals that wait on this reader stand beside the count, in the same sentence and with a number of their own:
+ *     "5 decisions wait on you, and 1 proposal." (23 Dec 2026). No number here is about a person. When none of the listed
+ *     ones waits on this reader (an admin with no seat reads the desk and is waited on by none of it), the line says so.
  *   - `held` is the review page's own (what the engine held back); Home leaves it out.
  *   - `listsApplications` is off on Home, which lists role applications itself right under the count, from its own
  *     read: saying a second number for them there could disagree with that list.
- *   - `part` splits the sentence for a tile (the Sun Watchtower): "count" is the count with what stands beside it
- *     (blocked, held), "rest" is the listed proposals and the queues that did not load. Both together say the whole.
+ *   - `part` splits the sentence for a tile (the Sun Watchtower): "count" is the count with what is blocked or held,
+ *     "rest" is the proposals and the queues that did not load. Both together say the whole.
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import type { InboxCounts } from "./useReviewInbox";
@@ -29,17 +30,32 @@ export default function DecisionsLine({ counts, held = 0, listsApplications = tr
   const unknown = counts.unknown.length;
   const count = part !== "rest";
   const rest = part !== "count";
+  // No queue that answered holds a decision, and some did not answer: "at least 0" says nothing. Say it is unknown.
+  const noNumber = unknown > 0 && decisions === 0;
+  // One sentence for both numbers. With no decision to say it beside, or where a tile splits the line, the proposals have their own.
+  const together = part === "all" && yours > 0 && decisions > 0;
+  const onlyProposals = part === "all" && yours > 0 && decisions === 0 && !noNumber;
   // A space goes before a phrase only when something was said before it.
   const gap = (first: boolean) => (first && part === "rest" ? null : " ");
+  const yoursWait = <Plural context="the one count: the proposals that wait on this reader, in a sentence of their own" value={yours} one="# proposal waits on you." other="# proposals wait on you." />;
   return (
     <>
-      {!count ? null : unknown && decisions === 0 ? (
-        // No queue that answered holds a decision, and some did not answer: "at least 0" says nothing. Say it is unknown.
+      {!count ? null : noNumber ? (
         <Trans context="the one count, when no queue that loaded holds any and some did not load">How many decisions wait on you is unknown.</Trans>
+      ) : onlyProposals ? (
+        yoursWait
+      ) : together && unknown ? (
+        <Trans context="the one count with the proposals that wait on the same reader, while a queue did not load">
+          At least <Plural value={decisions} one="# decision waits" other="# decisions wait" /> on you, and <Plural value={yours} one="# proposal" other="# proposals" />.
+        </Trans>
+      ) : together ? (
+        <Trans context="the one count with the proposals that wait on the same reader">
+          <Plural value={decisions} one="# decision waits" other="# decisions wait" /> on you, and <Plural value={yours} one="# proposal" other="# proposals" />.
+        </Trans>
       ) : unknown ? (
-        <Plural context="the one count, while a queue did not load" value={decisions} one="At least # decision waiting on you." other="At least # decisions waiting on you." />
+        <Plural context="the one count, while a queue did not load" value={decisions} one="At least # decision waits on you." other="At least # decisions wait on you." />
       ) : (
-        <Plural context="the one count" value={decisions} one="# decision waiting on you." other="# decisions waiting on you." />
+        <Plural context="the one count" value={decisions} one="# decision waits on you." other="# decisions wait on you." />
       )}
       {count && blocked ? (
         <>
@@ -53,23 +69,17 @@ export default function DecisionsLine({ counts, held = 0, listsApplications = tr
           <Plural context="review inbox: header" value={heldCount} one="# held." other="# held." />
         </>
       ) : null}
-      {!rest ? null : applications && yours === applications ? (
-        <>
-          {gap(true)}
-          <Plural context="the one count: applications are listed and never counted" value={applications} one="# application is listed, and is not counted." other="# applications are listed, and are not counted." />
-        </>
-      ) : applications && yours === 0 ? (
+      {!rest || !applications ? null : yours === 0 ? (
         <>
           {gap(true)}
           <Plural context="the one count: proposals this reader may read are listed, and none waits on them" value={applications} one="# proposal is listed for you to read; it does not wait on you." other="# proposals are listed for you to read; none waits on you." />
         </>
-      ) : applications ? (
+      ) : together || onlyProposals ? null : (
         <>
           {gap(true)}
-          <Plural context="the one count: proposals are listed and never counted, some of them waiting on this reader" value={applications} one="# proposal is listed, and is not counted." other="# proposals are listed, and are not counted." />{" "}
-          <Plural context="the one count: how many of the listed proposals wait on this reader" value={yours} one="# of them waits on you." other="# of them wait on you." />
+          {yoursWait}
         </>
-      ) : null}
+      )}
       {rest && unknown ? (
         <>
           {gap(!applications)}

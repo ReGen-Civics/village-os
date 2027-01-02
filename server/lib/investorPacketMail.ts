@@ -19,7 +19,8 @@
  * other value, and a link that is not http or https is dropped.
  */
 import type { Pool } from "mysql2/promise";
-import type { MergeLink } from "../../shared/comms/mergeFields";
+import type { MailLanguage } from "../../shared/mailLanguage";
+import { localizedValue, type MergeLink } from "../../shared/comms/mergeFields";
 import { loadEmailVillage, renderTemplate } from "./comms/render";
 
 export interface PacketDocument {
@@ -35,11 +36,13 @@ export function investorPacketKey(documents: readonly PacketDocument[]): "invest
   return documents.length ? "investor.packet" : "investor.thanks";
 }
 
-/** The documents as the merge field's links: each one, then its page on the site. */
-export function packetLinks(documents: readonly PacketDocument[]): MergeLink[] {
+/** The documents as the merge field's links: each one, then its page on the site. Spanish says "en el sitio". */
+export function packetLinks(documents: readonly PacketDocument[], lang: MailLanguage = "en"): MergeLink[] {
+  // email-words-ok: both languages are written here, side by side; the render picks the one it decided
+  const onTheSite = lang === "es" ? "en el sitio" : "on the site";
   return documents.flatMap((d) => [
     { label: d.title, href: d.href },
-    ...(d.pageHref ? [{ label: `${d.title}, on the site`, href: d.pageHref }] : []),
+    ...(d.pageHref ? [{ label: `${d.title}, ${onTheSite}`, href: d.pageHref }] : []),
   ]);
 }
 
@@ -47,7 +50,7 @@ export function packetLinks(documents: readonly PacketDocument[]): MergeLink[] {
 export async function investorPacketEmail(
   getPool: () => Pool,
   origin: string,
-  input: { name: string; documents: readonly PacketDocument[] },
+  input: { name: string; documents: readonly PacketDocument[]; lang?: MailLanguage },
 ): Promise<{ subject: string; html: string; text: string }> {
   const village = await loadEmailVillage(getPool(), origin);
   const name = String(input.name ?? "").trim();
@@ -56,9 +59,11 @@ export async function investorPacketEmail(
     {
       "person.firstName": name.split(/\s+/)[0] ?? "",
       "person.name": name,
-      "packet.documents": { links: packetLinks(input.documents) },
+      // Both languages: the render picks the ONE it decides (a Spanish receipt only when the words composed in Spanish).
+      "packet.documents": localizedValue({ links: packetLinks(input.documents) }, { links: packetLinks(input.documents, "es") }),
     },
-    { getPool, village },
+    // `lang` is the visitor's preference when the sender knows it; absent, the receipt is English, as it always was.
+    { getPool, village, ...(input.lang ? { lang: input.lang } : {}) },
   );
   return { subject: email.subject, html: email.html, text: email.text };
 }

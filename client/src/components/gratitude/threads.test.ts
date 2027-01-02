@@ -99,7 +99,7 @@ describe("geometry", () => {
     expect(b!.x).toBeCloseTo(150);
     expect(b!.y).toBeCloseTo(100);
   });
-  it("bows a thread toward the centre", () => {
-    expect(threadPath({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 100 }, 0.5)).toBe("M0 0 Q50 50 100 0");
+  it("draws a thread as one straight line", () => {
+    expect(threadPath({ x: 0, y: 0 }, { x: 100, y: 40 })).toBe("M0 0 L100 40");
   });
 });

@@ -96,9 +96,10 @@ Wait for all five answers before doing anything else.
    page gives me a link to set my own password. Wait until I tell you I am
    signed in.
 
-6. **Make it mine.** Point me to **Admin, Make This Yours**, and help me
-   through it at my pace: name, tagline, place, pictures, colours. Modules
-   are switched on in **Admin, Module Library**.
+6. **Make it mine.** Point me to **Admin**, then **See the road to launch**,
+   and help me through its stones at my pace: name, tagline, place, pictures.
+   Colours are in the **Library**, under Look and names. Modules are switched
+   on in the **Greenhouse**.
    Then the **Launch Plan** at `/journey-to-launch`, which lists what is
    still missing, including my currency and my timezone.
 

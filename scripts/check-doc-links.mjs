@@ -91,7 +91,6 @@ const SKIPPED = [
   // it wants written is the false failure this guard is supposed to avoid.
   // Each becomes checkable the day its module ships, by deleting a line here.
   "docs/modules/badges.md",
-  "docs/modules/crowdpool-dashboard.md",
   "docs/modules/gratitude-feed.md",
   "docs/modules/health-dashboard.md",
   "docs/modules/internal-exchange.md",

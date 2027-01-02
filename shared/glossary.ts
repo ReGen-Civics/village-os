@@ -56,3 +56,22 @@ export function glossaryOf(raw: unknown): Glossary {
   }
   return out;
 }
+
+/**
+ * The glossary as its translation addresses it (the village document "glossary", shared/villageDocTranslation.ts):
+ * one row a slot the village wrote, `<slot>.meaning`. Served by the translation routes, so only what a page shows.
+ */
+export function glossaryRows(g: Glossary): { cards: Array<{ id: GlossarySlot; meaning: string }> } {
+  return { cards: GLOSSARY_SLOT_IDS.filter((id) => g[id]).map((id) => ({ id, meaning: g[id] as string })) };
+}
+
+/** The glossary with each sentence the village translated in the reader's language (fields as the translation names them). */
+export function glossaryIn(g: Glossary, fields: Readonly<Record<string, string>>): Glossary {
+  const out: Glossary = { ...g };
+  for (const [field, text] of Object.entries(fields)) {
+    const [slot, word] = field.split(".");
+    const meaning = clean(text);
+    if (word === "meaning" && meaning && out[slot as GlossarySlot]) out[slot as GlossarySlot] = meaning;
+  }
+  return out;
+}

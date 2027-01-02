@@ -38,8 +38,1241 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
-- **A venture's cash-out can carry a fee, set at 0.** `ledger.org_redemption_fee_pct` (Admin, Game Mechanics, Ledger) is a share of what a venture's redemption is worth that the village keeps from the money it pays. The venture sees what its credits are worth, the fee and what it will be paid before it asks, and the Treasury queue shows the amount to pay. Each request keeps the fee it was asked under. The credits are still retired in full and nothing about the fee is posted to the ledger, the way a member's redemption fee already works. The lead decided on 8 Dec 2026 that providers cash out with a fee, and sets it. Migration 0467 adds the column; going back shows the full value instead of the amount after the fee.
+- **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
+- **A venture's cash-out can carry a fee, set at 0.** `ledger.org_redemption_fee_pct` (Admin, Game Mechanics, Ledger) is the share of a venture's redemption payment the village keeps. At 0 nothing changes for anybody. Above 0, the venture sees what its credits are worth, the fee and what it will be paid before it asks, and if the fee has changed since it opened the form it is told the new figures before anything is asked. The Treasury's queue and its messages name the amount to pay, and the venture is told what it was paid and what the fee was. Each request keeps the fee it was asked under, and its credits are still retired in full. Migration 9999 adds one empty column. Going back to the release before shows the full worth, which is the amount to pay while the fee is 0.
 - **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+- **The entrance leaves two more routes to their own key.** With a village's entrance on, a member's circles calendar opens in Google or Apple Calendar with the address the village made for them, as the events calendar does, and the backup of uploaded files opens with the backup token alone. Each checks its own key. `docs/RUNBOOK.md` names the header the database export needs while the entrance is on. No setting and no migration.
+
+---
+
+## 1.10.11 (2027-01-02)
+
+Admin has a light look and more room on a phone, the entrance opens in half the time, and a gathering's price is named before any yes.
+
+### What changed for your village
+
+- **The garden is the main Admin, and it has a light look.** Everybody opens at night, as before; a person who prefers light colours turns on "Light look" in their own settings, top right, on that device. The old admin dashboard stays as a backup: "See the old admin dashboard" is in the line under the header on a computer, and in your settings on a phone. A device that had chosen the old dashboard keeps it, and "Return to the garden" leads back. There is nothing to do and no database change. Reload any Admin page left open in a browser tab.
+- **On a phone, a room in Admin has most of the first screen.** The way back, the building's name, the language and your settings stand in one row, and a building's side tools fold behind one button that says how many things wait.
+- **Each building says who holds it:** the roles, with the first names of the people in them, and which part nobody holds by name yet. You can give the buildings names of your own, kept in your browser, and choose to open on the Fire instead of the map.
+- **Leaving a page in Admin with unsaved edits always asks first,** with Back, a swipe, a search result or a link. A link copied from Admin opens the page itself for a person without Admin.
+- **The entrance comes sooner, and its button is always there.** On a slow phone the picture and the welcome stand in less than half the time. "Come in" is on the first screen of every phone, and a link to one role says that the role is just inside.
+- **After the entrance, any address opens on the page that was asked for,** a link to one section and a saved application's private link among them. A visitor's look is counted through the whole visit.
+- **The launch vote asks once more before a yes.** Yours may be the last yes it needs, and a started Game can't be stopped. A no, and every other vote, go as before.
+- **An assistant's RSVP draft names the gathering's price, and your yes is for that price.** When the village's assistant or a companion drafts an RSVP for you and the gathering has a price, the card names the price before you say yes, in your language. Your yes is for that amount: if the host saves another price before it arrives, nothing is taken, the draft waits, and the card shows the price as it is now. The calendar page works the same way with the price beside its button and beside "Join the line". A place given up while its fee is on the way gets the fee back, and so does one at a gathering that is removed in that moment. Pressing "Join the line" while you are already waiting keeps your position, whatever the answer is. And when a fee is not taken, because your balance does not cover it or the price changed, your earlier maybe or "can't make it" stands as it was. A free gathering is answered as before. No setting and no migration; going back is safe.
+- **An agent's read of an admin path asks no permission: `admin_read`.** The connector had one admin tool, `admin_request`, that both reads and writes, so a client such as Claude asked its person to approve every call of it, a plain read included, and an agent could wait a day on a yes for something that changes nothing. The connector now has a second tool, `admin_read`, that takes GET and HEAD alone and is announced to the client as a read. It asks nobody, so it is the stricter of the two: `admin_read` answers only the reads a village has named, which are its own agent paths list and the reads that ship open, and everything else goes through `admin_request`. For a read the village has named it answers what `admin_request` answers, under the same rules, the Anchor's switch for applicant data and everything that is always a person's among them. A read kept for a person's yes is refused by `admin_read` even on the list, and so are the downloads, whole files and key set-up pages a person reads for themselves. A page that writes something as it is read, such as one that settles a list on the way, is refused too: a read made this way runs where nothing can be written. It leaves the same record of what the agent did and the same line in the Macaw Nest, now worded as a read. Any other method sent to it is refused in words that point to `admin_request`, where every write still shows the person what it would do first. `admin_request` still takes reads, for a client holding an older tool list. What you must do: nothing. To let an agent read one more admin path without its person being asked, a person adds that path to the agent paths list. A connector finds the new tool the next time it lists the tools, which for some clients means disconnecting it and connecting it again. No migration, and it touches no data.
+- **An assistant drafts the map while the village's map is open.** The two calls a founder's own assistant uses, one to read the brief for drafting the map and one to keep a draft, now follow the map module (How Power Is Held, in Admin, Modules), as the map's own pages do. While it is off they answer "not found" and nothing is written. In preview they answer an admin's assistant, so a founder can have a map drafted and look at it before the village sees one. In a village that has launched, opening the map, even to preview, takes whoever holds the power to switch modules, or a village vote, as for every module. A draft already kept stays where it is.
+- **On an iPhone, leaving a page that is still loading takes you where you tapped.** The page could take the stopped loading for a new release, reload itself, and put you back where you were. It now asks the village first which release it serves.
+- **On an iPhone, a dialog closes when you tap beside it.** The packages are brought up to date.
+
+### What you must do
+
+Nothing. To let an agent read one more admin page without asking, add its path to the agent paths list yourself.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.10 (2027-01-01)
+
+Two dozen small faults put right in saving, applying, signing in and gatherings, and an agent that answers a gathering for you names its price first. Please take this release before the next cycle closes.
+
+### What changed for your village
+
+- **Words typed while a save is on its way stay.** They are still counted, and go with the next save, in over thirty panels.
+- **A full proposal sent after a conversation is kept beside it.** An application that names a role already waiting is kept for its other roles. An adoption is marked as decided once the place is made. A "finish later" link that opens nothing says so.
+- **An invitation opened with Google makes the account,** also for somebody the entrance knows as a visitor. A Google sign-in that fails keeps the page and the invitation for the next try.
+- **The entrance answers in the visitor's language,** and a tab left open follows a session that another tab ended.
+- **The gathering form is in the village's own time.** A repeating gathering is edited as a whole series, says so, and asks before all of it is cancelled or deleted.
+- **A fee paid for a place in the line that never became a seat goes back** when the gathering has ended.
+- **All-day events of an outside calendar land on the village's own date,** and repeats that began long ago keep coming.
+- **The gratitude reminder waits for the Game to start.**
+- **Every seated steward hears each moment of a window in which a decision can be stopped.**
+- **The weekly brief, the library and the season summary** go by the village's own day, and count everything.
+- **An email that was delivered stays delivered** when a passing bounce follows it.
+- **Addresses the server writes open with http:// or https://.** An address the server puts together from a visit starts with `http://` or `https://`, and the host the visit asked for comes straight after. That covers a page's own address and its share picture, robots.txt and the sitemap, the village calendar feed, a member's private circle calendar, the place the home screen icon and the light mode logo are fetched from, and the address an assistant is given to sign in, to connect and to open the map. An address set in `FRONTEND_URL` is used as before. You do nothing, and no data changes.
+- **An agent you gave a token is told the price of a gathering before it asks for your yes.** When an agent holding a token you made on your Nest page answers a gathering for you, and the gathering has a price, what it is given to read back to you first now names the amount, in the village's own credits. Your yes is for that price: if the gathering gets a price, or another price, before you answer, nothing is taken and you are asked again. A place you already hold costs nothing more, and a free gathering is answered as before.
+- The brochure pages load a little less.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.9 (2027-01-01)
+
+Answers guests give by email reach the camp's list, the invitation stops by itself when the mail provider goes quiet, and the guides say what the founder password still opens.
+
+### What changed for your village
+
+- **A host's agent can write down the answers guests give by email, with the holder's Yes.** A name, coming or can't come, and the days: nothing else fits in it. It fills only answers that are still empty, and leaves two people of one name alone. The card shows each name and its days before the Yes.
+- **Sending the invitation to everybody stops at two emails in a row without an answer** from the mail provider, so everybody else stays ready for the next press. When it ends, the result comes into view.
+- **Closing an account takes its addresses off the village's outside email list too.** If that list gives no answer, it is tried again until it does.
+- **The download of your own data takes in an address once it is confirmed.** Until then the file says so, and how to confirm it.
+- **The language menu can be read in the admin's dark look.**
+- **A Yes counts when an agent asks for the same thing again right after a No.** Asked twice within one second, the newer answer could be passed over.
+- **The guides say what the founder password still opens.** After you claim your village, `ADMIN_PASSWORD` is refused at `/claim` from everybody but you, and it still opens the download of your whole village (`docs/RUNBOOK.md`, "Taking the whole village with you"). `START_HERE.md`, `AGENTS.md`, `.env.example` and the setup script's closing words say so, and say to keep it private.
+
+### What you must do
+
+If anybody who no longer runs your village has seen `ADMIN_PASSWORD`, change it.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.8 (2026-12-31)
+
+A camp's invitations go out in one press, guests can add themselves by a link, and every address stands for one person alone. Please take this release soon.
+
+### What changed for your village
+
+- **One press sends a camp's invitation to everybody who is ready for it.** A host reads the names and the email first, and can leave anybody out. Each person gets their own. If it stops halfway, the page says who has had it, and the next press takes only the rest.
+- **The invitation opens with one big button** to the guest's own page, in the village's letter.
+- **Pictures by day on the camp's page.** The hosts keep the list in Camp settings.
+- **An open link for a camp, off until a host opens it.** Whoever has it can add themselves with a first name and an email, and is on the list only once they have typed the code sent there. A host closes it at any time, and a closed link opens nothing again.
+- **A guest can say they come for only a few hours,** and which.
+- **An email address is compared exactly, everywhere.** Each one has its own place in the address book, its own answers about email and its own letters. A person's download and the closing of their account cover every address they proved.
+- **On a crowdpool offer, somebody named by an email address reads their part with that very address,** or with an account that is on the offer.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+A little, and no migration. The first start goes through the address book once and gives each address its own answers about email. Before going back to an older release, a host closes the camp's open link.
+
+---
+
+## 1.10.7 (2026-12-31)
+
+A camp's whole schedule set with one Yes, and easier ways for guests to offer something.
+
+### What changed for your village
+
+- **An agent can set a camp's whole schedule, with the holder's Yes.** The card shows the new week day by day, what is new or changed, and what goes away. All of it is written or none. A time that holds a guest's session, or words guests wrote about it, stays for a person to change. Places, dates, contacts and people stay out of the agent's reach.
+- **Three ways to begin an offer.** A guest starts with morning movement, team building or connection, or a workshop or wisdom share, and makes it their own. A fourth button starts from nothing.
+- **A double press on a choice is one press.** It used to choose and let go.
+- Words a guest writes about a time can't be left hanging on a time that was removed in that same moment.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.6 (2026-12-31)
+
+Two buttons for camp guests, and a small crash put right.
+
+### What changed for your village
+
+- **A camp guest puts their days in Google or Apple Calendar in one press.** Any other calendar can take the file. The entry names the camp and the days, and leaves the place out.
+- **A camp guest can write to the hosts by email.** The addresses in the hosts' own contact words become one "Write an email" button. It opens the guest's own mail, and nothing is sent until they send it.
+- A page no longer reports a crash when the browser's window gets the focus back.
+
+### What you must do
+
+Nothing. If you host a camp and would like the email button, put your address in "Who to call or write to" on the camp's desk.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.5 (2026-12-31)
+
+A banner that keeps your changes, and Edit words on many more pages.
+
+### What changed for your village
+
+- **A banner counts your changes and saves them in one press.** On the settings pages it covers, it stands at the foot of the screen from your first change. Its number opens a list of what you changed, and a press on a line takes you back to that field. "Saved" shows only for what the village really kept. Discard asks first. The rest of the settings pages follow in a later release.
+- **Edit words now reaches your village's own words.** With Edit words on (Ctrl Shift E), tap a word on your camp's page, a story page, a quest, a tool, a lesson, a badge, a character, a place to stay or the line under every page, and change it right there. The page changes as you type, **Save for everyone** makes it live at once, and **Undo** takes it back. Each save keeps the permission and the checks that record always had, and it never writes over words somebody else changed meanwhile. Until now these words said they could not be changed here.
+- **Words that are changed somewhere else now take you there.** A role, a circle, a season, an agreement, an email, your village's name and an event's title say why they are not changed from the page and link to their own editor. Words on a screen where people sign in, pay, agree or vote still cannot be changed from the page; they now say why and offer Ask for a change.
+- **The Edit words panel stands beside the words you are changing** on a computer. It used to cover them.
+- **A camp's page asks for the whole camp first.** A guest says yes to the whole camp in one press, or picks the days that work for them.
+- **An agent can change a camp's words, with the holder's Yes.** The card shows the new text and what it says now. Dates, places, contacts, private answers and anything about a person stay out of its reach.
+- **The card that starts the Game can be read** in every look, and the launch vote says what the last yes does: it starts the Game at once and can't be taken back.
+- **The Gate says when an application's confirmation email did not arrive,** and the people who take applications through their steps get one notice for it.
+- **The entrance:** the video behind it has a pause button, a phone no longer shows the bottom bar there, and the Spanish speaks in usted throughout.
+- **What a person reads for themselves.** Through the connector, the agent of the role that holds full access is refused a named set of reads, with "Reads open" ticked and with it clear: the download of a village export a vote released or of a hidden map export; named whole files put together on asking (the uploads archive, the database, and the people, entrance, submissions and member-task files); and the set-up pages of the mail provider (the mail settings and its domain page), of the signing key, and of Saberra (its status and bridge). Through the connector those set-up pages are refused to every agent. What a person does in the app is the same.
+- **A key's last characters.** Through the connector, a field named for a key's last four characters is left out of every result, for every agent, and the fields beside it that say a key is set and where it lives stay. The set-up page still answers, and each handle says whether a key is planted and where from. A person in the app reads the last four as before.
+- Replacing a camp guest's private link while they are using a code no longer ends in an error.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration, and going back one release is safe.
+
+---
+
+## 1.10.4 (2026-12-31)
+
+A camp guest adds their own email, and the visitors' door is stronger. Please take this release soon.
+
+### What changed for your village
+
+- **A camp guest who came by their private link can add their own email.** It counts once they have typed the code sent to it. The hosts see who added one and when, and a new link takes it off again.
+- **The camp's page says its schedule is tentative**, until the camp's last day.
+- **"Who's coming" shows once seven people are coming.** Until then the page says nothing of it. The hosts' desk shows everybody, as before.
+- **Somebody not signed in sees the camp's page without the members' bar and buttons.**
+- **Every visitor comes through the entrance once more** after this release, with the same email. Words saved on their device come back then. Members stay signed in.
+- One package the site is built with (`ws`) is on its newest version.
+
+### What you must do
+
+Nothing. If you can, start it at a quiet hour: a visitor who is filling in a form at that moment is asked to come through the entrance before it sends.
+
+### Does it touch your data
+
+A little. Migration 0478 adds one empty column to the camp's list of people. Going back one release is safe, and leaves the column unused.
+
+---
+
+## 1.10.3 (2026-12-30)
+
+Two notices: a crowdpool offer that somebody sent, and each use of the server's emergency password.
+
+### What changed for your village
+
+- **The crowdpool's stewards see a notice when somebody sends an offer.** One notice for each offer, in the bell, with the campaign's title and a way to it. It names nobody and no amount.
+- **Every admin sees a notice each time the server's emergency password is used**, so nobody makes a founder's password link at `/claim` unseen, also in a village that sends no email. It says which founder account the link is for, or that somebody was made a founder, and what to do if nobody who runs the server did it.
+- **The Crowdpool module stays on while work is open.** It cannot be switched off while a campaign has an offer that is accepted, confirmed or delivering, or a payment nobody has settled. It says how many there are and where to look. A TEST campaign never holds it.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.2 (2026-12-30)
+
+The agent of the role that holds full access can set a camp up, with one Yes in the app.
+
+### What changed for your village
+
+- **Start a camp and bring in your prepared list with one Yes.** Your agent sends both, you read exactly what is sent, and you press Yes once.
+- **It only adds.** The agent cannot read the camp's desk, change or remove anything already there, email a guest or make a private link. A guest's own answers, and the marks that say somebody was invited or written to, stay with a person too.
+- **Guests' details stay in the camp.** The approval lets go of them once it is used, refused or lapsed.
+- **A live view never opens the camp's desk or its guests' page.**
+- An approval too long to show on its card is refused in words.
+
+### What you must do
+
+Nothing. It works only where a person has given a role full access, and the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.1 (2026-12-29)
+
+The camp's page for its guests gets the look of the entrance.
+
+### What changed for your village
+
+- **A guest meets the camp on your village's own film**, with its name, its days and one thing to do: choose your days.
+- **Each day says what it holds**, and after a yes a guest can add their days to their calendar.
+- **The week, the answers and the hosts read more easily on a phone**, and one press writes to a host on WhatsApp or calls them.
+- **A village with no film keeps its own ground**, and a guest who asks for less motion gets a still picture.
+
+### What you must do
+
+Nothing. It shows once the Camp module is on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.10.0 (2026-12-29)
+
+A founder who forgets the password gets back in, and a co-founder who leaves early keeps what they worked for.
+
+### What changed for your village
+
+**For founders**
+
+- **A founder who forgets the password gets back in, also on a village that sends no email.** Whoever runs the server opens `/claim` and gives the server's own `ADMIN_PASSWORD` and the one address in `BREAK_GLASS_ADMIN_EMAIL`. The page shows a link that sets a new password. It works once and for an hour, each use is on record, and a letter tells the founder when the village sends email. So whoever knows `ADMIN_PASSWORD` can sign in as that founder until it is changed. "Keep a way back in" in `docs/PROVISIONING.md` says what to do if it was not you.
+- **"Forgot your password?" says so when the village sends no email yet**, and what to do then.
+
+**Crowdpool**
+
+- **A steward can record that a confirmed co-founder is leaving.** The part of the role period they worked counts toward their shares, by days, and their offer ends. The screen shows everything that will happen before anything does, and a letter tells the person what was counted. What was confirmed earlier always stays.
+- **Each campaign says what an unfinished role period counts for**, kept or lost, while it is a draft. A person reads which before they confirm. On a place that is a home the part worked always counts.
+- **Closing an account now reaches the crowdpool**, for the offers of that account and those made from its main address. One the person never confirmed is withdrawn, so its place comes free, and their name, address, notes and private link go. One they confirmed keeps its figures, deliveries and payments, the words for what they bring, and the others who hold it, because the village still counts on it. The download of a person's data now holds their offers. No steward is told yet.
+
+**Under the hood**
+
+- Long addresses and file names are trimmed in one pass.
+
+### What you must do
+
+Look at `BREAK_GLASS_ADMIN_EMAIL` where your village is hosted. It must hold one founder's own address. A list of addresses names nobody, and the launch list now says so.
+
+### Does it touch your data
+
+Yes, in the crowdpool, once. There is no migration, but at its first start this release does the same for accounts closed earlier: offers they never confirmed are withdrawn, and their names, addresses and notes go. That cannot be undone. An offer somebody went on with after closing stays theirs. An offer they made signed out, or their name on somebody else's offer, stays too, because their address is gone and nothing can find it.
+
+A village without the crowdpool sees nothing of this. Going back one release is safe, and what was cleared stays cleared.
+
+---
+
+## 1.9.0 (2026-12-28)
+
+A lighter first page, one address for every page, and a review page that answers where you press.
+
+### What changed for your village
+
+**For everybody**
+
+- **The first page loads less.** It needs about 56 KB less code than before, and nothing looks different.
+- **A role card turns cleanly the first time**, as it does every later time.
+- **My moon shows a role as soon as it starts**, also when it starts while the page is still reading.
+- **Lists of waiting agenda items read newest first.**
+- **The TEST word across a test campaign is quieter**, so the page under it can be read.
+
+**For whoever reviews an agent's changes**
+
+- **The answer stands where you pressed.** It says how many landed, and names each one that did not, with the reason and a way to its card.
+- **A discard says what it did**, and "Accept all" says so when every change waits on a choice.
+
+**For agents and the people who hold one**
+
+- **An agent reads where a moon's invoice stands and none of its lines.** A connector result keeps of a moon's invoice its status, its status line, its two days and what stands in the way of sending it, and carries no invoice line, no line's arithmetic and no payer's authority note. The note on a returned recap comes as the reviewer typed it, and a note the site composed with a figure is left out. In the lessons an agent reads, a change to pay or to another amount shows its field without what was proposed and what was accepted. The member reads the rest in the app. The page where a member connects an assistant says that fields for pay, amounts and pay routes are left out of what it reads and that the text of a notice or a vote comes as it was written, and the line for a reviewer's scope names the review queue. The image carries the map method a founder's agent reads, a check fails when the server names a repository file the image does not carry, and the connector's sign-in refusal, the agent inbox notice and the guide's line about drafts name `/nest`.
+
+**Crowdpool**
+
+- **A campaign that has accepted offers says so, and takes new ones again in one press.**
+- **Accepting everything, and offering a freed place, ask once more first.** The agreement can be read on the campaign page and beside Send.
+- **A recorded payment reads by where it really stands**, and the receipt lists the offer as it was sent.
+
+**For search engines and link previews**
+
+- **Every page names one address, and crawlers may fetch the share card.** When `FRONTEND_URL` is an https address with nothing after the host, such as `https://village.example.org`, each page names itself at that address for search engines and link previews, and robots.txt and sitemap.xml name it too, whichever address the request came in on. It starts with the first request that arrives on that address. It is the address your village's emails already link to. With no `FRONTEND_URL`, or one that is not such an address, every page names the address it was asked on, as before. On every village, robots.txt lets crawlers fetch the three pictures a page names from under `/api/`, the share card, a quest's poster and the touch icon, and refuses the rest of `/api/`, an upload's own address included. While a village keeps an entrance, sitemap.xml leaves `/network` and `/contribute` out along with every other page behind it. **What you must do:** before you upgrade, check that `FRONTEND_URL` is the address your members use.
+
+### What you must do
+
+Check that `FRONTEND_URL` is the address your members use. With none, every page keeps naming the address it was asked on.
+
+### Does it touch your data
+
+No. There is no migration in this release. Going back one release is safe.
+
+---
+
+## 1.8.1 (2026-12-28)
+
+One repair.
+
+### What changed for your village
+
+- **What is meant to run once runs once.** Some of the site's one-time repairs ran again at every start, among them the ones that hand a role its powers. They now run once in a village's life.
+
+### What you must do
+
+Nothing. If you took a power away from a role since early November, look whether it is still gone.
+
+### Does it touch your data
+
+No. There is no migration. Going back one release is safe.
+
+---
+
+## 1.8.0 (2026-12-27)
+
+A camp module, letters to people who sent a form, a shorter Players page, and faster pages.
+
+### What changed for your village
+
+**A camp its guests shape together, switched off until you want it**
+
+- **A new module, Camp.** Invite people to a gathering of several days. They come in by a private link or by a code sent to their address, with no account. They choose their days, answer the practical questions once, offer sessions and write to the hosts.
+- **The team plans on its own desk**: votes, decisions, who reaches out, what was sent, and the shape of the week.
+- **Two new powers.** One plans; the other also decides, sends invitations and reads what guests told only the hosts. Nobody holds either until somebody gives it. Admins pass as they do elsewhere.
+- **Nothing is sent without a person's press.** What a guest told the hosts is cleared 30 days after the camp, and the rest after 90.
+
+**Answering people who sent a form**
+
+- **Write back from the card.** Whoever may open and answer a form can write to the person who sent it. The card and its timeline say that a reply went, when, and by whom.
+- **Your own agent can send those replies too**, on your quoted yes and after you have seen every word. It is a separate permission on the connector's consent page, and it is not ticked. It never accepts, never declines, and never answers an investor's form.
+- **The second step of a batch of letters is short.** You confirm how many letters go and how many of them are a no. A wrong number sends nothing.
+
+**Players, in Admin**
+
+- **The page opens on the search and then the people**, one row each. Everything a person's card did is still in it. Task lists, the agents and the explanations are folded after the people.
+
+**For people who propose a role**
+
+- **The one reminder to book a conversation comes three days after the yes that gave them the link.** It used to count from the day the conversation opened. A village can change the number of days.
+- **The role that holds a conversation hears only what is theirs to do.** It is no longer asked to write up a call that has not been booked.
+
+**For everybody**
+
+- **The Gate shows its list much sooner.** With some fifty open proposals it stood empty for about seven seconds, because the same questions were asked again for each one.
+- **Notices, lists and chat come and go faster**, because the browser no longer works out the style of the whole page each time. Nothing looks different.
+
+**Safety, so please upgrade soon**
+
+- **The visitor entrance reads an address in capitals and in small letters alike**, and so does the page where an agent's changes are reviewed: its warnings and its cut of pay figures hold for both.
+- **What was signed at an address moves to an account once that account has confirmed the address.** Until then nothing at the address changes.
+
+### What you must do
+
+Nothing before the upgrade. To use the camp, switch the module on in Admin and give somebody its powers. To let your own agent answer forms, connect it again and tick the new line.
+
+### Does it touch your data
+
+Yes, by adding only. Migration 0477 adds the camp's own tables. Going back one release is safe.
+
+---
+
+## 1.7.0 (2026-12-26)
+
+The release before New Year. Thirty-one finished changes, landed as one.
+
+### What changed for your village
+
+**Carrying a role on**
+
+- **"Carry on" stays true when a season turns, and after it has ended.** Nobody is stopped from proposing a role for the next season, and the page says when the proposal is sent.
+- **The village asks once before it accepts somebody again who holds the role now**, and says from when it is safe to do so. Once somebody has asked to carry on, their reminders stop.
+- **New terms start on the season's first day**, or on the day they are accepted if that is later. Somebody paid who starts in a moon's last days keeps those days, and the invoice stays in sight.
+- **A role's own tokens come once for each person, role and moon**, also after a renewal.
+- **A renewal is no longer greeted as a beginning.**
+
+**Places in a power group**
+
+- **Appointing somebody again gives them the place again**, and says until when. A place that has ended counts for nothing, wherever a page asks who has it.
+- **Only an admin moves an end that is still ahead**, and nobody their own except an admin or a founder.
+- **The village can vote somebody into their place again** while they still sit there, one season ahead at most. The warning before a place ends names the last day to open that vote.
+
+**The launch**
+
+- **The launch vote carries what people gave before the Game began.** The founders fill in the list, each member sees their own line, and the vote's document names each person and what they receive. Why somebody receives it stays between them and the founders.
+- **The launch asks only for what it needs**, and says what it does to roles.
+
+**The team and the people who propose**
+
+- **The Gate opens on who needs you**, and everything else stands behind one button. A closed card shows the votes cast on its roles.
+- **The page of one proposal starts with the person**, with one clear step, in the reader's language.
+- **Notes and comments hold a whole conversation**, and nothing is cut in silence.
+- **Words written before signing in are never out of reach.**
+- **A gathering with a price is never taken by one press from an email.**
+- **Sign out in Admin goes through the site's own sign-out, and every notice opens its page.**
+
+**For everybody**
+
+- **Pages fetch less**, because small files that always travel together are one.
+- **Threads between circles and people are plain lines.** The root drawings are gone.
+
+### What you must do
+
+Nothing before the upgrade. If a season ends soon, read who carries on in Admin, Season.
+
+### Does it touch your data
+
+Yes, by adding only. Migration 0475 makes room for long notes and comments, and 0476 adds the list of what people gave before the Game began. Going back one release is safe.
+
+---
+
+## 1.6.9 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **Cash asks how it arrived.** Before confirming money from a co-founder, the steward chooses how it came, so the money is recorded and the equity follows. Cash confirmed earlier without that can be recorded again from the crowdpool's room, and a daily check finishes what was left half done.
+- **Work confirmed before the token rate was set can be paid.** The room says how many deliveries wait and what each one waits for. Once nothing is missing it offers "Issue it now", which pays each one once.
+- **A role period is confirmed when it ends.** It can no longer be confirmed, and paid, years early. The row says from which day it can be. Cash, goods and other help may still arrive early.
+- **Cash in another currency is refused before anything is confirmed**, with the reason.
+- **The list of deliveries opens on what asks for something.** Each part shows its next date, and the rest wait in one fold.
+- **Somebody who leaves keeps what was confirmed before they left.** Nothing new is confirmed for them.
+
+### What you must do
+
+Nothing before the upgrade. Afterwards, open the crowdpool's room in Admin and look for deliveries that wait.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.8 (2026-12-25)
+
+Only a village that runs its own crowdpool sees these changes.
+
+### What changed for your village
+
+- **A sent offer changes only when its person saves it.** Changing an offer already sent now has its own button, "Save my changes". Choosing another category on the campaign page asks first, and the page says when a move starts the person's place in line again.
+- **A weak signal no longer loses an offer or makes a second one.** When something did not go through, the page says so beside the button, after 20 seconds at most. An offer that could not be read is never shown as an empty form.
+- **The form keeps what people choose.** The season somebody picks to start a role in is kept, and goes with their role application. "1,25" is no longer read as 125. Roles show in the reader's language, and the form reads better on a phone.
+- **Two people pressing at the same moment.** No lot can be given to two offers, no value changes after somebody said yes to it, and the same village equity is never counted on two offers. When a page is out of date, the steward is told, sees the offer as it stands now, and keeps the words they typed.
+- **A campaign's currency is settled when it opens.** Until then it can change. Between currencies with a different number of decimals, take the lots, value guides and cash needs out first.
+- **The answer a steward has chosen stands out** in the crowdpool's room, and so does the chosen filter.
+
+### What you must do
+
+Nothing. If you have a campaign still being set up, check its currency before you open it.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.7 (2026-12-25)
+
+### What changed for your village
+
+- **An email address counts as an account's own once it is confirmed.** Downloading your data and closing your account reach what was sent from your address without signing in, such as a form, an application or a home request, only after you confirm the address. Until then the file and the closing page say what is left out, and the page has a button that sends the confirmation email. Email settings and crowdpool offers follow the same rule. For a member the village has accepted nothing changes.
+- **An admin who removes an account hears the same.** When the account's address was never confirmed, the message says what stays.
+- **Promoting a visitor starts their account fresh.** When somebody opened an account at that address and never confirmed it, its password ends and its profile is cleared, and the visitor who did confirm the address gets it.
+- **The record of a sent letter leaves the code out.** The letters themselves look the same.
+
+### What you must do
+
+Nothing. This release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.6 (2026-12-25)
+
+### What changed for your village
+
+- **Signing out leaves nothing of yours on a form.** When somebody signs out with a role proposal or Propose a Quest open, the page is blank at once, and whoever uses that device next starts on a form of their own. When the first person signs in again, their words, files and photo are all there.
+- **A visit ends with the session.** In a village with an entrance, signing out ends the visit too, also from another device, in another tab, or when the session has run its time.
+- **Kept files come back whole.** On an iPhone, somebody can come back, change a word, and save or send with the same PDF and photo.
+
+### What you must do
+
+Nothing. If people share a device in your village, this release is worth taking soon.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.5 (2026-12-25)
+
+### What changed for your village
+
+- **Your own agent can send the letters you approve to the applicants you name.** Give it the list and the words in one message. It shows every letter whole first, says who cannot be written to and why, who the village writes to in Spanish, and where replies will land. A letter with a name left blank is refused. Only after your yes does each person get one letter, and the same letter never goes twice. It can also close an application with your own words in place of the standard no. This first version writes to people who applied for a role from outside; members' applications and the other forms come later.
+- **What stays as it was.** Only somebody who could write to an applicant, or say no to them, can have their agent do it. The agent never chooses who gets a no, and never sees an address. An agent's own account still reads and answers no application. The words your agent quotes as your yes are kept in the record.
+- **Two locks and a switch.** It works only once your village has recorded its approval of AI agents, and only for a person who has given their agent this permission. Admin, Game mechanics, has a switch that turns it off for everybody.
+
+### What you must do
+
+Nothing. To use it, connect your agent again and tick the new permission for letters to applicants.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.4 (2026-12-24)
+
+### What changed for your village
+
+- **A role proposal keeps its work.** Somebody who looks at another role and comes back finds their words, files and photo as they left them, after a reload too. "Pick up where you left off" waits on the list of roles and on their profile, and what they wrote can start a proposal for a second role.
+- **What somebody wrote is offered only to them.** On a browser several people use, each person signed in sees their own unsent proposals. Every one has a way to remove it from that browser, and "Delete my data" on the visitor's profile takes them too.
+- **The form says truly what is kept.** "Saved on this device" is said only of a proposal this browser holds. Otherwise the page says so, and asks before it closes.
+- **Proposals take most kinds of file:** PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip. Propose a Quest and Work With Us take one file, up to 10 MB. A file that cannot be taken is named, with what to do. Open a zip from somebody you do not know with care.
+- **Each role has its own private link.** "Save and finish later" mails one for each role saved, and a saved copy changes only when somebody saves again.
+- **Propose a Quest keeps its words** for thirty days, and says so when they come back.
+- **On a phone, the guide holds the corner in Admin.** Fixes & features is inside her list, and the separate round button is gone.
+
+### What you must do
+
+Nothing. The new Spanish lines would gain from a native reader.
+
+### Does it touch your data
+
+No. Going back one release is safe. Proposals already sent keep every file. The older release does not take the new kinds of file.
+
+---
+
+## 1.6.3 (2026-12-23)
+
+### What changed for your village
+
+- **Holding a key down in a text box no longer stops the page.** On a slow page, a key held down could end in the "something broke" screen, in Admin and on a crowdpool's offer page among others. Each box now redraws only when its name changes.
+- **An application's page says the same true thing after every act.** After an invitation, an acceptance or a refusal, every part of the page agrees. Accept says what it waits for, a not-invited letter waits ten seconds with an Undo, and "Next" opens the next person with a clean page.
+- **The Gate says whose move it is.** Every card names who acts next, and "your move" counts only what is due from you now. When a role names no conversations, a yes in the review sends the proposal to the circle, with one letter to the person.
+- **After sending a proposal, every screen says what is true, on a weak connection too.** The link in the confirmation email can be pressed twice, a page that could not be read says so and that the proposal is safe, and there is always a way to try again.
+- **Every room in Admin opens at its top.** The guide takes the keyboard only when you ask for her, and "What I can see" says truly what she reads. A writing box draws one edge. Home says "Waiting" and "All clear" only when they are true, and a list that did not load says so and offers to try again.
+- **One room in Admin that does not load no longer takes the page with it.** The room says so and offers to try again; the rest of Admin stays.
+- **The roles pages read better.** A role's own page says its last day to apply. The page for choosing roles shows each role's painting. The Spanish speaks as usted throughout.
+- **The strip under the header is plainer.** The small root drawing is gone; the words, the seed and the links are as they were.
+- **A new agent key copies itself and comes into view,** and small controls are easier to press on a phone.
+- **Typing in a long form is lighter,** because a key no longer makes the browser redo the whole page.
+- **One-press links in the village's email open a page in the reader's language,** and so does the answer to an unsubscribe.
+- **Setting up the village's mail provider asks for the same authority as its keys.** Connecting or changing the provider is for an admin, or for a role that holds the operator keys. Writing, scheduling and sending mail work as they did.
+- **Libraries are up to date,** with a security fix in the tool that builds the app.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. Going back one release is safe.
+
+---
+
+## 1.6.2 (2026-12-23)
+
+### What changed for your village
+
+- **A crowdpool can take a role whose card lists no pay.** The form asks the person what the role is worth for the whole time they offer. The figure counts for their own offer at once, and for the village only when a steward agrees it, at that amount or lower. A card's own pay always comes first. Nothing falls due for delivery until its value is agreed.
+- **What a person writes about their offer is kept.** It holds 160 characters where it used to be cut at 40 without a word. Past that, every word stays in the form and it says how much to trim before Send. Know-how and connections ask one question each, with no count.
+- **The village's look and names have a page of their own.** In the admin garden, the Library holds Look and names: the look, the menu, words, notices, sounds and characters, each with its own save. Old links and search results open the right part.
+- **Find lists every page before you type.** The pages you may open are grouped by their place, and a phone's bar at the foot has its own "All pages" door.
+- **The garden offers only the rooms of modules that are on,** says when it is opening, and offers a retry when it cannot. A form can be put back to new. The Gate's board ends with each circle and its two chains.
+- **Role pages read better.** An old link to a role that is gone opens a page with the roles open now. The pay split and the held bar are easier to tell apart, and the people who may edit a card are told when its last day to apply has passed.
+- **More of the village's email is in Spanish:** the investor path, the investor packet and its receipt, the step-up email, and the calendar file that comes with an invitation. English email reads as it did.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one small change (0473): the column that holds a person's words about their crowdpool offer grows from 40 characters to 160. Nothing is removed or rewritten, and it runs by itself when the new version starts. Going back one release is safe: the earlier version still works, and cuts new words at 40 as it did.
+
+---
+
+## 1.6.1 (2026-12-17)
+
+### What changed for your village
+
+- **The Tower opens to the people who run the village's mail.** A member who holds `comms.manage` through a seat or a power group, and is not an admin, now finds the Tower lit on the garden map, with its door to the desk. They reach the desk, This week, Automatic and Record, which already answered to that power.
+- **Connection stays an admin's place.** The mail provider's key, the sending domain and the delivery reports' setup are out of a non-admin's row, and an old link to Connection draws the desk instead.
+- Admins see the Tower exactly as before.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.6.0 (2026-12-16)
+
+### What changed for your village
+
+- **Crowdpooling for a village's own co-founders.** A village can run its own crowdpool. It lists its lots, each with a minimum value, and people offer to join as co-founders. Every offer carries a role, and the person can add cash, equipment, land, materials, connections or know-how. Cash alone is pointed to the investor route.
+  - The stewards shortlist offers, then accept them all together once the village's value and cash floors are met.
+  - Each person confirms with the co-founder agreement in front of them.
+  - Deliveries then run over the years. A role counts each moon at its pay. Things count when a steward confirms them. Cash counts when it arrives and a second key holder signs it off.
+- **The Store's Crowdpool room** runs it all: settings, lots, offers, the shortlist, confirmations, deliveries, the cash still needed and the chase lists. A cash key holder who is not a steward sees only "Waiting for your second key".
+- **Choose your lot.** On the campaign page, each lot category opens the offer builder with that category chosen.
+- **A TEST mode.** A campaign marked TEST:
+  - shows a large TEST banner across its pages;
+  - sends letters that start "TEST:";
+  - never issues units, equity or Voice;
+  - is never shared to the hub;
+  - can be removed whole by an admin when the test is done.
+- **Sharing a campaign on ReGen Civics** is a switch on each campaign, off unless a steward turns it on.
+
+### What you must do
+
+Nothing. Crowdpooling stays quiet until a steward sets up a campaign and opens it. Opening one needs its settings complete, its lots confirmed, its approvals recorded and a co-founder agreement written. Members see nothing new before that. Nothing issues units, equity or Voice until the village sets its valuation in the room's settings.
+
+### Does it touch your data
+
+Yes, by adding. Migrations 0470 to 0472 add the money-in, crowdpool campaign and role-tag tables and some empty columns, and change or remove nothing that exists. Going back one release is safe: the earlier version ignores the new tables.
+
+---
+
+## 1.5.1 (2026-12-16)
+
+### What changed for your village
+
+- **A member's own agent can move named applications on.** Through the connector, a person who could press the move themselves names the applications (up to ten at a time) and the step, References and proposal or Final conversation. The first call changes nothing and shows each move and each letter that will go, and says a letter cannot be taken back. By default the agent then files one waiting ask per application, which the person answers with Yes in the app. Only when the person has given express permission in their chat does the agent make the move on their quoted words. Each move done this way is stamped on the application's timeline with the agent, the person and the words quoted, and kept in the audit.
+- **A member's own agent can add notes and transcripts to a conversation.** It lists the conversations on an application the person may read, then adds either written notes (marked as drafted by the person's agent, with any read of fit marked as the agent's own for people to judge) or a private transcript file of up to an hour's talk. Only the conversation's own readers may add one, each needs the person's quoted approval, and the applicant never sees them.
+- **Everything else on applications stays a person's act in the app.** Through the connector, only these two writes are open, and only with the person's approval quoted. These tools also stay closed until the village's AI approval for applicant data is on.
+
+### What you must do
+
+Nothing. A member who wants their agent to use these makes a token with the new scopes in the Macaw Nest.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves and notes already made stay in the record.
+
+---
+
+## 1.5.0 (2026-12-15)
+
+### What changed for your village
+
+- **Your next step comes first.** Each card on the Gate board, the top of the Next act panel and the application's own page open with the act waiting on you: write up a conversation, shortlist, ask for references, follow up, move to the final conversation, send to the anchor circle, or decide. It reads the same rules the buttons use, so it never offers what a button would refuse.
+- **My next steps.** A new view lists every open application with an act waiting on you, each linking to where it is done. It opens from the "My next steps" link under the board's count line. Looking at it marks nothing read. The board stays the Gate's one page.
+- **Move an application on to a later step.** The people who answer the shortlist can move an application to References and proposal or to the Final conversation, from the card's Move to menu, by dragging it to a later column, or from the panel that explains a refused move. Conversations it jumps over are marked done offline with no scorecard, and notes already written stay. A missing shortlist answer is recorded as yes. The step's own letter goes with its booking link. Every move asks for one confirm and gives ten seconds to undo; after that the letter has gone and the move stays. The applicant's timeline and the card's story record who moved it.
+- **On the review-first track, the Shortlist buttons show beside the write-up,** without waiting for the scorecard.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; moves already made stay in the record.
+
+---
+
+## 1.4.99 (2026-12-15)
+
+### What changed for your village
+
+- **An applicant can change their photo and social links on a sent application,** on the same edit form as every other answer. The form opens on what they sent: their links filled in and their photo shown as kept, with a choice to put another in its place or take it off. Taking it off can be undone before saving.
+- **A replaced or removed photo is deleted.** The new one is checked by its bytes and kept in the application's own private folder, read only by the people deciding, as the first one was. The record of edits says the photo changed and never which photo it was.
+- **Through an agent, links and photo stay out of reach:** the applicant's answers carry neither, and an edit that touches either is refused in words.
+- **The applicant's own record of edits says "you":** "Your photo", "What you bring to each role", "Why you, before:". The reviewers' view keeps "Their ...". Spanish uses usted ("Su foto", "Por qué usted").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; photos and links already changed stay changed.
+
+---
+
+## 1.4.98 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant can change the roles they applied for after sending,** on the same edit form: add a role, take one off, or put another in place of the first. A new role must be open for applications, as on a first send. Changing roles is refused while a counter-offer is open, when another application from the same address already waits for that role, and above the limit of roles per application.
+- **The review follows the change.** Conversations not yet booked follow the new roles; ones already booked, held or scored stay on the record and are never asked for again. Where the circle was asked when the application was confirmed, a removed role's circle stops being asked and the new role's circle is asked. Access to the applicant's files follows the same asks. The application's closing day stays as it was when first confirmed.
+- **Notices in the app only:** the holders of a newly named role hear that an application now names their role, and holders of a removed role with a booked conversation or an open ask hear that it no longer does. The applicant gets no letter; the change is in their record of edits, under "The roles applied for".
+- **A role that stays keeps its note and card** when the roles change, and a removed role's card entries go with it.
+- **An older application with no time zone keeps it blank when edited,** so a save that changes nothing records nothing.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe; role changes already saved stay in the record of edits.
+
+---
+
+## 1.4.97 (2026-12-14)
+
+### What changed for your village
+
+- **Changing a sent application keeps every answer the form does not show.** A save used to empty answers that today's form no longer asks for, on applications sent through an older form: each role's note, the love-letter tick, the card's hours, the terms' note, each role's and goal's moves and dates, and every role after the first. Those answers now stay exactly as they were unless the applicant changes them, and a save that changes nothing records nothing. Earlier values that were emptied are still in each application's record of edits.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.96 (2026-12-14)
+
+### What changed for your village
+
+- **Nobody votes or comments on their own application, however the application is named.** The Gate's refusal now checks every form an application's reference can take.
+- **The erasure promise can name how long backups keep an earlier copy.** A village that knows its backup period sets it once (`BACKUP_COPY_DAYS` in `shared/backupRetention.ts`), and the line appears beside "Erase my details" on an applicant's page and "Delete my account" in a member's settings. Until it is set, nothing on any page changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.95 (2026-12-14)
+
+### What changed for your village
+
+- **An applicant follows every offer and counter-offer from their profile.** "Offers and replies" opens from their next-step card and from each confirmed application on the visitor page. Newest first, it shows what they proposed, each offer the village made (with what each setting said before it), and each reply they gave. Above the list it says what waits on whom: on them (with a link to answer), on the village, agreed, or decided. No decider's name appears, and amounts reach only the applicant's own doors.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. It reads what the application already holds.
+
+---
+
+## 1.4.94 (2026-12-14)
+
+### What changed for your village
+
+- **On a phone, an applicant's card comes before the profile's plate,** so their application is the first thing they see. On a wide screen it stays beside the plate.
+- **The factual note on an applicant uses only the village's own AI key.** It never falls back to the platform's key or a member's. With no village key set, no note is written and the card says it is not available.
+- **A factual note is written only for the applicant someone opens.** Opening one card no longer writes notes for others; the comparison reads the notes already written and shows "not written yet" for the rest. `gate.ai_note` still ships off.
+- **A correction to 1.4.81's entry:** 1.4.81 also carried the credits that expire each month, switched off (migration 0465), described under Unreleased above.
+
+### What you must do
+
+Nothing. If you turn on `gate.ai_note`, set your village's own AI key first.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.93 (2026-12-14)
+
+### What changed for your village
+
+- **A newly adopted applicant who is not a member yet opens their profile cleanly.** Their profile, menu and welcome pages no longer ask for members-only things (companions, consent, tensions, what waits on them, the beyond-the-role prompts), so nothing fails and the console stays clear. Nothing is opened up on the server.
+- **The adoption letter names the welcoming role in the newcomer's language,** in its start line and its buddy line.
+- **The ledger can no longer freeze the database under a burst of identical transfers.** A rare case where many identical pairs posted at once could hold every connection waiting for another; each one now finishes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.92 (2026-12-12)
+
+### What changed for your village
+
+- **Scarlet, the admin guide, can read your team's comments on applications and prepare the follow-ups for your press.** With the guide's dock on, she reads the card notes, written conversation notes, reference follow-up notes and the conversation guide's notes on applications the person asking may open, and lists what was promised and who owns it. She can prepare an invitation, a not-invited or declined letter, a shortlist, a request for references, a letter to the applicant in their language, or a note on the card. Nothing happens until that person presses Approve, and each card can be edited or skipped first. A decision she prepares must come from the person's own words or quote a member's comment. She never sees recordings, transcripts, files, scores, votes or pay, and the applicant's story records that the act was approved with her help (Rye, 11 Dec 2026).
+- **A test that never finished is fixed:** the scan that lists which routes move value no longer grows without end.
+
+### What you must do
+
+Nothing. With the guide's dock off, nothing changes.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.91 (2026-12-11)
+
+### What changed for your village
+
+- **The applicant board is easier to run.** Each card shows where the applicant is in the timeline. A decided proposal gets an Accepted, Declined or Withdrawn stamp once its letter is sent and moves to a Decided section, where cards can be removed (archived, and reversible) one at a time or several at once. A card can be moved to any later step, with the skipped steps recorded as done offline and nothing sent, by its Move to menu or by dragging it to a column. The column cards are compact.
+- **Applicant answers in Spanish can be read in English.** A recording's words go into English on the village's own speech server; typed answers, About you included, are translated by the reader's own browser on their device, and nothing is sent or saved.
+- **The person inviting an applicant chooses the order of the conversations** for that applicant; the letter, the status page and the booking link follow it.
+- **The not-invited and declined letters are kinder,** with three ways to stay connected: a gathering and events, the next season's roles, and the ventures. Two new settings name the gathering and where the letters point for events. The letter can be sent in English or Spanish, and the note to the applicant may be up to 2000 characters.
+- **Previous and Next on each proposal,** and a way back to all the proposals for the role.
+- **Each role card on the roles page has a Copy link,** and the address bar shows the role's own address while its card is open.
+- **A link an applicant pasted with an encoded line break at its end now opens.**
+
+### What you must do
+
+Nothing. Set the two new letter settings if you want the letters to name your gathering or your events page.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.90 (2026-12-10)
+
+### What changed for your village
+
+- **The browser tab names each page in the reader's language.**
+- **A visitor's characters page no longer makes a read it cannot use,** so a visitor who has not signed in sees no failed requests there.
+- **More notices read in the member's language** (bell, email and digest): appreciation and thanks, credits sent to you, a seat you were voted into or appointed to, a member who wants to connect, the library's loans, reservations, returns and weekly digest, refunded or disputed stays and exchange orders, a vote that took a role back, an adopted agreement, an accepted suggestion, the review clock's reminders, how a badge or database-export vote ended, a change request's notes, and the alert that a product payment was reversed.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.89 (2026-12-10)
+
+### What changed for your village
+
+- **An applicant can read the roles and apply without being stopped for a code.** The roles page, each role and every step of the application no longer count toward a visitor's look around; once the look has ended on other pages, these ask for the code as before.
+- **Letters in Spanish name roles and interviewers in Spanish,** with the village's approved names, the welcome letter's start and buddy lines included.
+- **Joining a waitlist sends one confirmation,** only to the address that joined, in its language: the roles joined, a letter when it opens only if the box was ticked, and a one-click way off the list.
+- **An early proposal for a role that opens later is confirmed "for when it opens",** not for this moon's dates.
+- **After a yes, the applicant's page stops asking for a photo and links** and drops the references line.
+- **The application's role picker says when every place in a role is taken for now.**
+- **Reviewers can decide a whole batch at one sitting:** the limit counts per proposal, with a wide ceiling per reviewer.
+- **The reviewer's proposal page is shorter and names who acts next first:** the cards and terms fold away, the role that acts comes before the circles, and the page stops making requests the reader cannot make.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.88 (2026-12-10)
+
+### What changed for your village
+
+- **A roles rehearsal village.** A script copies a village's roles into a throwaway local village, captures every email instead of sending it, and previews every letter an applicant can receive, in each language, so the whole hiring journey can be walked without touching the live site.
+- **When a first conversation has no booking link, the applicant's page and invitation say what happens next** instead of promising a booking that cannot be made. The status page no longer shows two different counts of references, and the roles page's four ways speak to Spanish readers as usted throughout.
+- **Notices read in the member's language** across roles, applications, consent asks and terms; payments, exchange, exits and the forum; admin alerts and every roll; badges, role take-ups and delegation; ballots, whose closing day now reads on the village's own clock; and the endings of suggestions, grants and organisation-chart votes (bell, email and digest).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
+## 1.4.87 (2026-12-10)
+
+### What changed for your village
+
+- **The waitlist's "write to me when it opens" box starts ticked.** People can still untick it, and if they do, the thank-you now says plainly that no letter will come.
+- **The entrance's keep-in-touch question now asks about email.** It reads "email you updates", and its button reads "Yes, email me", because the profile records the answer as a yes to email.
+- **Visitors whose look around has ended no longer trigger failed reads on public pages.**
+- **More of the roles journey can be translated:** the pay share names and the at-risk sentence, the application's ways to get to know you and its first-cycle lines, season goals on the form, the glossary tooltips, the footer's Love Letter link, and every page's name.
+- **Notifications for the library, badges, moderation, stays, introductions, quests, rites and the hidden map read in the member's language.**
+
+### What you must do
+
+Nothing. A village that wants the newly translatable words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Stored answers are left as they are. Going back one release is safe.
+
+---
+
+## 1.4.86 (2026-12-09)
+
+### What changed for your village
+
+- **An agent can write the words of any role card the lead approves.** The connector refused the role editor's save for a role whose id held a word like "steward" or "governance", reading the role's name as a power. It now reads the id as a name on that one route; the role's pay, holders and listing still stay a person's, and every write still waits for the holder's Yes.
+
+- **Edit words is now for admins only and starts off on every visit.** Turn it on from Admin's header, Admin's search, the account menu, or Ctrl Shift E (Cmd Shift E on a Mac).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, nothing written. Going back one release is safe.
+
+---
+
+## 1.4.85 (2026-12-09)
+
+### What changed for your village
+
+- **The roles journey speaks to a Spanish reader as "usted" throughout.** Thirteen lines on the proposal form, the sign-in link and the visitor profile used "tú"; they now match the rest of the journey.
+- **A visitor's own applications name their roles in the reader's language,** using the village's approved translation of each role's name.
+- **"Raise a tension" on a role page reads in the reader's language.**
+- **The founding team's tally on the roles page reads in Spanish again** ("abiertos ahora", "ocupados").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, nothing written. Going back one release is safe.
+
+---
+
+## 1.4.84 (2026-12-09)
+
+### What changed for your village
+
+- **The roles pages read in Spanish.** The roles list, each role's card and the founding team now lay the village's approved Spanish over the English: names, aims, commitments, the card's parameters, its pay note, the conversations, the circle that consents, and the shared lines every card carries. A role keeps its English address, so a shared link opens the same card in either language. New card words can be translated too: selection criteria, village goals, languages, where, onboarding steps and deliverables. Only approved, current translations are shown.
+- **The proposal form's references line says what it means.** "References (optional)" sat over "Give at least two references". It now reads "If you give references, give at least two."
+
+### What you must do
+
+Nothing. A village that wants its new card words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Going back one release is safe: the translations stay stored and are simply not laid over the pages.
+
+---
+
+## 1.4.83 (2026-12-09)
+
+### What changed for your village
+
+- **A role that is not open yet never says it is open.** A role kept in the founding lineup while it was still marked coming soon showed "Open role" on its card while its buttons offered the waitlist. The card's ribbon, its pill and its apply-by date now follow the same rule its buttons do: an upcoming role says "Upcoming role", and only an open one says open.
+- **A founding role its holders cover says "Role filled".** A held founding role still read "Open paid role" with a last day to apply, above its own "Covered" meter, and counted as open. It now says "Role filled", gives no last day, and counts as filled. A shared role below its target, or one still asking for more players, stays open.
+- **Pay still to be set now reads "Open for negotiation".** It read "Pay to be determined". The cash and token split around it is unchanged, so a role paid 60% in cash and 40% in tokens still says so.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, and nothing is written. Going back one release is safe.
+
+---
+
+## 1.4.82 (2026-12-09)
+
+### What changed for your village
+
+- **An applicant changes a sent application on its own form.** "Change your application" on their status page, their visitor profile and their next-step card opens the same form with their answers in it; saving changes the application in place, and every change is on its record for reviewers. The older "Refine your proposal" step is gone, and the visitor withdraw-and-resend door with it. While editing, the review step no longer asks them to confirm an email or promises deletion after 48 hours, since neither applies to an edit. The photo and links stay as they are while editing (changing them on the edit form follows).
+- **Private files on the deciders' pages open signed in.** An attachment link used to arrive signed out and fail; it now fetches the file with the reader's own sign-in and hands it over as a download.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Two new read doors give an applicant their own answers, by the same proofs an edit takes.
+
+---
+
+## 1.4.81 (2026-12-09)
+
+### What changed for your village
+
+- **A factual note on an applicant, inside Comments, switched off.** When the village turns on `gate.ai_note`, pressing Comment on a Gate card opens one thread: a factual note per role, headed "Factual note on <role>" and marked "Written by AI", then the reviewers' notes, then the comment box, open. The note never votes, scores, ranks or recommends; an answer that judges is refused whole. It reads only the applicant's name, why, aim and the role's note, never a photo, link, voice note, place answers or anyone's vote. Reviewers only: never an agent, the connector or the applicant. It is erased with the application. The setting ships OFF; nothing is written or sent until a village turns it on.
+- **Two photo uploads at the same moment leave one photo.** Replacing an applicant's photo now happens in one step, so each upload removes exactly the photo it replaced.
+- **One Yes for a batch of admin writes.** An agent can put several admin changes in front of a person as one card; one press writes them all, and each write's audit line names the card, who pressed it and when. A write that needs no press of its own is refused in a batch. A draft's changes are shown to the person before they say yes (#2380, #2382; reviewed and merged by Technical Operations).
+- **An applicant can edit their application in place, and every edit is noted.** Reviewers see what changed and what it said before; social links and the photo are recorded only as changed, never kept (#2394; reviewed and merged by Technical Operations).
+
+### What you must do
+
+Nothing. Leave `gate.ai_note` off until your village has decided how applicants are told about it.
+
+### Does it touch your data
+
+Migration 0469 adds tables only (a record of every edit to an application, and each reader's last-read mark). With `gate.ai_note` off, nothing new is stored for the note. Going back to 1.4.80 is safe.
+
+---
+
+## 1.4.80 (2026-12-09)
+
+### What changed for your village
+
+- **An application can carry a photo and social links.** The form asks for them, each with "I'd rather not", and the Gate shows them to reviewers. The photo is kept on private storage, never at a public address; agents and the connector cannot read it; it is not in the export or the visitor profile. Erasing an application removes both, and declined, withdrawn and never-joined applications are cleared after 90 days.
+- **Earlier applicants are asked once for their links, then a headshot,** on their status page, one at a time, each with "I'd rather not". Saying no only stops the asking. The Gate's "Write to" gains two starting letters a person edits and sends; pressing one sends nothing.
+- **The applicant's own photo lights the big picture** on their card inside a role on the Gate, in place of the role's painting.
+- **A draft's changes are shown to the person before they say yes,** and a draft takes its changes in one call (from #2380, reviewed and merged by Technical Operations).
+- **Old Pulse lines name their module.** Lines written before 1.4.70 now carry the module they came from, so a visitor stops seeing older members-only history from a module that is not public. Members and admins see the same as before.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Migration 0468 updates existing Pulse rows (health_events) only where the module was never recorded, the line is public, and its kind is written by one known module; it adds that module's id and changes nothing else. A second run changes nothing. The photo and links add to an application's stored answers only when an applicant gives them. Going back to 1.4.79 is safe.
+
+---
+
+## 1.4.79 (2026-12-09)
+
+### What changed for your village
+
+- **Nothing you will see.** The release check that walks an applicant's journey in Firefox no longer fails by chance when it opens an emailed link in a fresh tab. Measured locally under load: 36 of 200 opens lost before, 0 of 400 after. The app itself is unchanged.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.78 (2026-12-09)
+
+### What changed for your village
+
+- **The Gate opens on role cards.** The board starts with a grid of cards, one per role, each showing its circle, how many people are proposing for it and how many wait on you. Open a card to see that role's applicants, with the votes for that role, and "All roles" to go back. A link can open a role directly, the filters narrow both levels, and an applicant for two roles sits in both cards. The earlier view of every section stays one link away.
+- **Every applicant card inside a role starts with a big picture:** the role card's own painting (the applicant's headshot will take its place once the application can carry one).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.77 (2026-12-09)
+
+### What changed for your village
+
+- **The profile reads better on a phone.** The next step on your road now stands above the plate on a narrow screen (beside it on a wide one, as before), and the corner moon steps aside while you scroll down the page and comes back when you scroll up, reach the top, or move to it with the keyboard.
+- **The proposed-changes page no longer leaves a timer running** after you leave it.
+- **Two privacy tests no longer fail by chance.** They checked for a short number that a timestamp or a random id could also contain; they now check the stored fields for the full value.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.76 (2026-12-09)
+
+### What changed for your village
+
+- **The role proposal form opens faster.** The screens shown after sending and after confirming an email now load only when they are needed, so every visitor downloads less before they start.
+- **A calmer list of Sera's offers.** Easy ones come first, one line each, with one "Take all".
+- **Role settings name their roles.** A setting that holds role ids shows the role names, from the org chart, on its card and on the settings page.
+- **An empty value reads "blank".** A setting whose value or default is empty says "blank", where it used to end a sentence with nothing ("The platform starts at .").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.75 (2026-12-09)
+
+### What changed for your village
+
+- **The profile is a character sheet.** Search sits at the top ("/" or Ctrl K finds anything on your sheet or in settings). A quiet sky carries the moon and the season's day, and a framed plate holds who you are, the keys you carry, roles held, paths walked and your line. Beside it is the quest log, and below it tabs for Road, Roles, Powers, Inventory and Party, one panel at a time. Every old profile link still opens its place.
+- **The quest log and This week** gather a member's follow-ups in one list, with the whole log behind "Every follow-up".
+- **The Road, and powers in one place.** The Road tab is shorter, and every power a member holds is read in one place, told apart from roles.
+- **An Agents tab** on the profile for a member's own agents.
+- **The moon opens a panel**: this moon, the review's prepare-by and send-by days, the season and its review window, and the calendar. Two new dials hold the rules, both with platform defaults: the invoice is due with the new moon review (`moon.invoice_due_days_after_review` = 0), and the season's review window is its last week (`season.review_window_days` = 7). A link opens My moon on any earlier moon.
+- **Upload a picture in Admin, Pages.** Each picture box has an Upload button beside it, so an admin can set a page's image or a link preview without hosting the file somewhere else.
+- **The long text box in Admin, Pages** takes the pane's light ground, with one border and the counter on the same line.
+
+### What you must do
+
+Nothing. The two moon dials start at the defaults above; change them in Settings if your village keeps different days.
+
+### Does it touch your data
+
+No migration. The moon panel reads a member's own moon and season through a new signed-in read (`/api/me/cycle`); it shows nobody else's data.
+
+---
+
+## 1.4.74 (2026-12-09)
+
+### What changed for your village
+
+- **A companion that is slow to answer now says so.** A member's companion chat gives the engine one shared time limit, under the gateway's own, so a slow answer comes back as a sentence ("did not answer just now, send it again in a moment") where the panel used to show only "That did not send."
+- **Two library updates** for the database driver and the wallet library, minor versions only.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.73 (2026-12-09)
+
+### What changed for your village
+
+- **A vote on an applicant is for one role.** Every vote names the role it is for, and the board counts and orders each role's applicants by that role's votes. An applicant for two roles has one vote row per role. Earlier votes keep counting for every role of their application until that person votes on a specific role.
+- **Vote buttons are harder to mis-tap.** The vote row has its own line with larger buttons, a pressed vote fills with a tick, and a line says how you voted, with Undo. Votes stay anonymous.
+- **A long list of roles fits in a role setting.** The roles that consent to, and advise on, a member's role proposal can hold up to 20 roles; seven no longer fail as "too long".
+- **Scarlet keeps what you type.** The question box shows a live count past 4,000 characters and holds Send, where it used to cut a long paste without a word.
+- **A calmer Fire Approvals desk.** Each group starts folded, Approvals comes first, and the introduction folds under "How this works".
+- **An agenda item with no circle is settled only by whoever added it,** or the host of a session that has it on its agenda, for Resolve as well as Dismiss.
+- **Waiting role-change cards go only to those who decide structure,** like the record's draft titles.
+- **The fewest yeses is checked again when the people asked change.** A round that can no longer pass says so and tells the people asked; nothing decides it on its own. The person proposing never counts among the people asked.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Migration 0464 adds one table (gate_card_role_votes) and one nullable column (gate_card_vote_history.role_id). It adds only; no vote is moved or deleted. Going back to 1.4.72 is safe.
+
+---
+
+## 1.4.72 (2026-12-08)
+
+### What changed for your village
+
+- **The applicant card says Timeline.** The card's dated diary of an application is called "Timeline" where it said "Story", in every Gate sentence that names it, in English and Spanish ("Cronología").
+- **A shared applicant board link opens the garden.** A link to a garden place now opens the garden view, even for someone who once chose "See the old admin dashboard" on their device. Choosing the old dashboard still works.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.71 is safe.
 
 ---
 

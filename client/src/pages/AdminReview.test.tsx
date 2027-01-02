@@ -87,7 +87,7 @@ function inboxAnswer(items: { source: string; blocked?: unknown }[], over: Recor
   return { sections, items, counts: { ...counts, decisions: counts.decisions + (waiting - items.length), waiting } };
 }
 
-function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown; deeper?: unknown[] } = {}) {
+function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: { status: number; body: unknown }; extra?: unknown[]; decide?: Record<string, unknown>; preview?: number; inbox?: (url: string) => unknown; deeper?: unknown[]; stopped?: string } = {}) {
   const changes = (opts.changes ?? [OPT_1, OPT_2, PAGE]) as any[];
   const calls: Call[] = [];
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -108,7 +108,7 @@ function stub(opts: { changes?: unknown[]; connector?: "ok" | "refused"; find?: 
       // Find looks further back: the same read asked for more decisions (polish after train 148, D4).
       if (url === "/api/admin/proposals?decided=500" && method === "GET") return json(200, { timezone: "UTC", batches: [], changes, decided: opts.deeper ?? [DECIDED] });
       if (url === "/api/admin/proposals/held") return json(200, { held: HELD });
-      if (url === "/api/admin/proposals/check") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true }] });
+      if (url === "/api/admin/proposals/check") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ...(opts.stopped ? { ok: false, error: opts.stopped, field: null } : { ok: true }) }] });
       if (url === "/api/admin/proposals/accept") return json(200, { results: [{ id: JSON.parse(String(init!.body)).items[0].id, ok: true, otherChosen: ["pc_1"] }] });
       if (url.startsWith("/api/admin/proposals/held/")) return json(200, { success: true });
       if (/^\/api\/org\/drafts\/[^/]+\/decide$/.test(url)) return json(200, { status: "open", changes: 2, blocked: 0, blockedLines: [], youMayPublish: false, adminMayPublish: false, youMayPutToVillage: false, ballot: null, ...(opts.decide ?? {}) });
@@ -159,6 +159,15 @@ describe("deciding on /admin/review", () => {
     await waitFor(() => expect(calls.find((c) => c.url.endsWith("/discard"))?.body).toEqual({ ids: ["pc_1", "pc_2"] }));
   });
 
+  // The Batches view draws the same card and answers a press itself. Here nothing else does, so the card's reason is read out.
+  it("a change stopped by the check says why on its own card, read out there", async () => {
+    stub({ changes: [PAGE], stopped: "A headline is needed." });
+    render(<AdminReview />);
+    const card = await screen.findByTestId("proposal-pc_3");
+    fireEvent.click(within(card).getByTestId("accept-pc_3"));
+    expect((await within(card).findByRole("alert")).textContent).toBe("A headline is needed.");
+  });
+
   it("a stale change shows See what is live now in place of Accept, and its accept carries what was seen", async () => {
     const stale = { ...PAGE, stale: [{ id: "pc_done", summary: "Warmer headline", acceptedAt: "2026-11-15T10:00:00.000Z" }] };
     const calls = stub({ changes: [stale] });
@@ -175,7 +184,7 @@ describe("deciding on /admin/review", () => {
     stub();
     render(<AdminReview />);
     await screen.findByTestId("conflict-card-pc_1");
-    await waitFor(() => expect(screen.getByTestId("inbox-status").textContent).toBe("3 decisions waiting on you. 2 held."));
+    await waitFor(() => expect(screen.getByTestId("inbox-status").textContent).toBe("3 decisions wait on you. 2 held."));
     // The Held room retired into the approvals desk (the lead, 8 Dec 2026). Its acts are pressed there:
     // client/src/pages/Review.desk.test.tsx, "lets a held suggestion through, or clears it, from the desk".
     expect(screen.queryByTestId("tab-held")).toBeNull();
@@ -400,7 +409,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     expect(row.textContent).toContain("Anything else marked Check first is taken on its own.");
     expect(row.textContent).toContain("Pay is set in the role's own pay setter, one role at a time, by the people who set pay.");
     // One row counts once at the top and in its kind, whatever it holds.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("1 decision waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("1 decision waits on you.");
     expect(screen.getByTestId("count-sera").textContent).toBe("1");
     expect(screen.queryByTestId("sera-list")).toBeNull();
     fireEvent.click(within(row).getByTestId("sera-open"));
@@ -427,7 +436,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     await screen.findByTestId("row-claim:c0");
     expect(screen.getAllByTestId(/^row-claim:/)).toHaveLength(10);
     // 23 wait: the number is the server's, never a count of the ten rows sent.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("23 decisions waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("23 decisions wait on you.");
     expect(screen.getByTestId("count-claim").textContent).toBe("23");
     expect(screen.getByTestId("showing-claim").textContent).toBe("Showing 10 of 23.");
     fireEvent.click(screen.getByTestId("more-claim"));
@@ -448,7 +457,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     stub({ changes: [], inbox: () => inboxAnswer([claimRow(1)], { quest: { state: "failed", count: null, atLeast: 0 } }) });
     render(<AdminReview />);
     await screen.findByTestId("row-claim:c1");
-    expect(screen.getByTestId("inbox-status").textContent).toBe("At least 1 decision waiting on you. 1 queue did not load, so its number is unknown.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("At least 1 decision waits on you. 1 queue did not load, so its number is unknown.");
     expect(screen.getByTestId("count-quest").textContent).toBe("unknown");
     expect(screen.getByTestId("unknown-quest").textContent).toBe("This queue did not load, so how many wait here is unknown. It may hold something.");
     expect(within(screen.getByTestId("kinds")).getAllByRole("button").map((a) => a.textContent)).toEqual(["Quest ideas · unknown", "Finished work to witness · 1"]);
@@ -465,7 +474,7 @@ describe("the hall relief (27 Nov 2026): one Sera row, pages per kind, the order
     expect(within(row).getByTestId("blocked-chip").textContent).toBe("Blocked");
     expect(within(row).getByTestId("blocked-why").textContent).toBe("It cannot be applied as the village stands. Retire the Water Steward: That role no longer exists. 1 more of its changes is blocked.");
     // Blocked rows are said beside the count and are not in it.
-    expect(screen.getByTestId("inbox-status").textContent).toBe("0 decisions waiting on you. 2 blocked.");
+    expect(screen.getByTestId("inbox-status").textContent).toBe("0 decisions wait on you. 2 blocked.");
     expect(screen.getByRole("heading", { name: "Org chart drafts 1 1 blocked" })).toBeTruthy();
     // The draft's own row carries the chip too, before its lines are read.
     expect(within(screen.getByTestId("row-structure:dr_1")).getByTestId("blocked-chip")).toBeTruthy();
@@ -563,7 +572,7 @@ describe("a change under Waiting names its batch and links to it in the Batches 
     expect(screen.getByTestId("tag-of-pc_3").textContent).toBe("A proposed change");
     expect(within(line).getByRole("link").getAttribute("href")).toBe("/admin/review?view=batches&find=B-3");
     // The change is drawn here and in the Batches view; the count is the server's one row for it, said once.
-    expect(screen.getByTestId("inbox-status").textContent).toContain("1 decision waiting on you.");
+    expect(screen.getByTestId("inbox-status").textContent).toContain("1 decision waits on you.");
   });
 });
 

@@ -9,12 +9,13 @@
  * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden through the shell's own
  * `serves` (place.ts). With the village's garden dial off this file is never fetched, and they draw today's pages.
  */
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import SaveBar from "@/components/SaveBar";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { EYEBROW } from "@/components/journey/look";
 import { KitTextBox } from "@/components/kit/textBox";
+import { useNarrow } from "./useNarrow";
 import { GreenhouseFrame } from "./frame";
 // Edit words' list, in its own lazy chunk: this file only mounts it (docs/EDIT_WORDS_SPEC.md 2.4).
 const WordsWaiting = lazy(() => import("@/components/words/WordsWaiting"));
@@ -44,6 +45,7 @@ const moduleHref = (id: string) => `/admin${viewSearch("module", { module: id })
  * carries on there.
  */
 export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void }) {
+  const narrow = useNarrow();
   return (
     <div className="gh-rail-sticky flex flex-col gap-1">
       <label htmlFor="gh-find-rail" className="text-sm font-semibold text-foreground">{words.dials.find}</label>
@@ -51,7 +53,7 @@ export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpe
       <KitTextBox
         id="gh-find-rail"
         rows={1}
-        placeholder={words.dials.placeholder}
+        placeholder={narrow ? words.dials.placeholderNarrow : words.dials.placeholder}
         autoComplete="off"
         onKeyDown={(e) => {
           if (e.key === "Enter") e.preventDefault();
@@ -69,6 +71,16 @@ export function FindADial({ words, onOpenView }: { words: GreenhouseWords; onOpe
 function LeafDials({ password, moduleId, name, words, launched, openKey, setOpenKey }: { password: string; moduleId: string; name: string; words: GreenhouseWords; launched: boolean | null; openKey: string | null; setOpenKey: (k: string | null) => void }) {
   const state = useDials(password);
   const list = state.dials.filter((d) => d.modules?.includes(moduleId));
+  // A link to one of its dials (`&setting=<key>`): opened and brought into view once, when the dials are drawn.
+  const asked = paramOf(useGreenhouseSearch(), "setting");
+  const landed = useRef<string | null>(null);
+  const there = !!asked && list.some((d) => d.key === asked);
+  useEffect(() => {
+    if (!there || landed.current === asked) return;
+    landed.current = asked;
+    setOpenKey(asked);
+    requestAnimationFrame(() => document.getElementById(dialAnchor(asked!))?.scrollIntoView?.({ block: "center" }));
+  }, [there, asked, setOpenKey]);
   return (
     <section aria-labelledby={`gh-leaf-dials-${moduleId}`} className="flex flex-col gap-2" data-greenhouse-leaf-dials="">
       <h3 id={`gh-leaf-dials-${moduleId}`} className={EYEBROW}>{words.leaf.dialsHeading}</h3>

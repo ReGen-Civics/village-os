@@ -12,14 +12,15 @@
  * WHAT A LETTER CARRIES, and nothing else: the stage, the next step (a "- " list when there are several, the lead:
  * "make these bullet points when there are multiple steps"), who acts next BY ROLE, a link to the applicant's own page
  * where each step has its button, and the booking link of the conversation open NOW at this stage (a later stage's
- * link is never in it). No note, score, reference, reference's contact or private team text ever reaches these words:
- * the builder takes none of them.
+ * link is never in it). No score, reference, reference's contact or private team text ever reaches these words: the
+ * builder takes none of them. The one note it takes is the one written TO the applicant, beside the press that sent it.
  *
  * THE VOICE (the lead's, 27 Nov 2026): warm, direct, plain, short sentences.
  *
  * PURE: words only. The server decides which stage, which link and which roles (server/lib/applicantStageLetters.ts).
  * No village or person is named here; the village's name, the circle's name and the roles' names come in from the caller.
  */
+import { stageSubject, theCircle } from "./applicantStageSubjects";
 import { wordsIn, type ApplicantLanguage } from "./applicantWords";
 
 /** The stages that have a letter of their own here, and the refined-proposal letter. */
@@ -57,6 +58,10 @@ export interface StageLetterInput {
   referencesEditable?: boolean;
   /** The proposal can still be refined. */
   refineOpen: boolean;
+  /** Agreement straight from our review, for a role with no conversations: the letter opens with our thanks, and is the only one. */
+  reviewed?: boolean;
+  /** The note the person who pressed wrote for the applicant, when this letter is the one that carries it. */
+  note?: string | null;
   statusLink: string | null;
   /** The applicant's profile, when they have an account: the same buttons live there. */
   profileLink?: string | null;
@@ -64,7 +69,6 @@ export interface StageLetterInput {
 }
 
 interface StageWords {
-  subject: Record<StageLetterKind, (role: string | null, circle: string) => string>;
   onYourPage(link: string): string;
   onYourProfile(link: string): string;
   references: {
@@ -75,30 +79,24 @@ interface StageWords {
     refsEdit: string;
     refine(circle: string): string;
     book(role: string, link: string): string;
+    /** The next conversation is open and nobody can book it: the role holding it writes, and reads the same (`talkTurnOf`). */
+    write(role: string): string;
     bookLater: string;
     who(followup: string | null): string;
   };
   final: { where: string; why(circle: string): string; book(role: string, link: string): string; write(role: string | null): string; who(role: string | null): string };
   /** The lead's words, 30 Nov 2026: where it is, what the circle is and how long it takes, then the three blocks. */
-  agreement: { where(circle: string): string; about(circle: string, village: string | null, days: number): string; next(circle: string): string; hearHeading: string; hear: string; who(circle: string): string };
+  agreement: { where(circle: string): string; whereReviewed(roles: string, circle: string): string; about(circle: string, village: string | null, days: number): string; next(circle: string): string; hearHeading: string; hear: string; who(circle: string): string };
   refined: { thanks: string; again(circle: string): string };
   nextStep: string;
   whoActs: string;
   links(links: readonly string[]): string;
-  circle: string;
+  team: string;
 }
 
-/** The anchor circle as a sentence says it: "the Anchor Circle" / "el Anchor Circle", one form everywhere (QA round 5). */
-const theCircle = (anchor: string | null | undefined, plain: string): string => (!anchor ? plain : /^(the|el|la)\s/i.test(anchor) ? anchor : `${plain.split(" ")[0]} ${anchor}`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 const EN: StageWords = {
-  subject: {
-    references: () => "Next up: your references and your proposal",
-    final_interview: (role) => (role ? `Next up: your final conversation with ${role}` : "Next up: your final conversation"),
-    agreement: (_role, circle) => `Your proposal is with ${circle}`,
-    refined: () => "Got it: your updated proposal",
-  },
   onYourPage: (link) => `Everything for this step is on your page, one button each: ${link}`,
   onYourProfile: (link) => `It's on your profile too: ${link}`,
   references: {
@@ -109,6 +107,7 @@ const EN: StageWords = {
     refsEdit: "- Want to change one? You can edit them on your page until we reach out.",
     refine: (circle) => `- Keep refining your proposal. You can update it until it goes to ${circle} for review.`,
     book: (role, link) => `- Book your conversation with ${role}: ${link}`,
+    write: (role) => `- We'll write to you with times for your conversation with ${role}.`,
     bookLater: "- Your next conversation opens on your page when it's ready.",
     who: (followup) => (followup ? `You, then ${followup}, who reaches out to your references.` : "You, then the team, who reaches out to your references."),
   },
@@ -121,6 +120,7 @@ const EN: StageWords = {
   },
   agreement: {
     where: (circle) => `Your proposal is with ${circle}.`,
+    whereReviewed: (roles, circle) => `Thank you for proposing to hold ${roles}. We read your proposal with care, and it is now with ${circle}.`,
     about: (circle, village, days) =>
       `${cap(circle)} is the small group that holds ${village ? `${village}'s` : "the village's"} foundations. Each person in it reads your proposal and says whether they consent, within two business days. Your proposal is fixed from here, so everyone reads the version you sent. The whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}, including any counter-offer.`,
     next: (circle) => `${cap(circle)} accepts your proposal as it is, or sends you a counter-offer. A counter-offer lists the changes they ask for. You answer each change on your page, and we go back and forth until we agree.`,
@@ -135,16 +135,10 @@ const EN: StageWords = {
   nextStep: "Next step:",
   whoActs: "Who acts next:",
   links: (links) => (links.length === 1 ? links[0] : `\n${links.map((l, n) => `  ${n + 1}. ${l}`).join("\n")}`),
-  circle: "the circle",
+  team: "The team",
 };
 
 const ES: StageWords = {
-  subject: {
-    references: () => "Lo que sigue: sus referencias y su propuesta",
-    final_interview: (role) => (role ? `Lo que sigue: su conversación final con ${role}` : "Lo que sigue: su conversación final"),
-    agreement: (_role, circle) => `Su propuesta está con ${circle}`,
-    refined: () => "Recibido: su propuesta actualizada",
-  },
   onYourPage: (link) => `Todo lo de este paso está en su página, con un botón para cada cosa: ${link}`,
   onYourProfile: (link) => `También está en su perfil: ${link}`,
   references: {
@@ -155,6 +149,7 @@ const ES: StageWords = {
     refsEdit: "- ¿Quiere cambiar alguna? Puede editarlas en su página hasta que las contactemos.",
     refine: (circle) => `- Siga mejorando su propuesta. Puede actualizarla hasta que pase a ${circle} para su revisión.`,
     book: (role, link) => `- Reserve su conversación con ${role}: ${link}`,
+    write: (role) => `- Le escribiremos con horarios para su conversación con ${role}.`, // needs-native-review: 23 Dec 2026
     bookLater: "- Su siguiente conversación se abre en su página cuando esté lista.",
     who: (followup) => (followup ? `Usted, y luego ${followup}, que contacta a sus referencias.` : "Usted, y luego el equipo, que contacta a sus referencias."),
   },
@@ -168,6 +163,7 @@ const ES: StageWords = {
   // needs-native-review: the Agreement letter in the lead's words, 30 Nov 2026
   agreement: {
     where: (circle) => `Su propuesta está con ${circle}.`,
+    whereReviewed: (roles, circle) => `Gracias por proponerse para ocupar ${roles}. Leímos su propuesta con cuidado, y ahora está con ${circle}.`, // needs-native-review: 23 Dec 2026
     about: (circle, village, days) =>
       `${cap(circle)} es el pequeño grupo que sostiene los cimientos de ${village ?? "la aldea"}. Cada persona en él lee su propuesta y dice si da su consentimiento, en un plazo de dos días hábiles. Desde aquí su propuesta queda fija, así que todas las personas leen la versión que usted envió. Todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}, incluida cualquier contraoferta.`,
     next: (circle) => `${cap(circle)} acepta su propuesta tal como está, o le envía una contraoferta. Una contraoferta enumera los cambios que se piden. Usted responde cada cambio en su página, y seguimos hasta llegar a un acuerdo.`,
@@ -182,7 +178,7 @@ const ES: StageWords = {
   nextStep: "Siguiente paso:",
   whoActs: "Quién actúa ahora:",
   links: (links) => (links.length === 1 ? links[0] : `\n${links.map((l, n) => `  ${n + 1}. ${l}`).join("\n")}`),
-  circle: "el círculo",
+  team: "El equipo",
 };
 
 const TABLES: Record<ApplicantLanguage, StageWords> = { en: EN, es: ES };
@@ -223,7 +219,7 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
   const base = wordsIn(lang);
   const s = TABLES[lang];
   const roles = base.list(i.roleNames) || base.aRole;
-  const circle = theCircle(i.anchorCircle, s.circle);
+  const circle = theCircle(i.anchorCircle, lang);
   const booking = i.booking && i.booking.links.length ? i.booking : null;
   const page = [...(i.statusLink ? [s.onYourPage(i.statusLink)] : []), ...(i.profileLink ? [s.onYourProfile(i.profileLink)] : [])];
   let lines: string[];
@@ -237,7 +233,7 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
         // Never asked twice (the lead, 27 Nov 2026): once they are in, we say we are about to reach out.
         ...(i.referencesIn ? [s.references.refsIn(i.followupRole), ...(i.referencesEditable ? [s.references.refsEdit] : [])] : [i.referencesOpen ? s.references.refs : s.references.refsSoon]),
         ...(i.refineOpen ? [s.references.refine(circle)] : []),
-        booking ? s.references.book(booking.role, s.links(booking.links)) : s.references.bookLater,
+        booking ? s.references.book(booking.role, s.links(booking.links)) : i.booking ? s.references.write(i.booking.role) : s.references.bookLater,
         "",
         s.whoActs,
         s.references.who(i.followupRole),
@@ -254,13 +250,15 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
         booking ? s.final.book(booking.role, s.links(booking.links)) : s.final.write(role),
         "",
         s.whoActs,
-        s.final.who(role),
+        // With nothing to book, the role writes: never "You book the time" under "We'll write to you with times".
+        booking ? s.final.who(role) : base.shape.theyWrite(role ?? s.team),
       ];
       break;
     }
     case "agreement":
       lines = [
-        s.agreement.where(circle),
+        i.reviewed ? s.agreement.whereReviewed(roles, circle) : s.agreement.where(circle),
+        ...(i.note ? ["", base.noteIntro, i.note] : []),
         "",
         s.agreement.about(circle, i.villageName?.trim() || null, i.agreementDays && i.agreementDays > 0 ? Math.round(i.agreementDays) : AGREEMENT_DAYS_DEFAULT),
         "",
@@ -278,11 +276,10 @@ export function stageLetter(i: StageLetterInput): { subject: string; text: strin
       lines = [s.refined.thanks, ...(i.refineOpen ? [s.refined.again(circle)] : [])];
       break;
   }
-  const subjectRole = i.kind === "final_interview" ? (i.booking?.role ?? i.finalCallRole) : null;
   // The stage letters already point to the page in their own lines; the refined letter and Agreement close with it.
   const tail = i.kind === "references" ? [] : ["", i.statusLink ? base.statusLinkLine(i.statusLink) : base.keepStatusLink];
   return {
-    subject: s.subject[i.kind](subjectRole, circle),
+    subject: stageSubject(i.kind, { finalRole: i.booking?.role ?? i.finalCallRole, anchorCircle: i.anchorCircle, lang }),
     text: [base.hello(i.firstName), "", ...lines, ...tail, ""].join("\n"),
   };
 }

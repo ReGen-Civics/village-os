@@ -32,6 +32,7 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
 import { guardedFetchJson, guardOutboundUrl } from "./toolcheck";
 import { pemFromRawPublicKey, verifyDocument } from "./villageExport";
 import { refusalWords } from "./refuse";
+import { withoutTrailingSlashes } from "../../shared/trimEnds";
 
 export const SHARED_ITEM_TYPES = ["need", "offer"] as const;
 export type SharedItemType = (typeof SHARED_ITEM_TYPES)[number];
@@ -233,7 +234,7 @@ export async function addPeer(
   pool: Pool,
   input: { baseUrl: string; addedBy: string; selfInstanceId: string },
 ): Promise<{ ok: true; peer: any } | { ok: false; error: string }> {
-  const baseUrl = String(input.baseUrl).replace(/\/+$/, "");
+  const baseUrl = withoutTrailingSlashes(String(input.baseUrl));
   const guard = await guardOutboundUrl(baseUrl);
   if (!guard.ok) return { ok: false, ...refusalWords("network.refused", "refused: {refused}", { refused: String(guard.refused) }) };
 

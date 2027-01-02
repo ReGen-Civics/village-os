@@ -37,6 +37,7 @@ describe("the code mailed to a new address", () => {
   it("the letter carries the code and says what happens if it was not you", () => {
     const l = addressCodeLetter((s) => s, "Riverbend", "042817");
     expect(l.subject).toContain("042817");
+    expect(l.keptSubject, "what the record of the letter keeps").not.toMatch(/\d/);
     expect(l.text).toContain("Your code: 042817");
     expect(l.html).toContain("If it was not you, do nothing");
   });

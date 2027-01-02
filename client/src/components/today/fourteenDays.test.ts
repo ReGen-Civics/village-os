@@ -28,13 +28,16 @@ describe("our first 14 days, as days", () => {
     expect(dateOfDay("2026-11-30", 14)).toBe("2026-12-13");
   });
 
-  it("names the earliest open step next, whoever it waits on, and opens on its day", () => {
-    const s = fourteenDays({ mine: true, day: 2, openedOn: "2026-11-01", items: [step("tech", 3), step("welcome", 1, { owner: "onboarding", ownerName: "Welcomers", mayTick: false })] });
-    expect(s.next?.key).toBe("welcome");
-    expect(s.focus).toBe(1);
-    const after = fourteenDays({ mine: true, day: 2, openedOn: "2026-11-01", items: [step("tech", 3), step("welcome", 1, { doneAt: "2026-11-01" })] });
-    expect(after.next?.key).toBe("tech");
-    expect(after.focus).toBe(3);
+  it("names the step the path stands on next, ours while its day is on, and opens on its day", () => {
+    const welcome = (over: Partial<StripStep> = {}) => step("welcome", 1, { owner: "onboarding", ownerName: "Welcomers", mayTick: false, ...over });
+    const on = (day: number, over: Partial<StripStep> = {}) => fourteenDays({ mine: true, day, openedOn: "2026-11-01", items: [step("tech", 3), welcome(over)] });
+    expect(on(1).next?.key).toBe("welcome");
+    expect(on(1).focus).toBe(1);
+    expect(on(1, { doneAt: "2026-11-01" }).next?.key).toBe("tech");
+    expect(on(1, { doneAt: "2026-11-01" }).focus).toBe(3);
+    // The day after, a welcome we still owe stays on its day and out of the way of their own next step.
+    expect(on(2).next?.key).toBe("tech");
+    expect(on(2).days[0].steps.map((x) => [x.key, x.doneAt])).toEqual([["welcome", null]]);
   });
 
   it("is whole only when every step on it is done, and a step after day 14 stays in the list", () => {

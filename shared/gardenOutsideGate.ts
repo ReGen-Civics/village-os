@@ -10,7 +10,7 @@
  * "In the garden" here is read from what the browser already holds, the same three facts the garden's own reader
  * keeps (components/admin/gardenMount/useGardenDial.ts; gardenOutsidePages.test.ts holds the keys equal):
  *   the person may open Admin                     `hasAdminAccess(user)`
- *   the village's garden dial was last seen on     localStorage `admin.gardenDial` is "1"
+ *   the village's dial was not last seen off       localStorage `admin.gardenDial` is not "0"
  *   this person has not chosen the old admin       localStorage `admin.gardenOldAdmin:<id>` is not "1"
  * On /admin itself the gate never sends anywhere: that is where Admin draws the page.
  *

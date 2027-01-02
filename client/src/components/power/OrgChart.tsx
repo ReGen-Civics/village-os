@@ -61,7 +61,7 @@ import ArrangeLens from "@/components/power/ArrangeLens";
 import { useArrange } from "@/components/power/useArrange";
 import { withMoves } from "@/components/power/arrange";
 import { useVision, VisionGhosts, VisionPanel } from "@/components/power/VisionLayer";
-// D2, the living map: hearths, mycelial threads and today's opt-in lights.
+// D2, the living map: hearths, the lines between them and today's opt-in lights.
 import HearthLens from "@/components/map/HearthLens";
 import TodayOnTheMap from "@/components/map/TodayOnTheMap";
 import { useHearths } from "@/components/map/useHearths";

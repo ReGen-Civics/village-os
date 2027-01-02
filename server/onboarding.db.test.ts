@@ -4,10 +4,14 @@
  * to three people and nobody else, and the companion step never shows without
  * consent. Every rule has a control beside it that fails if the rule is removed.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { fileCheckin, hasOpenOnboardingItems, openPathFor, servePaths, tick, type OnboardingEnv } from "./lib/onboarding";
+import { clearPathFactReaders, pathFactsFor } from "./lib/pathFacts";
+import { clockFor } from "../shared/cycleClock";
+import { freshOf } from "../shared/yourPath";
+import { register } from "./routes/onboarding";
 import * as repo from "./repos/onboarding";
 
 const configured = testDbConfigured();
@@ -99,13 +103,72 @@ describe.skipIf(!configured)("onboarding against a real schema", () => {
     await pool.query("UPDATE app_config SET value = ? WHERE config_key = 'onboarding-path'", [JSON.stringify(DOC)]); // module-review-ok: put the document back
   });
 
-  it("each step names who it waits on: the owner role's name, the buddy's first name, nothing for the holder's own", async () => {
+  it("each step names who it is with: the owner role and its holder's first name, the buddy's first name, nothing for the holder's own", async () => {
     const [mine] = await servePaths(env(), "u-new");
     const by = (k: string) => mine.items.find((i) => i.key === k)?.ownerName;
-    expect(by("welcome")).toBe("Welcomers");
-    expect(by("access")).toBe("Keys");
+    expect(by("welcome")).toBe("Welcomers (ops)");
+    expect(by("access")).toBe("Keys (keys)");
     expect(by("gathering")).toBe("buddy");
     expect(by("week")).toBe("");
+    // An agent's seat welcomes nobody by name, and a role whose holder has left stands by its name alone.
+    await pool.query("UPDATE org_role_assignments SET is_agent = 1 WHERE id = 'a-ops'"); // module-review-ok: a fixture seating on the scratch schema
+    await pool.query("UPDATE org_role_assignments SET ended_at = '2026-11-01 00:00:00' WHERE id = 'a-keys'"); // module-review-ok: a fixture seating on the scratch schema
+    const [after] = await servePaths(env(), "u-new");
+    expect(after.items.find((i) => i.key === "welcome")?.ownerName).toBe("Welcomers");
+    expect(after.items.find((i) => i.key === "access")?.ownerName).toBe("Keys");
+    await pool.query("UPDATE org_role_assignments SET is_agent = 0 WHERE id = 'a-ops'"); // module-review-ok: put the seat back
+    await pool.query("UPDATE org_role_assignments SET ended_at = NULL WHERE id = 'a-keys'"); // module-review-ok: put the seat back
+  });
+
+  /** The path card, the strip on every page and Today read this one fact (server/lib/pathFacts.ts, shared/yourPath.ts). */
+  it("tells the path the step the days stand on, ours with a name, and their own next one after it", async () => {
+    const nothing = { get: () => undefined, post: () => undefined, put: () => undefined };
+    register(nothing as never, { authedUser: async () => null, getPool: () => pool, overLimit: async () => false, isAdmin: async () => false, guardCapability: async () => false, village: () => ({ timeZone: "UTC" }) } as never);
+    const read = async (now: string) => {
+      const facts = await pathFactsFor(
+        { pool, now: new Date(now), timeZone: "UTC", clock: clockFor("lunar"), role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "" },
+        "u-new",
+      );
+      return facts.onboarding;
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-01T18:00:00Z"));
+      expect(await read("2026-11-01T18:00:00Z")).toEqual({
+        title: "Your first 14 days", dueOn: "2026-11-14",
+        next: { title: "Read the welcome pack", dueOn: "2026-11-03", day: 3, with: "Welcomers (ops)" },
+        then: { title: "Get started with the companion", dueOn: "2026-11-07", day: 7 },
+      });
+      // Its day is over and we are late with it: their own step leads, ahead of the two of ours due the same day.
+      vi.setSystemTime(new Date("2026-11-04T18:00:00Z"));
+      expect(await read("2026-11-04T18:00:00Z")).toMatchObject({ next: { title: "Get started with the companion", dueOn: "2026-11-07", day: 7 }, then: null });
+    } finally {
+      vi.useRealTimers();
+      clearPathFactReaders();
+    }
+  });
+
+  /** A renewal ends one seating and opens the next. A whole team can be renewed at once, and nobody in it is new. */
+  it("counts first days from the day somebody first took the role up, through renewals", async () => {
+    const facts = () =>
+      pathFactsFor(
+        { pool, now: new Date("2026-11-02T18:00:00Z"), timeZone: "UTC", clock: clockFor("lunar"), role: "user", founderPowerStands: false, member: { trained: true, joining: null, claims: [], budget: { remaining: 0, total: 0 } }, commitment: "" },
+        "u-stranger",
+      );
+    try {
+      await pool.query("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, started_at, ended_at) VALUES ('a-term-1','r-away','member','u-stranger','member:u-stranger','2026-08-01 12:00:00','2026-11-01 12:00:00')"); // module-review-ok: a fixture seating on the scratch schema
+      await seat("a-term-2", "r-away", "u-stranger", "2026-11-01 12:00:00");
+      const renewed = await facts();
+      expect(renewed.seatings).toEqual([expect.objectContaining({ roleId: "r-away", startedOn: "2026-08-01", heldFrom: "2026-08-01" })]);
+      expect(freshOf(renewed)).toBe(false);
+      // The first term was in another role: they are new to this one, and their moons go on as before.
+      await pool.query("UPDATE org_role_assignments SET org_role_id = 'r-mate' WHERE id = 'a-term-1'"); // module-review-ok: a fixture seating on the scratch schema
+      const moved = await facts();
+      expect(moved.seatings).toEqual([expect.objectContaining({ roleId: "r-away", startedOn: "2026-11-01", heldFrom: "2026-08-01" })]);
+      expect(freshOf(moved)).toBe(true);
+    } finally {
+      await pool.query("DELETE FROM org_role_assignments WHERE user_id = 'u-stranger'"); // module-review-ok: put the stranger back outside
+    }
   });
 
   it("a step may link to a page of this site, and the address is served as written", async () => {

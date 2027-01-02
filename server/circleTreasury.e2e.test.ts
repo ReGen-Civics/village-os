@@ -756,17 +756,15 @@ describe.skipIf(!DB_CONFIGURED)("a village runs caps and treasuries side by side
     const seatBefore = await balanceOf(`mem:${seatId}`);
     const founderBefore = await balanceOf(`mem:${founderId}`);
 
-    const bySeat = await call("POST", `/api/admin/resources/budgets/${kitchenBudget}/spend`, {
-      toUserId: seatId, amountMinor: 2 * scale, note: "to me", requestId: "self-seat",
-    }, seatToken);
-    expect(bySeat.status, bySeat.text.slice(0, 300)).toBe(403);
-    expect(String(bySeat.json?.error)).toContain("cannot pay the person asking");
-
-    const byFounder = await call("POST", `/api/admin/resources/budgets/${kitchenBudget}/spend`, {
-      toUserId: founderId, amountMinor: 2 * scale, note: "to me", requestId: "self-founder",
-    }, founderToken);
-    expect(byFounder.status, byFounder.text.slice(0, 300)).toBe(403);
-    expect(String(byFounder.json?.error)).toContain("cannot pay the person asking");
+    // Ids are compared after the lookup.
+    const asks = [[seatId, seatToken, "self-seat"], [founderId, founderToken, "self-founder"]] as const;
+    for (const [id, token, requestId] of asks) {
+      for (const toUserId of [id, id.toUpperCase()]) {
+        const r = await call("POST", `/api/admin/resources/budgets/${kitchenBudget}/spend`, { toUserId, amountMinor: 2 * scale, note: "to me", requestId }, token);
+        expect(r.status, r.text.slice(0, 300)).toBe(403);
+        expect(String(r.json?.error)).toContain("cannot pay the person asking");
+      }
+    }
 
     expect(await balanceOf(circle)).toBe(before);
     expect(await balanceOf(`mem:${seatId}`)).toBe(seatBefore);

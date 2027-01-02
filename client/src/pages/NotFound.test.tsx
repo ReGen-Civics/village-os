@@ -70,13 +70,14 @@ describe("NotFound in the night world", () => {
     expect(lights!.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("draws the trail: a frayed root, stones that lead on, and the door", async () => {
+  it("draws the trail: stones that lead on, and the door, with no root", async () => {
     motion(false);
     const { container } = render(<NotFound />);
     await screen.findByRole("heading", { level: 1 });
     const svg = container.querySelector('svg[data-drawing="off-trail"]')!;
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.querySelectorAll("[data-fray]").length).toBeGreaterThanOrEqual(2);
+    // Two lines only: the ground's edge and the door. The ground itself is a fill.
+    expect(svg.querySelectorAll("path[stroke]").length).toBe(2);
     expect(svg.querySelectorAll("[data-stone]").length).toBe(4);
     expect(svg.querySelector("[data-door]")).not.toBeNull();
   });

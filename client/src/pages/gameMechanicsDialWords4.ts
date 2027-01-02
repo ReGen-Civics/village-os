@@ -8,6 +8,10 @@ export { i18n as dialWordsRuntime4 } from "@lingui/core";
 import type { DialWords } from "./gameMechanicsDialWords";
 
 export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
+  "voice.cash_pct": {
+    label: msg({ message: "Voice for cash, as a share of the work rate", context: "game variable voice.cash_pct, label" }),
+    description: msg({ message: "How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.", context: "game variable voice.cash_pct, description" }),
+  },
   "org.role_short_labels": {
     label: msg({ message: "Short role names on an applicant's booking buttons", context: "game variable org.role_short_labels, label" }),
     description: msg({ message: "What an applicant's booking button calls each role, one role per line as role-id = Label (for example ops-role = Ops). The button then reads Book with Ops, and never names a person. A role with no line here reads its full name. Paste each role id from the org chart.", context: "game variable org.role_short_labels, description" }),
@@ -34,7 +38,7 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   },
   "org.nudge_book_days": {
     label: msg({ message: "Days before an applicant is reminded to book a conversation", context: "game variable org.nudge_book_days, label" }),
-    description: msg({ message: "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.", context: "game variable org.nudge_book_days, description" }),
+    description: msg({ message: "A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.", context: "game variable org.nudge_book_days, description" }),
   },
   "org.nudge_step_days": {
     label: msg({ message: "Days before the team is reminded of a step that waits", context: "game variable org.nudge_step_days, label" }),
@@ -154,5 +158,17 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   "memberTasks.offerReturnDays": {
     label: msg({ message: "Days an offered task waits", context: "game variable memberTasks.offerReturnDays, label" }),
     description: msg({ message: "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.", context: "game variable memberTasks.offerReturnDays, description" }),
+  },
+  "moon.invoice_due_days_after_review": {
+    label: msg({ message: "When a member's moon invoice is due", context: "game variable moon.invoice_due_days_after_review, label" }),
+    description: msg({ message: "How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets.", context: "game variable moon.invoice_due_days_after_review, description" }),
+  },
+  "season.review_window_days": {
+    label: msg({ message: "How long a member has for their season review", context: "game variable season.review_window_days, label" }),
+    description: msg({ message: "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.", context: "game variable season.review_window_days, description" }),
+  },
+  "gate.ai_note": {
+    label: msg({ message: "A factual AI note on each application, for the people reviewing", context: "game variable gate.ai_note, label" }),
+    description: msg({ message: "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.", context: "game variable gate.ai_note, description" }),
   },
 };

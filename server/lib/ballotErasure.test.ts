@@ -5,7 +5,8 @@
  * "round 2, 6: a ballot about the member".
  */
 import { describe, expect, it } from "vitest";
-import { forgetHandNoteIn, HAND_NOTE_WENT, nameInTitle, scrubBallotText, spellingsOf } from "./ballotErasure";
+import { forgetHandNoteIn, HAND_NOTE_WENT, nameInTitle, scrubBallotText, scrubLaunchOpener, spellingsOf } from "./ballotErasure";
+import { launchProposalDoc } from "./launchProposal";
 import { badgeGrantTitle } from "./badgeGrantCloser";
 import { HAND_WROTE_NOTHING, handVoteReason, SEAT_VOTE_REASON_HEADING } from "../../shared/powerHands";
 
@@ -42,10 +43,24 @@ describe("forgetHandNoteIn", () => {
   });
 });
 
+describe("scrubLaunchOpener", () => {
+  it("takes the opener out of the last sentence whether it ends at the date or goes on to what only the host can set", () => {
+    for (const carriedOpen of [[], ["The village's own address", "A key for its mail"]]) {
+      const doc = launchProposalDoc({ villageName: "Village", quorumPct: 100, unityPct: 100, onTheRoll: 3, weightNote: "", openedBy: "Wren", openedOn: "2026-10-05", slate: [], handover: [], carriedOpen });
+      expect(doc.match(/\bWren\b/g), "the control: the template names her twice").toHaveLength(2);
+      const out = scrubLaunchOpener(doc);
+      expect(out).toBe(doc.replace("Wren named nobody", "A departed member named nobody").replace("when Wren opened this", "when a departed member opened this"));
+      expect(scrubLaunchOpener(out), "a second run writes the same text").toBe(out);
+    }
+  });
+});
+
 describe("nameInTitle", () => {
   it("reads the name each door wrote", () => {
     expect(nameInTitle("role_unseat", "Steward: the village asks to take the role back from Wren")).toBe("Wren");
     expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to sit in it")).toBe("Wren");
+    expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to stay in it"), "asked for again while they sit there").toBe("Wren");
+    expect(nameInTitle("role_seat", "Treasurer: the village asks Wren to sit in it again"), "and once their place has ended").toBe("Wren");
     expect(nameInTitle("advisory", "Treasurer: the village asks Wren to sit in it")).toBeNull();
   });
 

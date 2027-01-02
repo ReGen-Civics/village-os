@@ -5,6 +5,7 @@
 import { BTN_SECONDARY, EYEBROW, HINT, TILE } from "@/components/journey/look";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
 import type { NeedRow } from "@shared/towerNeeds";
+import { useKitRailCount } from "@/components/kit/KitPage";
 import type { TowerWords } from "./towerWords";
 
 export interface NeedsYouProps {
@@ -12,11 +13,14 @@ export interface NeedsYouProps {
   rows: readonly NeedRow[] | null | "loading";
   words: TowerWords;
   onOpenTab: (tab: string) => void;
-  onOpenConnection: () => void;
+  /** Opens Connection. Null (a viewer who may not open it, shared/gardenOpensTo.ts): its rows say the sentence alone. */
+  onOpenConnection: (() => void) | null;
 }
 
 export default function NeedsYou({ rows, words, onOpenTab, onOpenConnection }: NeedsYouProps) {
-  const line = (r: NeedRow): { text: string; door: string; open: () => void } => {
+  // Folded on a phone, its button still says how many wait (KitPage, `railName`).
+  useKitRailCount(Array.isArray(rows) ? rows.length : 0);
+  const line = (r: NeedRow): { text: string; door: string; open: (() => void) | null } => {
     switch (r.kind) {
       case "not-connected":
         return { text: r.sends ? words.needStepsLeft(r.left) : words.needNotConnected(r.left), door: words.openConnection, open: onOpenConnection };
@@ -46,7 +50,7 @@ export default function NeedsYou({ rows, words, onOpenTab, onOpenConnection }: N
             return (
               <li key={r.kind} className={`${TILE} space-y-2`}>
                 <p className="text-sm text-foreground">{text}</p>
-                <button type="button" onClick={open} className={BTN_SECONDARY}>{door}</button>
+                {open && <button type="button" onClick={open} className={BTN_SECONDARY}>{door}</button>}
               </li>
             );
           })}

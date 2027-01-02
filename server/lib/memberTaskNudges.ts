@@ -40,6 +40,13 @@ export async function runListNudges(d: NudgeDeps): Promise<string> {
     await d.notify({
       userId: t.userId, type: "my_task_due", title: `Due ${dueWords(d.today, t.dueOn)}: ${t.title}`.slice(0, 255),
       body: null, link: LIST_LINK, dedupeKey: `my-task-due:${t.id}:${t.dueOn}`,
+      // One whole sentence per way dueWords says it (shared/noticeProofs/task.ts holds each to dueWords).
+      words:
+        t.dueOn <= d.today
+          ? { key: "task.dueToday", params: { title: t.title } }
+          : t.dueOn === addDays(d.today, 1)
+            ? { key: "task.dueTomorrow", params: { title: t.title } }
+            : { key: "task.dueOn", params: { dueOn: t.dueOn, title: t.title } },
     });
     due += 1;
   }
@@ -47,6 +54,7 @@ export async function runListNudges(d: NudgeDeps): Promise<string> {
     await d.notify({
       userId: t.userId, type: "my_task_asked", title: `Asked by ${t.requestedBy}: ${t.title}`.slice(0, 255),
       body: null, link: LIST_LINK, dedupeKey: `my-task-asked:${t.id}`,
+      words: { key: "task.asked", params: { requestedBy: t.requestedBy, title: t.title } },
     });
     asked += 1;
   }

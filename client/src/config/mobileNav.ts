@@ -116,4 +116,7 @@ export const NEWCOMER_SWAPPED_TABS: readonly string[] = ["/gratitude"];
  * Matched as exact paths, query and trailing slash stripped.
  */
 export const BARE_ROUTES: string[] = ["/login", "/register", "/set-password", "/forgot-password", "/verify-email"];
+/** Bare for somebody not signed in: a camp's guest has an invitation and no account, so a member's bar leads them nowhere (30 Dec 2026). */
+const GUEST_ROUTES: string[] = ["/camp"];
+export const isGuestRoute = (location: string, signedIn: boolean): boolean => !signedIn && GUEST_ROUTES.includes(location.split("?")[0].replace(/\/$/, ""));
 

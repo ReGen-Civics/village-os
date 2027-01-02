@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { register, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
+import { register, ACT_RULE_LINES, ACTS_ANSWER_SHAPE, DENIED_READS, HELPER_TOOLS, helperSystemPrompt, helperToolRunner, queueHeaders } from "./adminHelper";
 import { wireAssistant, ADMIN_HELPER_MODEL, ASSISTANT_MODES } from "../lib/assistant";
 import { GUIDE_DRAFT_HEADER, GUIDE_FILING_WORDS, isGuideDraft, readGuideTicket, signGuideFiling } from "../lib/guideFiling";
 import { speakingPromptLines, VOICE_LENGTH, VOICE_RULES } from "../lib/guideSpeaking";
@@ -99,6 +99,8 @@ function setup(o: {
   queue?: (payload: any) => { status: number; body: any };
   /** Which of this route's own limits are spent, by bucket. */
   limited?: (bucket: string) => boolean;
+  /** What the village's settings hold. Absent: every one at its default. */
+  held?: () => HelperDial[];
 } = {}) {
   const { app, handlers } = collect();
   const usage: any[] = [];
@@ -116,7 +118,7 @@ function setup(o: {
     },
     villageName: () => "North Wind",
     guideSource: () => "Sol",
-    dials,
+    dials: o.held ?? dials,
     readOrgStructure: async () => ({ roles: [{ role: "Treasurer", circle: null, aim: null, seats: 1, filled: 1, active: true }], circles: [] }),
     switchOn: () => o.switchOn ?? true,
     noteAssistantUsage: async (mode: string, model: string, call: { ok: boolean }) => void usage.push({ mode, model, ok: call.ok }),
@@ -797,8 +799,9 @@ describe("the rules the guide answers under", () => {
     it("with the dock off is today's, byte for byte", async () => {
       // The digests are main's own prompt with these same inputs, taken from main's code (19050f1d4, 30 Nov 2026,
       // which carries the applications reader); before that reader they were ae574fca and f36f2ba6 (c73647ca).
+      // The filing one names every module it may file for, so it moved with `camp` (25 Dec 2026): f615c40e with that one entry out.
       expect(sha(helperSystemPrompt(base))).toBe("7a34134670001016661daf4aca738a93116dddda8e4af3640a96a97d6729cc78");
-      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("f615c40ef5412602fc05e59af3a0593d86fc847081102725dcabaa25fd5fef85");
+      expect(sha(helperSystemPrompt({ ...base, filing: true }))).toBe("fa02be30a5bf1e9b95785f4595626e1eab9c41c83e2e9c1bf4e7a48635a594e9");
       expect(helperSystemPrompt({ ...base, rules: { wide: false, moneyDials: false } })).toBe(helperSystemPrompt(base));
       // And it is what the route sends with the dock off, whichever way the money dial stands.
       for (const moneyDials of [true, false]) {
@@ -811,20 +814,22 @@ describe("the rules the guide answers under", () => {
     it("gives Sera her question byte for byte too, with the dock off", () => {
       const q = { guide: "Sera", village: "North Wind", openTab: TABS[0], readings: [{ key: "admin.find", data: { pages: [], settings: [] } }], conversation: [{ role: "user" as const, content: "hello" }] };
       expect(sha(seraHelperQuestion(q))).toBe("1ea9c9c0c2f20a6a686743c26426853aa030eacff20a361ccd1ff99349f5bf8e");
-      expect(sha(seraHelperQuestion({ ...q, filing: true }))).toBe("4d56fec024889630d4875647b5636fb6972ed544f4485e5e1f41b8cd54e85f2d");
+      expect(sha(seraHelperQuestion({ ...q, filing: true }))).toBe("c6519080bc861481d50cb0cf0ddee7c9a3df13a98708ddd4ab51df6cf2086665");
       expect(seraHelperQuestion({ ...q, rules: { wide: false, moneyDials: false } })).toBe(seraHelperQuestion(q));
     });
 
-    it("with the dock on swaps the two lines about money and selection for the wide ones, adds advise, and changes nothing else", () => {
+    it("with the dock on swaps the two lines about money and selection for the wide ones, adds advise and the acts on applications, and changes nothing else", () => {
       const off = helperSystemPrompt({ ...base, filing: true }).split("\n");
       const on = helperSystemPrompt({ ...base, filing: true, rules: OPEN }).split("\n");
       const gone = off.filter((line) => !on.includes(line));
       const came = on.filter((line) => !off.includes(line));
-      expect(gone).toHaveLength(3);
+      expect(gone).toHaveLength(4);
       expect(gone[0]).toContain("You cannot help with selection");
       expect(gone[1]).toContain("Money stays in the admin's hands");
-      expect(gone[2]).toContain('{"reply"');
-      expect(came).toHaveLength(7);
+      // Rye, 11 Dec 2026: with the dock on she prepares acts and letters for the person's press instead.
+      expect(gone[2]).toBe("- You cannot send email or messages for anyone. Say where the admin does it.");
+      expect(gone[3]).toContain('{"reply"');
+      expect(came).toHaveLength(12);
       expect(came[0]).toContain("You may explain and suggest on money, pay, votes and signatures");
       expect(came[0]).toContain("A person does every act");
       expect(came[1]).toContain('marked "proposable": true you may prepare with "propose"');
@@ -841,7 +846,8 @@ describe("the rules the guide answers under", () => {
       // A press that is a person's alone: she names it, and the server says what it moves (server/lib/guidePress.ts).
       expect(came[5]).toBe(pressPromptLines().rule);
       expect(came[5]).toContain("Never say yourself what it moves, how much, or where it goes.");
-      expect(came[6]).toBe(gone[2].replace(', "file": null or', `, "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, ${pressPromptLines().shape}, "file": null or`));
+      expect(came.slice(6, 11)).toEqual(ACT_RULE_LINES);
+      expect(came[11]).toBe(gone[3].replace(', "file": null or', `, "advise": null or {"key": "<setting key>", "value": "<the value you suggest, as text, or leave it out>", "why": "<one sentence>"}, ${pressPromptLines().shape}, ${ACTS_ANSWER_SHAPE}, "file": null or`));
       // The prompt says the rules, and the server holds them: it reads the same whichever way the money dial stands.
       expect(helperSystemPrompt({ ...base, filing: true, rules: ADVISING })).toBe(helperSystemPrompt({ ...base, filing: true, rules: OPEN }));
     });
@@ -889,13 +895,26 @@ describe("the rules the guide answers under", () => {
       const everything = VARIABLES.map((v) => v.label).join(" ");
       for (const rules of [undefined, OPEN, ADVISING]) {
         const seen = searchAdmin(everything, [], dials(), { tabs: 8, dials: 1000 }, rules).settings.map((s) => s.key);
-        for (const v of VARIABLES.filter(sealed)) {
-          if (rules || v.movedToSecret) expect(seen, v.key).not.toContain(v.key);
-        }
+        for (const v of VARIABLES.filter(sealed)) expect(seen, v.key).not.toContain(v.key);
         const run = helperToolRunner({ query: "anything", tabs: TABS, dials: dials(), readOrgStructure: async () => ({}), rules });
         for (const name of Object.keys(DENIED_READS)) expect((await run(name)).ok, name).toBe(false);
       }
       expect(HELPER_TOOLS.map((t) => t.name)).toEqual(["admin_find", "org_chart", "applications"]);
+    });
+
+    it("never the addresses that hear about crashes: neither the setting nor its value leaves the server, under any rules, on either road", async () => {
+      const held = () => dials().map((d) => (d.key === "ops.crash_alert_recipients" ? { ...d, value: "ana@example.test" } : d));
+      const words = "Which addresses hear about crashes?";
+      for (const rules of [{ dock: false }, { dock: true, moneyDials: false }, { dock: true, moneyDials: true }]) {
+        const w = wire([toolUse("admin_find"), text({ reply: "ok" })]);
+        await setup({ ...rules, held }).call("POST", "/api/admin/helper/ask", ask(words));
+        expect(w.sent, "she looked").toHaveLength(2);
+        expect(JSON.stringify(w.sent)).not.toMatch(/ana@example\.test|crash_alert_recipients/);
+        const asked: string[] = [];
+        await setup({ ...rules, held, owner: "none", sera: async (q) => { asked.push(q); return { ok: true, text: JSON.stringify({ reply: "ok" }) }; } }).call("POST", "/api/admin/helper/ask", ask(words));
+        expect(asked, "the memory was asked").toHaveLength(1);
+        expect(asked[0]).not.toMatch(/ana@example\.test|crash_alert_recipients/);
+      }
     });
   });
 

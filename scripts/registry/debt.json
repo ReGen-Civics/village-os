@@ -907,7 +907,6 @@
 "route:POST /api/stays/request",
 "route:POST /api/tools/:id/click",
 "route:POST /api/valuation/suggest",
-"route:POST /api/visitor/me/applications/:id/edit",
 "route:POST /api/visitor/me/applications/:id/withdraw",
 "route:POST /api/visitor/me/invitation",
 "route:POST /api/visitor/me/sign-out",

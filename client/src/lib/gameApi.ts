@@ -1,6 +1,7 @@
 // Platform game API client. All project-specific naming comes from /api/game/config.
 import { useEffect, useState } from "react";
 import { useSeasonInLanguage } from "@/hooks/useSeasonWords";
+import { endVisitHere } from "./entranceStatus";
 import { writeStored } from "./safeStorage";
 // Both type-only, so neither module reaches the bundle. The server serves
 // these two unions verbatim, and re-typing their members here would be the
@@ -578,6 +579,8 @@ export function clearAuthToken(): void {
   // read, which would undo the sign-out (R066).
   removeStored("local", TOKEN_KEY);
   removeStored("local", LEGACY_TOKEN_KEY);
+  // Signed out, refused by the server or the account deleted: the visit at the village's entrance goes with it.
+  endVisitHere();
 }
 
 export async function gameFetch(path: string, init: RequestInit = {}): Promise<Response> {

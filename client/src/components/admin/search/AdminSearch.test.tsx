@@ -82,6 +82,19 @@ describe("Admin search", () => {
     await waitFor(() => expect(within(dialog).getAllByRole("option")[0].textContent).toContain("Send me a test email"));
   });
 
+  it("shows no keyboard marks in the garden: its field is pressed, by hand or by thumb", () => {
+    render(<AdminSearch password="pw" groups={GROUPS} field />);
+    expect(document.querySelector("[aria-haspopup='dialog']")!.textContent).toBe("Search Admin");
+    expect(document.querySelector("kbd")).toBeNull();
+  });
+
+  it("keeps the old dashboard's marks on its button, for the eye only, and none on a phone", () => {
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    expect(Array.from(document.querySelectorAll("kbd")).map((k) => k.textContent)).toEqual(["/", expect.stringMatching(/^(Ctrl K|⌘K)$/)]);
+    const marks = document.querySelector("kbd")!.parentElement!;
+    expect([marks.getAttribute("aria-hidden"), marks.className.includes("hidden") && marks.className.includes("sm:inline-flex")]).toEqual(["true", true]);
+  });
+
   it("opens on / and on Ctrl K, and not on / typed into a field", async () => {
     render(
       <>
@@ -142,8 +155,7 @@ describe("Admin search", () => {
     await userEvent.keyboard("{ArrowUp}{Enter}");
     expect(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")[0].title).toBe("Sent mail");
     dialog = await open();
-    expect(within(dialog).getByText("Recent places")).toBeTruthy();
-    expect(within(dialog).getByRole("option").textContent).toContain("Sent mail");
+    expect(within(within(dialog).getByRole("group", { name: "Recent places" })).getByRole("option").textContent).toBe("Sent mail");
   });
 
   it("says plainly when nothing matches, and offers the guide with the same words", async () => {

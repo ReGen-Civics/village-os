@@ -68,6 +68,16 @@ describe("your email addresses", () => {
     expect(screen.queryByText("Confirm the code")).toBeNull();
   });
 
+  it("says the session ended, with the way back here, when the server no longer knows it", async () => {
+    render(<AccountEmailsPanel />);
+    fireEvent.change(await screen.findByLabelText("Add an email address"), { target: { value: "ops@village.test" } });
+    fetchMock.mockImplementation(async () => reply(401, { error: "auth_required" }));
+    fireEvent.click(screen.getByText("Send a code"));
+    expect(await screen.findByText(/Your session has ended\. Sign in again to carry on\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login?next=/profile/settings");
+    expect(screen.queryByText(/auth_required/)).toBeNull();
+  });
+
   it("an account whose main address is unproved is asked to confirm it first, and offered no add field", async () => {
     account = { ...account, mainVerified: false };
     render(<AccountEmailsPanel />);

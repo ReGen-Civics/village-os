@@ -168,7 +168,7 @@ describe("TokensTab", () => {
     await user.click(within(rowFor("Village Credits")).getByRole("button", { name: "write what it means" }));
     await user.type(screen.getByRole("textbox", { name: "What Village Credits means" }), "What we pay each other in.");
     expect(await screen.findByText("2 changes not saved yet")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save all" }));
     expect(puts).toEqual(expect.arrayContaining([
       { url: "/api/admin/tokens/gratitude", body: { name: "Thanks" } },
       { url: "/api/admin/tokens/credits", body: { description: "What we pay each other in." } },

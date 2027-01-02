@@ -5,7 +5,7 @@
  * is read before thirty records and not after them.
  *
  * ONE LIST PER CIRCLE, never a board of columns by status: the member's own
- * circles first, then the others, then "No circle in particular", each oldest
+ * circles first, then the others, then "No circle in particular", each newest
  * first (`groupByCircle`). Every card says where it stands in one line: still
  * waiting (and back after a session, when it came back), or on the agenda of a
  * room open now, with a link into it. What sessions took up lately folds

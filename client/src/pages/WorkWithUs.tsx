@@ -1,8 +1,10 @@
 import { useThanksInView } from "@/lib/thanksInView";
 import { BTN_PRIMARY, CARD, HINT, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchConfigCached } from "@/lib/gameApi";
+import FormFileField from "@/components/form/FormFileField";
+import { NO_FILE, stillKept } from "@/lib/formFile";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import { useAuth } from "@/contexts/AuthContext";
 import GuideChat from "@/components/GuideChat";
@@ -20,7 +22,6 @@ import {
   ClipboardList,
   CheckCircle2,
   ArrowRight,
-  Paperclip,
   X,
 } from "lucide-react";
 import VoiceArea from "@/components/voice/VoiceArea";
@@ -174,6 +175,7 @@ export default function WorkWithUs() {
   // On a phone the thank-you would open scrolled past its own end (lib/thanksInView.ts).
   const thanks = useThanksInView(submitted);
   const [form, setForm] = useState<Proposal>(EMPTY);
+  const [goneFile, setGoneFile] = useState<string | null>(null); // a saved draft's file the server no longer keeps
   // The reciprocity line and the thank-you are the village's own, from Admin,
   // Pages, Work With Us (shared/pageContent/workWithUs.ts).
   const page = usePageContent(WORK_WITH_US_PAGE);
@@ -191,7 +193,10 @@ export default function WorkWithUs() {
     // restore a saved form draft
     const saved = readStoredJson("local", "amora-work-with-us-draft");
     if (saved.status === "value" && saved.value && typeof saved.value === "object") {
-      setForm({ ...EMPTY, ...(saved.value as Partial<Proposal>) });
+      const kept = { ...EMPTY, ...(saved.value as Partial<Proposal>) };
+      const dead = !!kept.attachment && !stillKept(kept.attachment, Date.now());
+      if (dead) setGoneFile(kept.attachmentName || null);
+      setForm(dead ? { ...kept, ...NO_FILE } : kept);
     }
   }, []);
 
@@ -332,7 +337,7 @@ export default function WorkWithUs() {
             />
           ) : (
             /* ProposalForm's one use of the name opens a sentence with it. */
-            <ProposalForm venture={venture} reciprocityLede={page?.reciprocity.fields.lede ?? null} reciprocityOptions={reciprocityOptions} form={form} setForm={saveDraft} onSubmitted={onSubmitted} />
+            <ProposalForm venture={venture} reciprocityLede={page?.reciprocity.fields.lede ?? null} reciprocityOptions={reciprocityOptions} form={form} setForm={saveDraft} goneFile={goneFile} onSubmitted={onSubmitted} />
           )}
         </div>
       </section>
@@ -424,7 +429,7 @@ function NextSteps({ signedIn }: { signedIn: boolean }) {
 // ── The structured form ──────────────────────────────────────────────────────
 
 function ProposalForm({
-  venture = false, reciprocityLede, reciprocityOptions, form, setForm, onSubmitted,
+  venture = false, reciprocityLede, reciprocityOptions, form, setForm, goneFile, onSubmitted,
 }: {
   /** Set up for a venture: the venture's three questions first, and `kind: "venture"` on what is sent. */
   venture?: boolean;
@@ -433,6 +438,7 @@ function ProposalForm({
   reciprocityOptions: ReciprocityOption[];
   form: Proposal;
   setForm: (p: Proposal) => void;
+  goneFile: string | null;
   onSubmitted: () => void;
 }) {
   const { t, i18n } = useLingui();
@@ -444,27 +450,13 @@ function ProposalForm({
   // "Walk me through the next steps" (5.11). Kept out of the saved draft: a yes is given once, here.
   const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // What the form holds when a file lands: words typed while it was on its way are kept.
+  const latest = useRef(form);
+  latest.current = form;
 
   const set = (key: keyof Proposal, value: any) => setForm({ ...form, [key]: value });
   const toggleRecip = (v: string) =>
     set("reciprocity", form.reciprocity.includes(v) ? form.reciprocity.filter((x) => x !== v) : [...form.reciprocity, v]);
-
-  const uploadAttachment = async (file: File | null) => {
-    if (!file) return;
-    setUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/work-with-us/attachment", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) setError(data.message ?? data.error ?? t({ message: "That file didn't attach. Try again.", context: "work with us, form, error when a file would not attach" }));
-      else setForm({ ...form, attachment: data.filename, attachmentName: data.originalName || file.name });
-    } catch {
-      setError(t({ message: "That file didn't attach. Try again.", context: "work with us: an error" }));
-    }
-    setUploading(false);
-  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -602,21 +594,9 @@ function ProposalForm({
 
       {/* Optional attachment */}
       <div>
-        <h2 className="font-display text-xl text-foreground mb-1"><Trans context="WorkWithUs, h2">Bring a picture (optional)</Trans></h2>
-        <p className="text-sm text-muted-foreground mb-3"><Trans context="WorkWithUs, p">A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB.</Trans></p>
-        {form.attachment ? (
-          <div className="inline-flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground">
-            <Paperclip className="w-4 h-4" /> {form.attachmentName || t({ message: "Attached", context: "work with us, form, label of an attached file with no name" })}
-            <button type="button" onClick={() => setForm({ ...form, attachment: "", attachmentName: "" })} className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:-m-3">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <label className="inline-flex items-center gap-2 cursor-pointer bg-card border border-border rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">
-            <Paperclip className="w-4 h-4" /> {uploading ? t({ message: "Attaching…", context: "work with us, form, attach button while uploading" }) : t({ message: "Attach a file", context: "work with us, form, attach button" })}
-            <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => uploadAttachment(e.target.files?.[0] ?? null)} />
-          </label>
-        )}
+        <h2 className="font-display text-xl text-foreground mb-1"><Trans context="WorkWithUs, h2">Bring a file (optional)</Trans></h2>
+        <p className="text-sm text-muted-foreground mb-1"><Trans context="WorkWithUs, p">A sketch, a photo, or your whole plan helps us see it.</Trans></p>
+        <FormFileField value={form} gone={goneFile} onChange={(file) => setForm({ ...latest.current, ...file })} onBusy={setUploading} />
       </div>
 
       {/* Honeypot — hidden from people, tempting to bots */}
@@ -633,7 +613,7 @@ function ProposalForm({
       <PathConsentBox checked={consent} onChange={setConsent} />
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <button type="submit" disabled={submitting} title={t({ message: "As a contractor you're making a proposal for the work you want to bring.", context: "work with us: the tooltip on the make proposal button" })} className={`${BTN_PRIMARY} w-full md:w-auto px-8`}>
+      <button type="submit" disabled={submitting || uploading} title={t({ message: "As a contractor you're making a proposal for the work you want to bring.", context: "work with us: the tooltip on the make proposal button" })} className={`${BTN_PRIMARY} w-full md:w-auto px-8`}>
         {submitting ? t({ message: "Sending…", context: "partner form" }) : t({ message: "Make proposal", context: "work with us: the button that sends a proposal" })} <ArrowRight className="w-4 h-4" />
       </button>
       <p className="text-xs text-muted-foreground"><Trans context="WorkWithUs, p">Your answers save as you go, so you can come back and finish later.</Trans></p>

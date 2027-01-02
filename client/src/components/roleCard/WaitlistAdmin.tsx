@@ -57,7 +57,7 @@ export default function WaitlistAdmin() {
   };
   return (
     <details className={`${TILE} mb-8`} data-waitlist-admin={rows.length}>
-      <summary className="cursor-pointer font-semibold text-foreground">
+      <summary className="-my-2.5 cursor-pointer py-2.5 font-semibold text-foreground">
         {t({ message: `Waitlist for coming-soon roles (${rows.length})`, context: "roles page, admins only: the waitlist" })}
       </summary>
       <p className={`mt-2 ${HINT}`}>

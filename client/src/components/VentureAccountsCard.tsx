@@ -180,14 +180,16 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
   const n = Number(amount);
   const grossMinor = rate != null && n > 0 ? Math.round(n * rate) : null;
   const gross = grossMinor != null ? formatMoney(grossMinor, currency) : null;
-  // 0467: the fee comes out of the payment, worked the same way the server will work it at the ask.
+  // The fee comes out of the payment, worked the same way the server will work it at the ask.
   const fee = grossMinor != null && terms.feePct > 0 ? orgRedemptionNet(grossMinor, feeBpsOf(terms.feePct)) : null;
 
   const submit = async () => {
     setBusy(true);
     setError("");
-    const r = await postJson("/api/org-redemptions", { orgRoleId: account.orgRoleId, token, amount: n, currency, ...(terms.canSealDetails ? { payTo } : { payRef: payTo }) });
+    const r = await postJson("/api/org-redemptions", { orgRoleId: account.orgRoleId, token, amount: n, currency, ...(terms.canSealDetails ? { payTo } : { payRef: payTo }), feePct: terms.feePct });
     setBusy(false);
+    // A refusal with a code may be the fee having moved: read the terms again, so the form shows it.
+    if (r.json?.code) onDone();
     if (!r.ok) return setError(String(r.json?.error ?? t({ message: "That did not go through.", context: "venture redemption" })));
     setNotice(t({ message: `Asked. The Treasury pays ${r.json?.redemption?.netText ?? r.json?.redemption?.grossText ?? ""} to where you said, then confirms.`, context: "venture redemption" }));
     setOpen(false);

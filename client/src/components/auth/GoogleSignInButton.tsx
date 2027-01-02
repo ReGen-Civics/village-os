@@ -17,7 +17,17 @@
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { removeStored, storedText, writeStored } from "@/lib/safeStorage";
 import { fetchSignInMethods } from "./signInMethods";
+
+/**
+ * The invitation a trip to Google left with, kept in this tab. A trip that is cancelled or fails comes
+ * back to the sign-in page, whose address carries no invitation: trying again there takes this one
+ * along. A trip that leaves with none forgets it.
+ */
+const KEPT_INVITE = "google-invite";
+export const keepInvite = (invite?: string | null) =>
+  void (invite ? writeStored("session", KEPT_INVITE, invite) : removeStored("session", KEPT_INVITE));
 
 interface Props {
   /**
@@ -60,8 +70,9 @@ export function GoogleMark() {
   );
 }
 
-export default function GoogleSignInButton({ next, label, invite, portal }: Props) {
+export default function GoogleSignInButton({ next, label, invite: given, portal }: Props) {
   const { t } = useLingui();
+  const invite = given ?? (!portal && /[?&]oauth=error/.test(window.location.search) ? storedText("session", KEPT_INVITE) : null);
   const [available, setAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -98,6 +109,7 @@ export default function GoogleSignInButton({ next, label, invite, portal }: Prop
       */}
       <a
         href={href}
+        onClick={() => keepInvite(invite)}
         className="jw-btn w-full flex min-h-11 items-center justify-center gap-3 px-6 py-3 bg-card border border-border rounded-lg font-semibold text-foreground hover:bg-muted"
       >
         <GoogleMark />

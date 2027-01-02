@@ -3,7 +3,7 @@
  * shared/proposalAttachments.ts).
  *
  *   AttachmentFields   on the open form: up to five labelled https links and
- *                      up to three files, with the data promise under them
+ *                      up to six files, with the data promise under them
  *   AttachedView       on the proposal's page, for the people who decide it
  *
  * The form checks what it can before sending (count, size, https), so most
@@ -15,19 +15,19 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { LimitSigns } from "@/components/form/LimitSigns";
-import { FileText, Link2, Paperclip, Plus, X } from "lucide-react";
+import { Paperclip, Plus, X } from "lucide-react";
 import {
   PROPOSAL_FILES_MAX,
-  PROPOSAL_FILE_ACCEPT,
   PROPOSAL_FILE_MAX_BYTES,
   PROPOSAL_LINKS_MAX,
   PROPOSAL_LINK_LABEL_MAX,
   PROPOSAL_LINK_URL_MAX,
   fileSizeWords,
+  kindNamed,
   safeHttpsUrl,
-  type ProposalFileKind,
   type ProposalLink,
 } from "@shared/proposalAttachments";
+import { PROPOSAL_FILE_ACCEPT } from "@shared/proposalFileKinds";
 import MicInput from "@/components/form/MicInput";
 
 const FIELD = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -39,9 +39,8 @@ const HTTPS = "https://";
 
 export const EMPTY_LINK: ProposalLink = { label: "", url: "" };
 
-/** The links worth sending: blank rows dropped. */
-export const linksToSend = (links: readonly ProposalLink[]): ProposalLink[] =>
-  links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label || l.url);
+/** The links worth sending: blank rows dropped (shared/proposalAttachments.ts). */
+export { linksToSend } from "@shared/proposalAttachments";
 
 export function AttachmentFields({
   links,
@@ -64,6 +63,8 @@ export function AttachmentFields({
   const rows = links.length ? links : [EMPTY_LINK];
   const setRow = (i: number, next: ProposalLink) => onLinks(rows.map((r, k) => (k === i ? next : r)));
   const tooBig = files.find((f) => f.size > PROPOSAL_FILE_MAX_BYTES);
+  // Said when it is picked, so nobody learns it at the end from the server.
+  const wrongKind = files.find((f) => !kindNamed(f.name))?.name;
   // Every file picked is kept and listed (the ops request of 19 Nov 2026: nothing dropped unseen); past the count,
   // the list says how many to remove and the send waits.
   const add = (picked: FileList | null) => {
@@ -131,9 +132,9 @@ export function AttachmentFields({
         )}
       </fieldset>
 
-      <fieldset className="grid gap-3" aria-invalid={invalid?.field === "files" || !!tooBig || extra > 0 || overTogether > 0 || undefined}>
+      <fieldset className="grid gap-3" aria-invalid={invalid?.field === "files" || !!tooBig || !!wrongKind || extra > 0 || overTogether > 0 || undefined}>
         <legend className="mb-1 text-sm font-semibold text-card-foreground">{t({ message: "Files (optional)", context: "open proposal attachments" })}</legend>
-        <p className="text-sm text-muted-foreground">{t`Up to ${PROPOSAL_FILES_MAX} files: PDF, Word (.docx), PNG or JPG, ${mb} MB each.`}</p>
+        <p className="text-sm text-muted-foreground">{t({ message: `Up to ${PROPOSAL_FILES_MAX} files, ${mb} MB each: PDF, Word, Excel, PowerPoint, text, pictures, sound, video or a zip.`, context: "open proposal attachments" })}</p>
         {files.length > 0 && (
           <ul className="grid gap-2">
             {files.map((f, i) => (
@@ -147,6 +148,11 @@ export function AttachmentFields({
                   {f.size > PROPOSAL_FILE_MAX_BYTES && (
                     <span className="shrink-0 font-semibold text-destructive" data-file-too-big={i}>
                       {t({ message: "Too big", context: "open proposal attachments: a file over the size limit" })}
+                    </span>
+                  )}
+                  {!kindNamed(f.name) && (
+                    <span className="shrink-0 font-semibold text-destructive" data-file-wrong-kind={i}>
+                      {t({ message: "Can't take this kind", context: "open proposal attachments: a file of a kind that cannot be sent" })}
                     </span>
                   )}
                 </span>
@@ -179,6 +185,11 @@ export function AttachmentFields({
             {t`Each file has to be ${mb} MB or less.`}
           </p>
         )}
+        {wrongKind && (
+          <p className="text-sm text-destructive" role="alert">
+            {t({ message: `We can't take ${wrongKind} as it is. Save it as a PDF and attach that, or put it in a zip.`, context: "open proposal attachments: a file of a kind that cannot be sent" })}
+          </p>
+        )}
         {extra > 0 && (
           <p className="text-sm font-semibold text-foreground" role="alert" data-files-extra={extra}>
             {t({ message: `You attached ${files.length} files. Up to ${PROPOSAL_FILES_MAX} can be sent: remove ${extra} to send.`, context: "open proposal attachments" })}
@@ -196,52 +207,5 @@ export function AttachmentFields({
         {t`Only the people who decide your proposal can see your links and files. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email.`}
       </p>
     </div>
-  );
-}
-
-/** What the server sends a decider: the links, and each file by name with where to download it. */
-export interface ServedAttachments {
-  links: ProposalLink[];
-  files: Array<{ id: string; kind: ProposalFileKind; name: string; size: number; href: string }>;
-}
-
-export function AttachedView({ attached }: { attached: ServedAttachments | null | undefined }) {
-  const { t } = useLingui();
-  if (!attached || (!attached.links.length && !attached.files.length)) return null;
-  return (
-    <section aria-labelledby="op-attached" className="grid gap-3" data-attached="">
-      <h2 id="op-attached" className="text-lg font-bold text-foreground">
-        {t({ message: "Links and files", context: "open proposal attachments heading" })}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t`Only the people who decide this proposal see these. Open links with care: they lead off this site.`}</p>
-      {attached.links.length > 0 && (
-        <ul className="grid gap-2">
-          {attached.links.map((l) => (
-            <li key={l.url} className="flex min-w-0 items-start gap-2 text-sm">
-              <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0">
-                <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" className="font-semibold text-foreground underline">
-                  {l.label}
-                </a>
-                <span className="block break-all text-muted-foreground">{l.url}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {attached.files.length > 0 && (
-        <ul className="grid gap-2">
-          {attached.files.map((f) => (
-            <li key={f.id} className="flex min-w-0 items-center gap-2 text-sm">
-              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <a href={f.href} download={f.name} className="truncate font-semibold text-foreground underline">
-                {f.name}
-              </a>
-              <span className="shrink-0 text-muted-foreground">{fileSizeWords(f.size)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

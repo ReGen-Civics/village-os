@@ -64,3 +64,37 @@ describe("Find a dial on the Dials view", () => {
     expect(screen.getAllByLabelText("Find a dial")).toHaveLength(1);
   });
 });
+
+/** A screen of this width: matchMedia answers for the one query the hook asks. */
+function screenWidth(px: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 479px)" ? px < 480 : false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+describe("the Find box's hint fits a narrow screen", () => {
+  const LONG = "A word, a key, or a question like: how many vouches admit a member?";
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is the short form at 390 and the long one at 1440, in the view", async () => {
+    screenWidth(390);
+    const narrow = shell("dials");
+    await waitFor(() => expect(screen.getByText("Quorum fallback")).toBeTruthy());
+    expect(screen.getByLabelText("Find a dial").getAttribute("placeholder")).toBe("Word or question");
+    narrow.unmount();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(answer), { status: 200 })));
+    screenWidth(1440);
+    shell("dials");
+    await waitFor(() => expect(screen.getByText("Quorum fallback")).toBeTruthy());
+    expect(screen.getByLabelText("Find a dial").getAttribute("placeholder")).toBe(LONG);
+  });
+
+  it("is the short form in the rail's Find at 390", () => {
+    screenWidth(390);
+    shell("changes");
+    expect(screen.getByLabelText("Find a dial").getAttribute("placeholder")).toBe("Word or question");
+  });
+});

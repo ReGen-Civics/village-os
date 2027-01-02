@@ -25,6 +25,7 @@
  * listener process is the village's own operational work, and the honest thing
  * this code can do is say so plainly and say what it costs.
  */
+import { withoutTrailingSlashes } from "../../../shared/trimEnds";
 
 export type ListenerMode = "hub" | "self" | "none";
 
@@ -49,7 +50,7 @@ export interface ListenerPosture {
 const PUBLIC_DEFAULT_RPC = "https://mainnet.base.org";
 
 export function isDedicatedRpc(rpcUrl: string): boolean {
-  const url = String(rpcUrl ?? "").trim().replace(/\/+$/, "");
+  const url = withoutTrailingSlashes(String(rpcUrl ?? "").trim());
   if (!url) return false;
   return url.toLowerCase() !== PUBLIC_DEFAULT_RPC;
 }

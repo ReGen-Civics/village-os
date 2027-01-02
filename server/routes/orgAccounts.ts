@@ -194,7 +194,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
       const nonce = String(req.body?.clientNonce ?? "").trim().slice(0, 64);
       // The people who run the venture hear about it once per payment, keyed on the payment.
       if (nonce) {
-        for (const id of await liveSeatedUserIds(getPool(), String(toOrg))) {
+        for (const id of await liveSeatedUserIds(getPool(), r.orgRoleId)) {
           if (id === String(user.id)) continue;
           await deps.notify({
             userId: id,
@@ -212,7 +212,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
         text: `paid ${words} to a venture`,
         actorUserId: String(user.id),
         entityType: "org_role",
-        entityRef: String(toOrg),
+        entityRef: r.orgRoleId,
         audience: "admin",
       });
     }

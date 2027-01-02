@@ -112,7 +112,7 @@ describe("the proposal's limits, on the page", () => {
     expect(why.length).toBeGreaterThan(4000);
     expect(why.length).toBeLessThanOrEqual(OPEN_WHY_MAX);
     fireEvent.change(whyBox(), { target: { value: why } });
-    fireEvent.click(screen.getByLabelText(/agree to the background check/i));
+    fireEvent.click(await screen.findByLabelText(/agree to the background check/i));
     fireEvent.change(screen.getByLabelText(OPEN_WORDS.aimLabel), { target: { value: "The gate opens at dawn." } });
     fillValue();
     fireEvent.change(screen.getByLabelText("Your commitment"), { target: { value: "50" } });

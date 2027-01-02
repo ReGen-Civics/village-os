@@ -978,8 +978,7 @@ export function readAll(): Read {
     counts,
     valueProblems: valueProblems(SCANNED, VALUE_TABLES),
     notYetSources: [
-      { source: "the road lane's requirement view", why: "it places every requirement, seed, module need and wizard field on one of the fourteen stones; until it is on main the launch file lists them by their own groups and there are no stone entries" },
-      { source: "the wizard's steps and fields", why: "they are read through the requirement view, which is not on main yet" },
+      { source: "the wizard's steps and fields", why: "launch.json walks the fourteen stones with their requirements, setup seeds and module needs; the wizard's own steps and fields have no entries here yet" },
       { source: "the garden scoreboard's inputs", why: "they are on the frame lane's branch; the registry reads the code itself until then" },
       { source: "the frame lane's route homes as acts", why: "the 206 admin functions it found become acts when that import lands, and their routes then take the acts' words" },
       { source: "the brand identity fields", why: "shared/gameConfig.ts holds them as one nested object with no list a reader can walk yet" },

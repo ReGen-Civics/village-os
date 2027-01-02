@@ -14,7 +14,8 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Router } from "wouter";
 import { CONSENT_WORDS, type ConsentState } from "@shared/roleProposalConsent";
 import { DECIDE_WORDS, DOOR } from "@shared/openProposalDecide";
 import { OPEN_WORDS } from "@shared/openProposals";
@@ -22,12 +23,15 @@ import { consentOf } from "@/test/roleProposalFixture";
 
 const ID = "op-0123456789abcdef0123";
 let signedIn: { id: string } | null = { id: "u-ben" };
+/** The proposal the address names; another one below is another person's. */
+let address = ID;
 
 vi.mock("@/components/Layout", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: signedIn }),
+  useOptionalAuth: () => ({ user: signedIn }),
 }));
 vi.mock("@/modules/ModuleProvider", () => ({
   useModules: () => ({ loaded: true, modules: [{ id: "governance", lifecycle: "members" }] }),
@@ -44,13 +48,15 @@ vi.mock("@/components/natural/useReducedMotion", () => ({
 }));
 vi.mock("wouter", async (orig) => ({
   ...(await orig<typeof import("wouter")>()),
-  useParams: () => ({ id: ID }),
+  useParams: () => ({ id: address }),
 }));
 
 import OpenProposal from "./OpenProposal";
+import { cancelUndo, holdUndo, setUndoWaitMs } from "@/lib/undoHold";
+import { resetUnsavedForTests, unsavedCount } from "@/lib/unsavedChanges";
 
-const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false };
-const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false };
+const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
+const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
 
 function served(over: Record<string, unknown> = {}, state: ConsentState = "open", consentYou = { asked: false, answer: null as string | null, mayAnswer: false }) {
   return {
@@ -80,13 +86,19 @@ const LINK = "https://village.example.test/register?invite=abcdefghijklmnopqrstu
 let answer: () => Response;
 let adopted: () => Response;
 let notes: () => Response;
+let aiNote: () => Response;
 const asked: string[] = [];
 
 beforeEach(() => {
+  // An accept or a decline waits for Undo (lib/undoHold.ts); the suites below read what it sends, so the wait is nothing
+  // here. The Undo itself is held by its own describe at the foot of this file.
+  setUndoWaitMs(0);
   signedIn = { id: "u-ben" };
+  address = ID;
   asked.length = 0;
   answer = () => json({ proposal: served() });
   notes = () => json({ error: "forbidden" }, 403);
+  aiNote = () => json({ error: "off" }, 404);
   adopted = () => json({ success: true, status: "adopted", account: false, invitation: { link: LINK, emailed: false }, message: DECIDE_WORDS.adoptedNotEmailed("not_set_up") });
   vi.stubGlobal(
     "fetch",
@@ -95,6 +107,7 @@ beforeEach(() => {
       if (url === `/api/governance/open-proposals/${ID}`) return answer();
       if (url === `/api/governance/open-proposals/${ID}/adopt`) return adopted();
       if (url === `/api/admin/gate-cards/${ID}/comments`) return notes();
+      if (url.startsWith(`/api/admin/open-proposals/${ID}/ai-note?`)) return aiNote();
       if (url === `/api/governance/open-proposals/${ID}/decline`) return json({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed });
       if (url === `/api/governance/open-proposals/${ID}/consent`) {
         return json({ answer: "consent", carried: false, carriedWords: null, consent: consentOf("open", { consented: 1, you: { asked: true, answer: "consent", mayAnswer: false } }) });
@@ -104,7 +117,10 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  cancelUndo();
+  setUndoWaitMs(10_000);
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -115,7 +131,9 @@ describe("the open proposal page", () => {
     render(<OpenProposal />);
     await heading();
     expect(screen.getByText("I open gates for a living.")).toBeTruthy();
-    expect(screen.getByText("I live up the road and the gate is always shut.")).toBeTruthy();
+    // Under their name in short, and whole among their words (23 Dec 2026).
+    const why = screen.getAllByText("I live up the road and the gate is always shut.");
+    expect(why.map((el) => [el.closest("[data-person-header]") !== null, el.closest("#op-part-words") !== null])).toEqual([[true, false], [false, true]]);
     expect(screen.getByRole("heading", { name: CONSENT_WORDS.heading })).toBeTruthy();
     expect(screen.queryByRole("button", { name: DECIDE_WORDS.adopt })).toBeNull();
     expect(screen.getByText(DECIDE_WORDS.door[DOOR.aRoleHolds])).toBeTruthy();
@@ -138,9 +156,10 @@ describe("the open proposal page", () => {
     expect(link.getAttribute("href")).toBe("https://gates.example.org/rowan");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
     expect(link.getAttribute("target")).toBe("_blank");
-    const file = screen.getByRole("link", { name: "Gates portfolio.pdf" });
-    expect(file.getAttribute("href")).toBe(`/api/governance/open-proposals/${ID}/files/pf-0123456789abcdef`);
-    expect(file.hasAttribute("download")).toBe(true);
+    // The file opens through a fetch that carries the sign-in (components/openProposal/PrivateFile.tsx): a plain link to
+    // the private door would go without it and be answered 401 (the Gate lane, 8 Dec 2026; AttachedView.test.tsx).
+    expect(screen.getByRole("button", { name: "Gates portfolio.pdf" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Gates portfolio.pdf" })).toBeNull();
     // The page never fetches a link or a file by itself: the decider opens them.
     // Each entry is "METHOD url": the URL is parsed and its host and path compared, never searched as text.
     const fetched = asked.map((a) => new URL(a.slice(a.indexOf(" ") + 1), "http://local"));
@@ -374,6 +393,67 @@ describe("the open proposal page", () => {
     await screen.findAllByText(DECIDE_WORDS.wordsHeading);
     await waitFor(() => expect(asked).toContain(`GET /api/admin/gate-cards/${ID}/comments`));
     expect(again.container.querySelector("[data-op-team-notes]")?.textContent ?? "").toBe("");
+    again.unmount();
+    // REHEARSAL FINDING 10: a reviewer the page says cannot read the notes (an interviewer without the desk's key) is
+    // never refused, because nothing is asked: no comments, no factual note, no saved split.
+    asked.length = 0;
+    answer = () => json({ proposal: served({ you: { ...READER, readsTeamNotes: false } }) });
+    render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    expect(asked.some((a) => a.includes("/comments"))).toBe(false);
+    expect(asked.some((a) => a.includes("/ai-note?"))).toBe(false);
+    expect(asked.some((a) => a.includes("/proposal-compare/held/"))).toBe(false);
+  });
+
+  it("the factual note stands first in the team's notes, marked as written by AI, with the comment box open below (the lead, 9 Dec 2026)", async () => {
+    notes = () => json({ comments: [{ id: 3, by: "Mara", body: "Ask about the harvest dates.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    aiNote = () =>
+      json({
+        disclaimer: "A factual summary to help reviewers. It does not judge or rank anyone; people decide.",
+        notRead: "where they live",
+        role: { id: "role-gate", name: "Gate Keeper" },
+        note: { note: { facts: [{ fact: "availability", status: "stated", words: '"every dawn"' }], missing: [], questions: [] }, version: "v-0011223344556677", at: "2026-12-08T12:00:00Z" },
+        table: [{ ref: ID, name: "Rowan", arrivedAt: "2026-11-01T00:00:00Z", facts: [{ fact: "availability", status: "stated", words: "" }] }],
+      });
+    const { container, unmount } = render(<OpenProposal />);
+    const notesBox = await waitFor(() => {
+      const box = container.querySelector("[data-op-team-notes]") as HTMLElement;
+      expect(box.querySelector('[data-gate-note-role="role-gate"] [data-gate-note-disclaimer]')).toBeTruthy();
+      return box;
+    });
+    expect(asked).toContain(`GET /api/admin/open-proposals/${ID}/ai-note?role=role-gate`);
+    expect(notesBox.querySelector("[data-gate-note-ai]")?.textContent).toBe("Written by AI");
+    await waitFor(() => expect(notesBox.textContent).toContain("Mara, at Our review"));
+    const order = Array.from(notesBox.querySelectorAll("[data-gate-note], [data-gate-comment], [data-gate-comment-box]")).map((el) =>
+      el.hasAttribute("data-gate-note") ? "note" : el.hasAttribute("data-gate-comment") ? "comment" : "box",
+    );
+    expect(order).toEqual(["note", "comment", "box"]);
+    unmount();
+    // CONTROL: the setting off (said with a 200 since rehearsal finding 10), and the notes stand as they did, with no note and no error.
+    aiNote = () => json({ off: true });
+    const again = render(<OpenProposal />);
+    await waitFor(() => expect(again.container.querySelector("[data-op-team-notes]")?.textContent).toContain("Mara, at Our review"));
+    await waitFor(() => expect(asked.filter((a) => a.includes("/ai-note?")).length).toBe(2));
+    expect(again.container.querySelector("[data-gate-note]")).toBeNull();
+    expect(again.container.querySelector("[data-op-team-notes] [role=alert]")).toBeNull();
+  });
+
+  it("REHEARSAL FINDING 11: the long parts fold under their names, cards and terms folded, with a jump list under the act", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const { container } = render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    const terms = container.querySelector('details[data-op-part="op-part-terms"]') as HTMLDetailsElement;
+    const words = container.querySelector('details[data-op-part="op-part-words"]') as HTMLDetailsElement;
+    expect(terms, "cards and terms are one part").toBeTruthy();
+    expect(terms.open).toBe(false);
+    expect(words.open).toBe(true);
+    expect(terms.querySelector("#op-cards")).toBeTruthy();
+    const links = Array.from(container.querySelectorAll("[data-op-part-link]")).map((a) => a.getAttribute("data-op-part-link"));
+    // Each is a 44px target: they stand on their own, not in a sentence.
+    for (const a of Array.from(container.querySelectorAll("[data-op-part-link]"))) expect(a.className).toContain("min-h-11");
+    expect(links).toEqual(["op-part-words", "op-part-terms", "op-round", "op-team-notes", "op-decide-panel"]);
+    fireEvent.click(container.querySelector('[data-op-part-link="op-part-terms"]') as HTMLElement);
+    expect(terms.open).toBe(true);
   });
 
   it("declining asks first, then sends the kind no", async () => {
@@ -410,7 +490,7 @@ describe("the open proposal page", () => {
   it("a declined proposal reads as declined, with no circle's answer calling it adopted", async () => {
     answer = () => json({ proposal: served({ status: "declined", statusWords: "Declined on 2 Nov", decided: "Declined on 2 Nov", you: { ...POWER, mayAdopt: false, mayDecline: false } }) });
     render(<OpenProposal />);
-    await heading();
+    await screen.findByRole("heading", { name: "Rowan applied for Gate Keeper" });
     expect(screen.getAllByText("Declined on 2 Nov").length).toBeGreaterThan(0);
     expect(screen.queryByText("Accepted")).toBeNull();
     expect(screen.queryByRole("heading", { name: CONSENT_WORDS.heading })).toBeNull();
@@ -461,13 +541,69 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
     expect(document.querySelector("[data-founding-know-us-optional]")?.textContent).toMatch(/These are optional/);
   });
 
-  it("Invite to the conversations is the one gold act, and the not-invited letter is edged", async () => {
+  it("our yes is the one gold act, here straight to the circle since the role names no conversations, and the not-invited letter is edged", async () => {
     answer = () => json({ proposal: served({ ...FOUNDING, you: { ...POWER, mayReview: true } }) });
     render(<OpenProposal />);
-    const invite = await screen.findByRole("button", { name: DECIDE_WORDS.review.invite });
-    expect(invite.className).toContain("bg-notice");
+    const yes = await screen.findByRole("button", { name: "Send it to the circle" });
+    expect(yes.className).toContain("bg-notice");
     expect(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }).className).not.toContain("bg-notice");
     expect(document.querySelectorAll("[data-decide-panel] .bg-notice")).toHaveLength(1);
+  });
+
+  // THE INVITER'S ORDER (the lead, 11 Dec 2026). Control: send `undefined` from OurReview's invite in place of the order
+  // and the first POST body below loses its `order`.
+  it("CRM made first is sent with the invitation; the card's own order sends none", async () => {
+    const conversations = [
+      { roleId: "ops", role: "Human Operations & Onboarding Lead Steward", minutes: 60, booking: true },
+      { roleId: "crm", role: "CRM & Hiring Coordination Steward", minutes: 30, booking: false },
+      { roleId: "source", role: "Source Steward", minutes: 30, booking: false, final: true },
+    ];
+    answer = () => json({ proposal: served({ ...FOUNDING, review: { stage: "review", conversations }, you: { ...POWER, mayReview: true } }) });
+    const bodies: unknown[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url === `/api/governance/open-proposals/${ID}/invite`) bodies.push(init?.body ? JSON.parse(init.body) : null);
+      return real(url, init as RequestInit);
+    }));
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("radio", { name: /^CRM & Hiring Coordination Steward/ }));
+    expect(document.querySelector("[data-order-no-booking]")?.textContent).toContain("CRM & Hiring Coordination Steward has no booking link");
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ order: ["crm", "ops"] });
+    cleanup();
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.review.invite }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1] ?? {}).not.toHaveProperty("order");
+  });
+
+  // THE GOODBYE'S LANGUAGE AND A LONGER NOTE (the lead, 11 Dec 2026). Control: drop `goodbye` from act's payload, and
+  // the body below loses its `lang`; set NoteCount's threshold to the limit, and the count never shows.
+  it("the not-invited letter's language starts on the applicant's, the other is sent when chosen, and the note counts near 2000", async () => {
+    answer = () => json({ proposal: served({ ...FOUNDING, letterLanguage: "es", you: { ...POWER, mayReview: true } }) });
+    const bodies: unknown[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url === `/api/governance/open-proposals/${ID}/not-invited`) {
+        bodies.push(init?.body ? JSON.parse(init.body) : null);
+        return json({ success: true, stage: "not_invited", emailed: true, message: DECIDE_WORDS.review.notInvitedEmailed });
+      }
+      return real(url, init as RequestInit);
+    }));
+    render(<OpenProposal />);
+    const box = (await screen.findByLabelText("A note for the applicant (they will see this)")) as HTMLTextAreaElement;
+    expect(box.maxLength).toBe(2000);
+    fireEvent.change(box, { target: { value: "x".repeat(1500) } });
+    expect(document.querySelector("[data-note-count]")).toBeNull();
+    fireEvent.change(box, { target: { value: "x".repeat(1700) } });
+    expect(document.querySelector("[data-note-count]")?.textContent).toBe("1700 of 2000 characters");
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }));
+    expect((screen.getByRole("radio", { name: "Español" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInviteYes }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ lang: "en", note: "x".repeat(1700) });
   });
 
   it("keeps the two columns after adoption, the panel saying what was decided", async () => {
@@ -544,5 +680,125 @@ describe("the two cards side by side (Rye, 9 Nov 2026)", () => {
   it("says when a proposal predates the applicant's card", async () => {
     render(<OpenProposal />);
     expect(await screen.findByText(/sent before applicants wrote their own role card/)).toBeTruthy();
+  });
+});
+
+/*
+ * A DECISION WAITS, AND UNDO STOPS IT (the lead, 11 Dec 2026: "a few seconds of Undo after a stamp-producing action").
+ * Accept and Decline send the decision letter and stamp the Gate's card, so the press waits for Undo before anything
+ * goes. The control is the same press with no Undo: it is sent once the wait ends.
+ */
+describe("the note for the applicant belongs to one person and one letter (23 Dec 2026)", () => {
+  const SAM = "op-fedcba9876543210fedc";
+  const box = async () => (await screen.findByLabelText("A note for the applicant (they will see this)")) as HTMLTextAreaElement;
+
+  it("another proposal's address is another page: its box is empty, and the words are back with the first one", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const fetched = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (url === `/api/governance/open-proposals/${SAM}` ? json({ proposal: served({ id: SAM, proposer: "Sam", you: POWER }) }) : fetched(url, init))));
+    const page = render(<OpenProposal />);
+    fireEvent.change(await box(), { target: { value: "Rowan, thank you for the gate." } });
+    address = SAM;
+    page.rerender(<OpenProposal />);
+    await screen.findByRole("heading", { name: "Sam proposes to hold Gate Keeper next season" });
+    expect((await box()).value).toBe("");
+    address = ID;
+    page.rerender(<OpenProposal />);
+    await heading();
+    expect((await box()).value).toBe("Rowan, thank you for the gate.");
+  });
+
+  it("goes out with one letter and leaves the box, but words changed while the letter waited are kept", async () => {
+    // Held for the full ten seconds; an act held after another sends the one that waited, so no clock is raced.
+    setUndoWaitMs(10_000);
+    const theWaitEnds = () => act(() => { holdUndo("Another act.", () => {}, "another"); cancelUndo(); });
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const sent: unknown[] = [];
+    const fetched = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") sent.push(JSON.parse(String(init.body ?? "{}")));
+      return fetched(url, init);
+    }));
+    render(<OpenProposal />);
+    fireEvent.change(await box(), { target: { value: "First words" } });
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    theWaitEnds();
+    await waitFor(async () => expect((await box()).value).toBe(""));
+    expect(sent).toEqual([{ note: "First words" }]);
+
+    fireEvent.change(await box(), { target: { value: "Second words" } });
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    fireEvent.change(await box(), { target: { value: "Second words, and one more thing" } });
+    theWaitEnds();
+    // The page has read again after the answer, so it has settled.
+    const reads = () => asked.filter((a) => a === `GET /api/governance/open-proposals/${ID}`).length;
+    const before = reads();
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    expect(sent[1]).toEqual({ note: "Second words" });
+    expect((await box()).value).toBe("Second words, and one more thing");
+  });
+});
+
+describe("accept and decline wait for Undo before anything is sent", () => {
+  const posted = (what: "adopt" | "decline") => asked.filter((a) => a === `POST /api/governance/open-proposals/${ID}/${what}`).length;
+  beforeEach(() => setUndoWaitMs(60));
+
+  it("Accept sends nothing while the bar shows, and Undo drops it", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    expect(await screen.findByText(/Accepting .+\. You have 10 seconds\./)).toBeTruthy();
+    expect(posted("adopt")).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(posted("adopt")).toBe(0);
+  });
+
+  it("control: with no Undo, the accept is sent once the wait ends", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    expect(posted("adopt")).toBe(0);
+    await waitFor(() => expect(posted("adopt")).toBe(1));
+  });
+
+  it("Decline, after its one question, waits the same way and Undo drops it", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.decline }));
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.declineYes }));
+    expect(await screen.findByText(/Declining .+\. You have 10 seconds\./)).toBeTruthy();
+    expect(posted("decline")).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(posted("decline")).toBe(0);
+  });
+});
+
+/** What Compare's "Open their proposal with 40% in the counter-offer" carries: the figure is on the page's own address. */
+describe("opened from Compare, inside the garden", () => {
+  const OFFER = { revision: 1, rows: [{ key: "ending", label: "Ending", suggested: "One moon's notice.", current: "One moon's notice.", theirs: { choice: "talk", note: "Two?" }, state: "talk", changed: false }], theirCommitment: 60, roleCommitment: 100, ourCommitment: 60, history: [], openTalks: ["Ending"], };
+  const open = (own: string) => {
+    // As the garden opens a page beside Admin (gardenOutside/OutsideInGarden.tsx): the bar holds Admin's address, and the
+    // page is handed its own through the router.
+    window.history.replaceState({}, "", `/admin?place=gate&view=page&page=${encodeURIComponent(`/open-proposals/${ID}?${own}`)}`);
+    answer = () => json({ proposal: served({ you: { ...POWER, mayEditTerms: true }, offer: OFFER }) });
+    return render(<Router searchHook={() => own}><OpenProposal /></Router>);
+  };
+  afterEach(() => { cleanup(); resetUnsavedForTests(); window.history.replaceState({}, "", "/"); });
+
+  it("the figure is typed into the counter-offer, with its part open and nothing sent", async () => {
+    const { container } = open("commitment=40");
+    await waitFor(() => expect(document.querySelector("[data-save-bar]")).not.toBeNull());
+    expect(unsavedCount()).toBe(1);
+    expect((container.querySelector("#op-part-terms") as HTMLDetailsElement).open).toBe(true);
+    expect(asked.filter((a) => a.startsWith("POST"))).toEqual([]);
+  });
+
+  it("CONTROL: with no figure on the page's address, nothing is typed", async () => {
+    const { container } = open("");
+    await waitFor(() => expect(container.querySelector("#op-part-terms")).not.toBeNull());
+    expect(document.querySelector("[data-save-bar]")).toBeNull();
+    expect((container.querySelector("#op-part-terms") as HTMLDetailsElement).open).toBe(false);
   });
 });

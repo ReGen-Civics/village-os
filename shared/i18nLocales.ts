@@ -37,7 +37,7 @@ export const PSEUDO_LOCALES: readonly LocaleEntry[] = [
  */
 export const OFFER_FLOOR = 0.3;
 
-/** The dial that lets one village offer or withhold one language (Admin, Settings, Language). */
+/** The dial that lets one village offer or withhold one language (Admin, Game Mechanics, Language). */
 export function offerLocaleKey(tag: string): string {
   return `village.offer_locale.${tag}`;
 }
@@ -66,11 +66,22 @@ export function tierOf(tag: string, withPseudo = false): LocaleTier | null {
  * has no name for it.
  */
 export function autonym(tag: string): string {
+  const known = autonyms.get(tag);
+  if (known !== undefined) return known;
+  let own = tag;
   try {
     const name = new Intl.DisplayNames([tag], { type: "language" }).of(tag);
-    if (!name || name === tag) return tag;
-    return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+    if (name && name !== tag) own = name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
   } catch {
-    return tag;
+    /* The tag stands. */
   }
+  autonyms.set(tag, own);
+  return own;
 }
+/**
+ * A name never changes, and asking Intl for the first one costs a phone some ten milliseconds while the shell is
+ * drawing: the picker asks on every page. So answers are kept, and the two languages offered today start known.
+ * shared/i18nLocales.test.ts holds each of these to what Intl answers.
+ */
+export const KNOWN_AUTONYMS: Readonly<Record<string, string>> = { en: "English", es: "Español" };
+const autonyms = new Map<string, string>(Object.entries(KNOWN_AUTONYMS));

@@ -30,7 +30,7 @@
  *
  * Pure: the clock is `input.now`, the zone is `input.timeZone`.
  */
-import { LUNAR_CLOCK } from "./cycleClock";
+import { LUNAR_CLOCK, type CycleBounds } from "./cycleClock";
 import { civilDate, daysOfSpan, fullMoonsBetween, newMoonsBetween, zonedTimeToUtc } from "./lunar";
 import { noteDay, sayDay, sayList, W } from "./playerCardSay";
 import { FULL_SEASON_HOURS, hoursAWeek } from "./roleProposalLoad";
@@ -72,15 +72,31 @@ export function moonNameOf(newMoon: Date, timeZone: string): string {
   return W.moonName(MONTH_NAMES[civilDate(newMoon, timeZone).month - 1] ?? "");
 }
 
-/** "October Moon, 10 Oct to 8 Nov": the moon `now` sits in, for this moon's tasks. */
-export function moonLineOf(now: Date, timeZone: string): string {
-  const b = LUNAR_CLOCK.boundsFor(now);
-  const last = new Date(b.endsAt.getTime() - 1);
-  return W.moonLine(moonNameOf(b.startsAt, timeZone), sayDay(b.startsAt.toISOString(), false, timeZone) ?? "", sayDay(last.toISOString(), false, timeZone) ?? "");
-}
-
 const civilIso = (c: { year: number; month: number; day: number }) =>
   `${String(c.year).padStart(4, "0")}-${String(c.month).padStart(2, "0")}-${String(c.day).padStart(2, "0")}`;
+
+/**
+ * WHICH DAYS A MOON HOLDS, by the village's one rule (`moonDays` and `moonDayInstant`, shared/moonRecap.ts): the day a
+ * new moon falls on opens the moon it starts. So a day's moon is the one open at its last minute, and a moon's last
+ * day is the day before the next one opens. The card counted instants, and ended a moon on 7 January that My moon,
+ * higher on the same page, ended on the 6th.
+ */
+export function moonOnDay(now: Date, timeZone: string): CycleBounds {
+  const c = civilDate(now, timeZone);
+  return LUNAR_CLOCK.boundsFor(zonedTimeToUtc(c.year, c.month, c.day, 23, 59, timeZone));
+}
+
+/** The last day of a moon, YYYY-MM-DD, from the new moon that ends it. */
+export function lastDayBefore(newMoon: Date, timeZone: string): string {
+  const c = civilDate(newMoon, timeZone);
+  return new Date(Date.UTC(c.year, c.month - 1, c.day - 1)).toISOString().slice(0, 10);
+}
+
+/** "October Moon, 10 Oct to 8 Nov": the moon `now` sits in, for this moon's tasks. */
+export function moonLineOf(now: Date, timeZone: string): string {
+  const b = moonOnDay(now, timeZone);
+  return W.moonLine(moonNameOf(b.startsAt, timeZone), sayDay(b.startsAt.toISOString(), false, timeZone) ?? "", sayDay(lastDayBefore(b.endsAt, timeZone), false, timeZone) ?? "");
+}
 
 /** "1 October to 31 December 2026": the year once when both ends share it. */
 export function spanWords(start: Date, end: Date, timeZone: string): string {
@@ -244,7 +260,7 @@ export function heroOf(input: HeroIn): HeroOut {
 
   const term = input.proposal ? null : adoptedTerm(input, seasonEnd);
   const span = term ? { ...term, over: "term" as const } : seasonStart && seasonEnd ? { start: seasonStart, end: seasonEnd, over: "season" as const } : null;
-  const name = moonNameOf(LUNAR_CLOCK.boundsFor(input.now).startsAt, tz);
+  const name = moonNameOf(moonOnDay(input.now, tz).startsAt, tz);
   let moon: HeroOut["moon"] = { words: name, name, day: null, of: null, over: null };
   // A day is counted only inside the span (E9). A proposal for a season that
   // has not begun, or one that has ended, names that season. Naming today's
@@ -271,7 +287,7 @@ export type TrackMarkKind = "new" | "full" | "invoice";
 export interface TrackOut {
   /** "1 Oct", the first day the track draws. */
   startLabel: string;
-  /** "7 Jan", the last day of the last moon. */
+  /** "6 Jan", the last day of the last moon. */
   endLabel: string;
   /** Where each marker sits along the track, 0 to 100, one decimal. */
   marks: { kind: TrackMarkKind; at: string; pct: number }[];
@@ -313,7 +329,7 @@ export function trackOf(
   const kinds = (["new", "full", "invoice"] as const).filter((k) => marks.some((m) => m.kind === k));
   return {
     startLabel: sayDay(new Date(from).toISOString(), false, timeZone) ?? "",
-    endLabel: sayDay(new Date(to - 1).toISOString(), false, timeZone) ?? "",
+    endLabel: sayDay(lastDayBefore(new Date(to), timeZone), false, timeZone) ?? "",
     marks,
     today: t >= from && t <= to ? pctOf(t, from, to) : null,
     kinds,

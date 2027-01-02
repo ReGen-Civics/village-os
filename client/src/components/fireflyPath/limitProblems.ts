@@ -94,6 +94,9 @@ export function limitProblems(f: LimitInput, i18n: I18n = appI18n): LimitProblem
   } else if (up?.kind === "fileTooBig") {
     const name = up.name;
     found.push({ field: "files", message: i18n._(msg({ message: `${name} is larger than one file can be. Remove it, or attach a smaller copy.`, context: "founding application check, uploads" })) });
+  } else if (up?.kind === "fileWrongKind") {
+    const name = up.name;
+    found.push({ field: "files", message: i18n._(msg({ message: `We can't take ${name} as it is. Save it as a PDF and attach that.`, context: "founding application check, uploads" })) });
   } else if (up?.kind === "takeTooBig" || up?.kind === "clipTooBig") {
     found.push({ field: "voice", message: i18n._(msg({ message: "One recording is larger than we can take. Remove it and record that part again in a shorter take.", context: "founding application check, uploads" })), target: null });
   } else if (up?.kind === "tooBigTogether") {

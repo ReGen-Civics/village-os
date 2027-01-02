@@ -77,6 +77,11 @@ import type { CalendarItem, LunarSummary } from "@shared/gatherings";
 import { moonCountLabel } from "@shared/villageMoon";
 import { getFormattingLocale } from "@/i18n/i18n";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "wouter";
+import MoonCyclePanel from "./MoonCyclePanel";
+
+/** Dispatched on `window` to open the moon's panel from elsewhere on the page (the sheet's horizon moon). */
+export const MOON_OPEN_EVENT = "village:moon-open";
 
 /**
  * The moon's window in the reader's language (go-live pass, M10): "9 Nov to
@@ -96,12 +101,52 @@ export function moonWindowIn(locale: string, startsAt: string, endsAt: string, t
   }
 }
 
-interface EventsAnswer {
+export interface EventsAnswer {
   events?: CalendarItem[];
   lunar?: LunarSummary | null;
   timezone?: string;
   hemisphere?: "north" | "south";
   moonOneCycle?: number | null;
+}
+
+/**
+ * ONE READ OF THE VILLAGE'S MOON FOR THE PAGE. The dock and the sheet's horizon (profileSheet/SheetHorizon.tsx) both
+ * draw this moon and mount together, so they share the read in flight and can never name two different moons. Null
+ * until it lands, and null for good when the events module is off or the read is refused: both draw nothing then.
+ */
+let moonRead: Promise<EventsAnswer | null> | null = null;
+function readMoon(): Promise<EventsAnswer | null> {
+  if (!moonRead) {
+    moonRead = gameFetch("/api/events")
+      .then((res) => (res.ok ? (res.json() as Promise<EventsAnswer>) : null))
+      .catch(() => null);
+    // Shared while it is in flight only: everything that mounts with the page shares it, and a later mount asks afresh.
+    const mine = moonRead;
+    void mine.then(() => {
+      if (moonRead === mine) moonRead = null;
+    });
+  }
+  return moonRead;
+}
+
+export function useVillageMoon(): EventsAnswer | null {
+  const [answer, setAnswer] = useState<EventsAnswer | null>(null);
+  // The dock sits on the profile and the gratitude wall, which render whatever
+  // a village has switched on. Events is an optional module, and asking it when
+  // it is off got a 404 on every profile load of a fresh fork. See useModuleOn
+  // for why this waits while the catalog loads and still asks if it failed.
+  const eventsOn = useModuleOn("events");
+  useEffect(() => {
+    if (!eventsOn) return;
+    let alive = true;
+    void readMoon().then((a) => {
+      if (alive && a) setAnswer(a);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [eventsOn]);
+  return answer;
 }
 
 /** Events inside this lunation, soonest first. */
@@ -119,40 +164,55 @@ function thisMoon(events: CalendarItem[], lunar: LunarSummary): CalendarItem[] {
 
 export default function MoonDock() {
   const { t } = useLingui();
-  const [answer, setAnswer] = useState<EventsAnswer | null>(null);
+  const answer = useVillageMoon();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
   const reduced = useReducedMotion();
 
-  // The dock sits on the profile and the gratitude wall, which render whatever
-  // a village has switched on. Events is an optional module, and asking it when
-  // it is off got a 404 on every profile load of a fresh fork. See useModuleOn
-  // for why this waits while the catalog loads and still asks if it failed.
-  const eventsOn = useModuleOn("events");
-
+  // The horizon's moon (profileSheet/SheetHorizon.tsx) opens this same panel.
   useEffect(() => {
-    if (!eventsOn) return;
-    let alive = true;
-    (async () => {
-      try {
-        const res = await gameFetch("/api/events");
-        if (!res.ok) return; // module off, or not open to this member: show nothing
-        const body = (await res.json()) as EventsAnswer;
-        if (alive) setAnswer(body);
-      } catch {
-        /* the corner stays empty */
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [eventsOn]);
+    const openIt = () => setOpen(true);
+    window.addEventListener(MOON_OPEN_EVENT, openIt);
+    return () => window.removeEventListener(MOON_OPEN_EVENT, openIt);
+  }, []);
 
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
   }, []);
+
+  /*
+   * ON A PHONE IT STEPS ASIDE WHILE A MEMBER READS DOWN (the lead, 9 Dec 2026, Q74: the corner docks tuck on a
+   * phone). It stood over the page's left edge, and on the profile the horizon's moon at the top of Today opens the
+   * same panel. So below `md` it slides out of the way while the page scrolls down, and comes back on a scroll up,
+   * near the top, or when a keyboard reaches it. Never while its panel is open. From `md` up it never moves. The
+   * companions under it stay put (the lead, 7 Dec 2026: "it should stay put"), in the left column they share with
+   * the agent panels (MobileFab.corners.test.tsx), so reading down a phone leaves one dock over the edge, not two.
+   */
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 64) {
+        setAside(false);
+        last = y;
+        return;
+      }
+      // Hysteresis, so a thumb resting on the glass does not flicker it.
+      if (Math.abs(y - last) < 12) return;
+      if (document.activeElement === button.current) {
+        last = y;
+        return;
+      }
+      setAside(y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const tucked = aside && !open;
 
   useEffect(() => {
     if (!open) return;
@@ -219,7 +279,7 @@ export default function MoonDock() {
           role="dialog"
           aria-modal="false"
           aria-label={t({ message: `${name}. This moon's calendar.`, context: "MoonDock, aria-label" })}
-          className="pointer-events-auto absolute bottom-[var(--moon-panel-bottom)] left-4 right-4 max-h-[55vh] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-xl sm:right-auto sm:w-80 md:bottom-[7.5rem] md:left-6"
+          className="pointer-events-auto absolute bottom-[var(--moon-panel-bottom)] left-4 right-4 max-h-[calc(100dvh-20rem)] overflow-y-auto md:max-h-[70vh] rounded-2xl border border-border bg-card p-5 shadow-xl sm:right-auto sm:w-96 md:bottom-[7.5rem] md:left-6"
         >
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -240,6 +300,9 @@ export default function MoonDock() {
             <Trans context="MoonDock, p">{lunar.phaseName}, day {lunar.day} of {lunar.length}.
           </Trans></p>
 
+          {/* The member's own dates: this moon, the reviews and the season (GET /api/me/cycle). */}
+          <MoonCyclePanel />
+
           {upcoming.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               <Trans context="MoonDock, p">Nothing is on the calendar this moon yet.
@@ -257,6 +320,15 @@ export default function MoonDock() {
               ))}
             </ul>
           )}
+
+          <div className="mt-4 flex flex-wrap gap-x-4 border-t border-border pt-3 text-sm">
+            <Link href="/profile#my-moon" onClick={close} className="inline-flex min-h-11 items-center font-medium text-notice underline underline-offset-2">
+              {t({ message: "Open My moon", context: "moon popover: the door to My moon" })}
+            </Link>
+            <Link href="/events" onClick={close} className="inline-flex min-h-11 items-center font-medium text-notice underline underline-offset-2">
+              {t({ message: "Village calendar", context: "moon popover: the door to the calendar" })}
+            </Link>
+          </div>
         </div>
       )}
 
@@ -269,7 +341,9 @@ export default function MoonDock() {
         // The breath, and the still version for anyone who asked for one.
         animate={reduced ? undefined : { scale: [1, 1.045, 1] }}
         transition={reduced ? undefined : { duration: 20, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-auto absolute bottom-[var(--moon-bottom)] left-4 inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg hover:border-notice sm:h-16 sm:w-16 md:bottom-6 md:left-6"
+        onFocus={() => setAside(false)}
+        data-moon-aside={tucked ? "" : undefined}
+        className={`${tucked ? "max-md:pointer-events-none max-md:-translate-x-[150%] max-md:opacity-0" : "pointer-events-auto"} absolute bottom-[var(--moon-bottom)] left-4 transition-[translate,opacity] duration-300 motion-reduce:transition-none inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg hover:border-notice sm:h-16 sm:w-16 md:pointer-events-auto md:bottom-6 md:left-6`}
       >
         <MoonGlyph phase={lunar.phase} size={38} hemisphere={answer?.hemisphere ?? "north"} />
       </m.button>

@@ -74,9 +74,11 @@ export interface BatchCardProps {
   laterConflicts?: number;
   /** The search on the page names this batch: it is ringed. */
   found?: boolean;
+  /** What became of the last press on this batch, said beside its two acts (PressAnswer.tsx). */
+  answer?: ReactNode;
 }
 
-export default function BatchCard({ batch, items, zone, expanded, onToggle, busy, onAcceptAll, onDiscardAll, renderChange, laterConflicts = 0, found = false }: BatchCardProps) {
+export default function BatchCard({ batch, items, zone, expanded, onToggle, busy, onAcceptAll, onDiscardAll, renderChange, laterConflicts = 0, found = false, answer = null }: BatchCardProps) {
   const { i18n, t } = useLingui();
   const [confirming, setConfirming] = useState<Confirming>(null);
   const yes = useRef<HTMLButtonElement>(null);
@@ -96,7 +98,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
       <div className="@container">
         <div className="grid @4xl:grid-cols-[19rem_minmax(0,1fr)]">
           <header className="relative min-w-0 border-b border-border bg-muted/40 p-5 @lg:p-6 @4xl:border-b-0 @4xl:border-r">
-            <CodeChip code={batch.code} className="absolute right-3 top-3 z-10" />
+            <CodeChip code={batch.code} className="absolute right-3 top-1 z-10" />
             {/* On a wide card the batch and its two acts stay in view while its changes are read. */}
             <div className="flex min-w-0 flex-col gap-4 @4xl:sticky @4xl:top-28">
             <div className="space-y-2">
@@ -124,6 +126,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
             </dl>
             <KindTiles kinds={kinds} />
 
+            {answer}
             {confirming ? (
               <div className="space-y-3 rounded-xl border border-notice/60 bg-card p-4" role="group" aria-label={confirming === "accept" ? t({ message: "Confirm accepting the batch", context: "proposed changes" }) : t({ message: "Confirm discarding the batch", context: "proposed changes" })} data-testid="batch-confirm">
                 <p className="font-semibold text-card-foreground">
@@ -163,7 +166,7 @@ export default function BatchCard({ batch, items, zone, expanded, onToggle, busy
               <div className="flex flex-col gap-2">
                 <button type="button" className={`w-full ${BTN_PRIMARY}`} disabled={busy || waitsOnCheck} onClick={() => setConfirming("accept")} data-testid="batch-accept-all">
                   <Check className="size-4" aria-hidden="true" />
-                  <Trans context="proposed changes: a batch">Accept all</Trans>
+                  {busy ? <Trans context="proposed changes">Working</Trans> : <Trans context="proposed changes: a batch">Accept all</Trans>}
                 </button>
                 <button type="button" className={`w-full ${BTN_SECONDARY}`} disabled={busy} onClick={() => setConfirming("discard")} data-testid="batch-discard-all">
                   <X className="size-4" aria-hidden="true" />
@@ -233,7 +236,7 @@ export function HistoryBatch({ title, code, found = false, by, byKind, items, zo
       <div className="@container">
         <div className="grid @4xl:grid-cols-[19rem_minmax(0,1fr)]">
           <header className="relative flex min-w-0 flex-col gap-3 border-b border-border bg-muted/40 p-5 @lg:p-6 @4xl:border-b-0 @4xl:border-r">
-            <CodeChip code={code} className="absolute right-3 top-3 z-10" />
+            <CodeChip code={code} className="absolute right-3 top-1 z-10" />
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               <Trans context="proposed changes: a batch">Decided</Trans>
             </p>

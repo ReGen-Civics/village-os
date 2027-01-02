@@ -149,18 +149,9 @@ export function ringPlaces(n: number, cx: number, cy: number, r: number): Point[
 
 const f = (n: number): string => (Math.round(n * 10) / 10).toString();
 
-/**
- * A thread between two faces: a curve that bows toward the middle of the
- * ring, the way a strand of mycelium sags between two roots. `bend` is how
- * far the control point moves from the chord's midpoint toward the centre,
- * as a share of that distance.
- */
-export function threadPath(a: Point, b: Point, centre: Point, bend = 0.45): string {
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const cx = mx + (centre.x - mx) * bend;
-  const cy = my + (centre.y - my) * bend;
-  return `M${f(a.x)} ${f(a.y)} Q${f(cx)} ${f(cy)} ${f(b.x)} ${f(b.y)}`;
+/** A thread between two faces: one straight line. */
+export function threadPath(a: Point, b: Point): string {
+  return `M${f(a.x)} ${f(a.y)} L${f(b.x)} ${f(b.y)}`;
 }
 
 /** The first letter a face shows when it has no portrait. */

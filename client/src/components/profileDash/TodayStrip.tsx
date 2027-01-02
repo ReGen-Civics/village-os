@@ -136,6 +136,40 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
  * "nothing waits" and "align with this" on one screen is the defect the path
  * exists to end.
  */
+/** The cards the quest log does not already draw (B+): its asks, tasks and the week's session are drawn there. */
+export const BEYOND_THE_LOG = ["consent", "to-check", "messages"] as const;
+
+/**
+ * ALSO WAITING ON YOU, inside the quest log (B+, 8 Dec 2026): the Today strip's doors that nothing else on the sheet
+ * draws, a consent, work to check and unread messages, as one short list. Nothing at all when none waits.
+ */
+export function AlsoWaiting({ data }: { data: DashData }) {
+  const { t } = useLingui();
+  const cards = todayCards(data).filter((c) => (BEYOND_THE_LOG as readonly string[]).includes(c.key));
+  if (!cards.length) return null;
+  return (
+    <div data-also-waiting="">
+      <h3 className="m-0 mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        {t({ message: "Also waiting on you", context: "quest log: the part for consents, work to check and messages" })}
+      </h3>
+      <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+        {cards.map((c) => (
+          <li key={c.key} className="flex">
+            <Link
+              href={c.href}
+              className={`flex min-h-11 w-full flex-col gap-0.5 rounded-xl border bg-card px-3.5 py-2.5 text-foreground no-underline hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${TONE_EDGE[c.tone]}`}
+            >
+              <span className={`text-xs font-semibold uppercase tracking-widest ${TONE_TEXT[c.tone]}`}>{c.kicker}</span>
+              <span className="font-medium">{c.title}</span>
+              {c.meta ? <span className="text-sm text-muted-foreground">{c.meta}</span> : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function TodayStrip({ data, stepsWaiting = false, pathSpeaks = false }: { data: DashData; stepsWaiting?: boolean; pathSpeaks?: boolean }) {
   const { t } = useLingui(); // also redraws the card words when the language changes
   const cards = todayCards(data);

@@ -33,6 +33,8 @@ export interface OutgoingEmail {
   origin: string;
   to: { email: string; name?: string | null; userId?: string | null; contactId?: string | null };
   subject: string;
+  /** What the ledger keeps as the subject, when that differs from the letter's own. Absent: `subject`. */
+  keptSubject?: string;
   html: string;
   /** The plain-text part. An empty string sends none. */
   text: string;

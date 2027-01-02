@@ -49,14 +49,14 @@ export async function readPowerDoorFacts(
 
 export async function rememberPowerDoor(
   pool: Pool,
-  a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string },
+  a: { writeKey: string; what: string; target: string; changed: string[]; approvedBy: string; approvalNote: string; summary: string; method: string; confirmedInAppAt?: string | null },
   queue: QueueRecord = queueToMemory(pool),
   now: () => Date = () => new Date(),
 ): Promise<void> {
   try {
     await queue(
       approvalRecordKey(a.writeKey),
-      approvalRecordPayload({ writeKey: a.writeKey, what: a.what, target: a.target, method: a.method, changed: a.changed, approvedBy: a.approvedBy, approvalNote: a.approvalNote, summary: a.summary, at: now() }),
+      approvalRecordPayload({ writeKey: a.writeKey, what: a.what, target: a.target, method: a.method, changed: a.changed, approvedBy: a.approvedBy, approvalNote: a.approvalNote, summary: a.summary, at: now(), confirmedInAppAt: a.confirmedInAppAt ?? null }),
     );
   } catch (err) {
     console.error("[agent-power-door] could not queue the memory record (the write and its audit event stand)", err);

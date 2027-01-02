@@ -2,7 +2,7 @@
  * EVERY LIBRARY STRING HAS ITS SPANISH (design LIBRARY.md 2.16, 5.3 step 14). Reads every message written in this folder
  * (`t({ message, context })` and `msg({ message, context })`), names its placeholders the way the lingui macro does
  * (`${n}` is `{n}`, any other expression is `{0}`, `{1}` in order), and fails on one without a Spanish value in the
- * Library's fragment, client/src/locales/es.d/library.po. Every entry there is marked for a native reader's review:
+ * catalog, or in a fragment beside it that main has not folded in yet (client/src/locales/es.d). Every entry there is marked for a native reader's review:
  * written in usted, never claimed reviewed.
  */
 import fs from "node:fs";
@@ -10,8 +10,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
-const PO = path.resolve(DIR, "../../../locales/es.d/library.po");
-/** The catalog main folds the fragment into after the merge, deleting the fragment (scripts/lib/poFragments.mjs). */
+const FRAGMENTS = path.resolve(DIR, "../../../locales/es.d");
+/** The catalog main folds the fragments into after the merge, deleting them (scripts/lib/poFragments.mjs). */
 const CATALOG = path.resolve(DIR, "../../../locales/es.po");
 
 function messageOf(literal: string): string {
@@ -40,12 +40,12 @@ function keyOf(block: string): string {
   return ctx && id ? `${JSON.parse(ctx)}\u0004${JSON.parse(id)}` : "";
 }
 
-/** The fragment's entries while it exists; once main has folded it into es.po, the Library's own entries there. */
+/** The Library's own entries, in the catalog and in every fragment. */
 function blocks(): string[] {
   const read = (file: string) => fs.readFileSync(file, "utf8").split(/\r?\n\r?\n/).filter((b) => /^msgctxt /m.test(b));
-  if (fs.existsSync(PO)) return read(PO);
   const mine = new Set(sourceMessages());
-  return read(CATALOG).filter((b) => mine.has(keyOf(b)));
+  const fragments = fs.existsSync(FRAGMENTS) ? fs.readdirSync(FRAGMENTS).filter((f) => f.endsWith(".po")).map((f) => path.join(FRAGMENTS, f)) : [];
+  return [CATALOG, ...fragments].flatMap(read).filter((b) => mine.has(keyOf(b)));
 }
 
 function spanish(): Set<string> {

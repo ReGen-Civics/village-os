@@ -238,7 +238,7 @@ export const NEVER_PROPOSED: readonly NeverRule[] = [
   {
     key: "legal",
     words: "Accepting a caution card is the reader's own act, and is never proposed.",
-    test: (_m, p, b) => /\/modules\/[^/]+\/config$/.test(p) && ["legalAck", "creditSaleAck"].some((k) => k in b),
+    test: (_m, p, b) => /\/modules\/[^/]+\/config$/i.test(p) && ["legalAck", "creditSaleAck"].some((k) => k in b),
   },
 ];
 
@@ -298,16 +298,18 @@ export interface ProposalInput {
   summary: string;
 }
 
+// The router matches a route's words without regard to letter case, so these do too: a `setting` that spells a known
+// route in another case is still that kind, and its own validator still runs. The captured id keeps the case it came in.
 const KNOWN_ROUTES: ReadonlyArray<{ kind: Exclude<ProposalKind, "setting">; method: WriteMethod; re: RegExp; target: (m: RegExpMatchArray) => Record<string, string> }> = [
-  { kind: "role_card", method: "POST", re: /^\/api\/org\/role-edit\/([^/]+)$/, target: (m) => ({ roleId: m[1] }) },
-  { kind: "page_content", method: "PUT", re: /^\/api\/admin\/content\/([^/]+)$/, target: (m) => ({ section: m[1] }) },
-  { kind: "faq_add", method: "POST", re: /^\/api\/admin\/faqs\/([^/]+)$/, target: (m) => ({ pathway: m[1] }) },
-  { kind: "faq_remove", method: "DELETE", re: /^\/api\/admin\/faqs\/([^/]+)\/([^/]+)$/, target: (m) => ({ pathway: m[1], id: m[2] }) },
-  { kind: "variable", method: "PUT", re: /^\/api\/admin\/variables\/([^/]+)$/, target: (m) => ({ key: m[1] }) },
-  { kind: "module_lifecycle", method: "PUT", re: /^\/api\/admin\/modules\/([^/]+)\/lifecycle$/, target: (m) => ({ id: m[1] }) },
-  { kind: "module_config", method: "PUT", re: /^\/api\/admin\/modules\/([^/]+)\/config$/, target: (m) => ({ id: m[1] }) },
-  { kind: "role_listing", method: "POST", re: /^\/api\/admin\/org\/listing\/only$/, target: () => ({}) },
-  { kind: "onboarding_path", method: "PUT", re: /^\/api\/admin\/onboarding-path$/, target: () => ({}) },
+  { kind: "role_card", method: "POST", re: /^\/api\/org\/role-edit\/([^/]+)$/i, target: (m) => ({ roleId: m[1] }) },
+  { kind: "page_content", method: "PUT", re: /^\/api\/admin\/content\/([^/]+)$/i, target: (m) => ({ section: m[1] }) },
+  { kind: "faq_add", method: "POST", re: /^\/api\/admin\/faqs\/([^/]+)$/i, target: (m) => ({ pathway: m[1] }) },
+  { kind: "faq_remove", method: "DELETE", re: /^\/api\/admin\/faqs\/([^/]+)\/([^/]+)$/i, target: (m) => ({ pathway: m[1], id: m[2] }) },
+  { kind: "variable", method: "PUT", re: /^\/api\/admin\/variables\/([^/]+)$/i, target: (m) => ({ key: m[1] }) },
+  { kind: "module_lifecycle", method: "PUT", re: /^\/api\/admin\/modules\/([^/]+)\/lifecycle$/i, target: (m) => ({ id: m[1] }) },
+  { kind: "module_config", method: "PUT", re: /^\/api\/admin\/modules\/([^/]+)\/config$/i, target: (m) => ({ id: m[1] }) },
+  { kind: "role_listing", method: "POST", re: /^\/api\/admin\/org\/listing\/only$/i, target: () => ({}) },
+  { kind: "onboarding_path", method: "PUT", re: /^\/api\/admin\/onboarding-path$/i, target: () => ({}) },
 ];
 
 /**
@@ -329,7 +331,7 @@ const KNOWN_ROUTES: ReadonlyArray<{ kind: Exclude<ProposalKind, "setting">; meth
 export const NEW_GATHERING_ROUTE = { method: "POST", path: "/api/admin/events" } as const;
 
 export function settingBodyToApply(method: string, path: string, body: Record<string, unknown>): Record<string, unknown> {
-  const isNewGathering = String(method).toUpperCase() === NEW_GATHERING_ROUTE.method && String(path).replace(/\/+$/, "") === NEW_GATHERING_ROUTE.path;
+  const isNewGathering = String(method).toUpperCase() === NEW_GATHERING_ROUTE.method && String(path).replace(/\/+$/, "").toLowerCase() === NEW_GATHERING_ROUTE.path;
   if (!isNewGathering || (body.status !== undefined && body.status !== null && body.status !== "")) return body;
   return { ...body, status: "scheduled" };
 }

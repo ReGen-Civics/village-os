@@ -1290,7 +1290,8 @@ function cycleClose(t, f) {
   if (cycleRules.length) {
     bits.push(
       `Settlement pays ${cycleRules.map((r) => (r.amount == null ? "each seat what its role names of it" : `everyone holding a seat ${r.amount} of it`)).join(" and ")}. A re-run pays ` +
-        "nothing twice: each mint is keyed on the moon, the seat and the holder.",
+        "nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same " +
+        "role is not paid for the same moon again.",
     );
   }
   if (t.kind === "recognition") {

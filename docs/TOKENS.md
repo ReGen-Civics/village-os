@@ -76,7 +76,7 @@ Earned ownership. It accrues here from whichever rules the village turns on, and
 
 **Who can issue it, and how.** Every unit comes out of `sys:equity-mint`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay what the proposal names on `proposal.accepted` to the claimant; what the quest names on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 ### Village Credits
 
@@ -96,7 +96,7 @@ The village's own money. It is what the cycle pool shares out when a moon closes
 
 **Who can issue it, and how.** Every unit comes out of `sys:cycle-pool`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay 25 on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder; 25 on `proposal.accepted` to the claimant. It is the default answer to the `gratitude.pool_token` dial, so a closing moon releases it out of `sys:cycle-pool`, which is an administrator's deliberate act rather than a scheduled job. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** A closing moon shares out as many of this token as the `gratitude.pool_per_cycle` dial says (default 1000, and 0 turns the pool off), split between members in proportion to the recognition each received that moon. Shares round down, and the remainder stays in the pool. Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** A closing moon shares out as many of this token as the `gratitude.pool_per_cycle` dial says (default 1000, and 0 turns the pool off), split between members in proportion to the recognition each received that moon. Shares round down, and the remainder stays in the pool. Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 ### Library Credits
 
@@ -157,7 +157,7 @@ Earned say. It accrues here as work is confirmed and seats are held, and a membe
 
 **Who can issue it, and how.** Every unit comes out of `sys:voice-mint`, and that account's negative balance is this token's issued supply. A mint rule can pay it, and a fresh village is seeded to pay 10 on `quest.completed` to the claimant; what the role names on `role.cycle` to the holder; 10 on `proposal.accepted` to the claimant. No token at all can be issued before the village's launch vote carries. The gate sits on the ledger account's `faucet` column, so it covers every faucet including one added later (`server/lib/gameStart.ts`).
 
-**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder.
+**What happens at cycle close.** Settlement pays each seat what its role names of it. A re-run pays nothing twice: each mint is keyed on the moon, the seat and the holder, and somebody seated again in the same role is not paid for the same moon again.
 
 **Claiming it across to Base.** A member's chip turns claimable once they hold `economy.voice_claim_threshold` of it (default 100). The claim holds the amount aside, becomes a real proposal in the village's Hypha space, and settles on Base when that proposal carries, moving to `sys:voice-settled`. A claim that is canceled, rejected or left to go stale returns the voice to the member instead, through the reversal of the very posting that took it. Claims open in a window once a season, `economy.claims_week_days` days long (default 7), so a whole season of contribution formalises in one governance pass rather than as a trickle of separate proposals.
 
@@ -253,7 +253,7 @@ There is no setting for how far a balance may go below zero. Ruling 2 below desc
 
 ## The registry table
 
-The `tokens` table carries 14 columns. The running registry loads 9 of them: `slug`, `name`, `description`, `kind`, `governance`, `transferable`, `decimals`, `active`, `is_example`.
+The `tokens` table carries 15 columns. The running registry loads 10 of them: `slug`, `name`, `description`, `kind`, `governance`, `transferable`, `decimals`, `active`, `is_example`, `expiry_policy`.
 
 The rest are not loaded into the registry: `sort_order`, `created_at`, `glyph`, `spendable`, `external_ref`. A column on that list can still be used directly in SQL (`sort_order` orders several listings). One that nothing reads anywhere is dead weight, and this is the list to look in for it.
 
@@ -648,7 +648,8 @@ The same facts, for anything that would rather parse than read. Regenerated with
       "transferable",
       "decimals",
       "active",
-      "is_example"
+      "is_example",
+      "expiry_policy"
     ],
     "notLoaded": [
       "sort_order",
@@ -680,6 +681,6 @@ The generator reads these and fails loudly if any of them moves:
 
 It also walks every `.ts` file under `server/` looking for a token registered at first start. Each one has to sit inside a function named `ensure…Token`, and a call anywhere else stops the build asking which kind it is. That is what stops a new module registering a token the document never mentions.
 
-The seeded rows are produced by applying every token statement in `drizzle/` in migration order, rather than by reading the INSERTs alone. Two later migrations sweep the `transferable` column, and reading only the INSERTs would report recognition as sendable, which it has not been since `0092_token_sinks.sql`. The migrations that write the registry today: `drizzle/0006_token_registry.sql`, `drizzle/0007_village_credits_token.sql`, `drizzle/0047_example_market.sql`, `drizzle/0071_economy_core.sql`, `drizzle/0092_token_sinks.sql`, `drizzle/0124_the_equity_token_names_no_village.sql (read through a token-doc directive)`, `drizzle/0202_a_village_spends_its_credits_in_hundredths.sql (read through a token-doc directive)`, `drizzle/0202_a_village_spends_its_credits_in_hundredths.sql`, `drizzle/0266_a_village_earns_equity_it_can_claim_on_hypha.sql`, `drizzle/0283_a_token_says_what_it_means.sql`.
+The seeded rows are produced by applying every token statement in `drizzle/` in migration order, rather than by reading the INSERTs alone. Two later migrations sweep the `transferable` column, and reading only the INSERTs would report recognition as sendable, which it has not been since `0092_token_sinks.sql`. The migrations that write the registry today: `drizzle/0006_token_registry.sql`, `drizzle/0007_village_credits_token.sql`, `drizzle/0047_example_market.sql`, `drizzle/0071_economy_core.sql`, `drizzle/0092_token_sinks.sql`, `drizzle/0124_the_equity_token_names_no_village.sql (read through a token-doc directive)`, `drizzle/0202_a_village_spends_its_credits_in_hundredths.sql (read through a token-doc directive)`, `drizzle/0202_a_village_spends_its_credits_in_hundredths.sql`, `drizzle/0266_a_village_earns_equity_it_can_claim_on_hypha.sql`, `drizzle/0283_a_token_says_what_it_means.sql`, `drizzle/0465_a_token_can_expire.sql`.
 
 `server/db/tokenDoc.test.ts` runs every migration against a real MySQL and asserts the rows this generator computed are the rows the database actually holds, and that the faucet, sink and sending answers here match what the server's own functions return. The generator being wrong is a red test, not a quiet paragraph.

@@ -96,6 +96,7 @@ export const POWER_DOOR_WORDS = {
   self: "The agent never adds or removes the person it acts for. A person does it in the app.",
   noPerson: "Name the member by userId, someone with an account here, so nothing was written.",
   action: "Say action: add or remove.",
+  moveEnd: "The agent does not move the end date of a place somebody holds. A person does it in the app.",
   shape: "Send capabilities: the whole list of powers the group should carry, as the Handover does.",
   noFacts: "The platform could not read this power group, so nothing was written.",
 } as const;
@@ -172,6 +173,8 @@ export function powerDoorProblem(kind: PowerDoorKind, body: unknown, facts: Powe
   if (!ask.userId || !facts.person || !facts.person.found || facts.person.id !== ask.userId) return POWER_DOOR_WORDS.noPerson;
   if (facts.person.isAgent) return POWER_DOOR_WORDS.agentHolder;
   if (holderId && ask.userId === holderId) return POWER_DOOR_WORDS.self;
+  // The person's Yes reads "makes them a holder", so an end that would move (server/lib/appointToGroup.ts) is not this door's.
+  if ((body as { insteadOf?: unknown }).insteadOf !== undefined) return POWER_DOOR_WORDS.moveEnd;
   return null;
 }
 

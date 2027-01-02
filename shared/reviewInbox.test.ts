@@ -508,7 +508,7 @@ describe("no row opens bare /admin (polish after train 148, D2)", () => {
     const drafts = fromAssistantDrafts({ drafts: [{ id: "d1", kind: "page", rationale: "A draft", proposedAt: "2026-11-20T00:00:00.000Z" }] });
     const feedback = fromFeedback({ items: [{ id: 1, kind: "idea", title: "An idea", status: "new", created_at: "2026-11-20T00:00:00.000Z" }] });
     const suggestions = fromSuggestions({ suggestions: [{ id: "g1", control: "budget_lines", controlLabel: "Budget lines", status: "open", suggestedAt: "2026-11-20T00:00:00.000Z" }] });
-    expect([cycles, letters, drafts, feedback].map((r) => r.map((i) => i.decideAt))).toEqual([["/admin?tab=cycles"], ["/admin?tab=players"], ["/admin?tab=drafts"], ["/admin?tab=feedback"]]);
+    expect([cycles, letters, drafts, feedback].map((r) => r.map((i) => i.decideAt))).toEqual([["/admin?tab=cycles"], ["/admin?tab=players&agent=letters"], ["/admin?tab=drafts"], ["/admin?tab=feedback"]]);
     // Each tab is a real Admin tab, so the door lands on a page that has something to press.
     for (const door of [...cycles, ...letters, ...drafts, ...feedback].map((i) => i.decideAt)) expect(ADMIN_TABS.some((t) => t.key === tab(door)), door).toBe(true);
     // A suggested edit has no deciding page yet: its row is on the list, with no door, and says nothing leads anywhere.

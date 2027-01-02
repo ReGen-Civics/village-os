@@ -131,6 +131,7 @@ export function register(app: Express, deps: Deps): void {
           link: requestLink(r.id),
           actorUserId: who.userId,
           dedupeKey: `session-advice-given:${r.id}:${who.userId}`,
+          words: { key: "session.adviceGiven", params: { advisor: out.value.advisorName } },
         }),
         "given",
       );
@@ -154,6 +155,7 @@ export function register(app: Express, deps: Deps): void {
           link: requestLink(r.id),
           actorUserId: who.userId,
           dedupeKey: `session-advice-decided:${r.id}:${userId}`,
+          words: { key: "session.adviceDecided", params: { asker: out.value.askerName } },
         }),
         "decided",
       );

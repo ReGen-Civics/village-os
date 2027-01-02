@@ -28,6 +28,7 @@ import { messageDetail } from "../repos/commsMessages";
 import { activeEnrollmentCounts } from "../repos/commsOverview";
 import { waitlistForRole } from "../repos/roleWaitlist";
 import { listOrgRoles } from "./orgChart";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export async function readFullAccess(pool: Pool): Promise<FullAccessDoc> {
   return parseFullAccessDoc(await readConfigDocument(pool, FULL_ACCESS_DOC));
@@ -71,7 +72,7 @@ export interface FullAccessWriteRecord {
   /** For a power-group write (the lead, 1 Dec 2026): the group, power and person in plain words. */
   what?: string;
   /** Who pressed Yes in the app, and when (shared/agentWriteConfirm.ts). Absent: no person confirmed it in the app. */
-  confirmed?: { userId: string; at: string };
+  confirmed?: { userId: string; at: string; id?: string };
 }
 
 /**
@@ -86,7 +87,7 @@ export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord
     kind: "audit",
     // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
     // what the lead-approval record says: "the agent says X approved", never "Approved by X" as a fact (AGENT_SAYS).
-    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.confirmed ? AGENT_SAYS.confirmed(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}`,
+    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.confirmed ? AGENT_SAYS.confirmed(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}${a.confirmed?.id ? ` Yes card ${a.confirmed.id.slice(0, 40)}.` : ""}`,
     actorUserId: a.agentUserId,
     actorKind: "agent",
     entityType: "agent_full_access",
@@ -159,7 +160,7 @@ export async function fullAccessRecipients(
 }
 
 export interface NoticeDeps {
-  notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string }) => Promise<unknown>;
+  notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>;
   circles: () => ReadonlyArray<{ id?: unknown; name?: unknown; isAnchor?: unknown; parentCircleId?: unknown; isExample?: unknown; status?: unknown }>;
 }
 
@@ -201,7 +202,7 @@ export async function noticeFullAccessChange(
       const stamp = change.after.setAt ?? new Date().toISOString();
       const people = Array.from(new Set((await holdersInCircles(pool, [anchor])).map((h) => h.userId)));
       for (const userId of people) {
-        await deps.notify({ userId, type: "agent_full_access", title, body, link: "/admin", actorUserId: change.actorUserId, dedupeKey: `agent-full-access:${on ? "on" : "off"}:${roleId ?? "none"}:${stamp}:${userId}` });
+        await deps.notify({ userId, type: "agent_full_access", title, body, link: "/admin", actorUserId: change.actorUserId, dedupeKey: `agent-full-access:${on ? "on" : "off"}:${roleId ?? "none"}:${stamp}:${userId}`, words: on ? { key: "agent.fullAccessOn", params: { roleName } } : roleId ? { key: "agent.fullAccessOff", params: { roleName } } : { key: "agent.fullAccessOffNoRole", params: {} } });
         anchorNotified++;
       }
     }
@@ -247,7 +248,7 @@ export async function noticeReadsOpenChange(
       const stamp = change.after.readsSetAt ?? new Date().toISOString();
       const people = Array.from(new Set((await holdersInCircles(pool, [anchor])).map((h) => h.userId)));
       for (const userId of people) {
-        await deps.notify({ userId, type: "agent_full_access", title, body, link: "/admin", actorUserId: change.actorUserId, dedupeKey: `agent-reads-open:${on ? "on" : "off"}:${roleId ?? "none"}:${stamp}:${userId}` });
+        await deps.notify({ userId, type: "agent_full_access", title, body, link: "/admin", actorUserId: change.actorUserId, dedupeKey: `agent-reads-open:${on ? "on" : "off"}:${roleId ?? "none"}:${stamp}:${userId}`, words: on ? (roleId ? { key: "agent.readsOpen", params: { roleName } } : { key: "agent.readsOpenNoRole", params: {} }) : roleId ? { key: "agent.readsClosed", params: { roleName } } : { key: "agent.readsClosedNoRole", params: {} } });
         anchorNotified++;
       }
     }

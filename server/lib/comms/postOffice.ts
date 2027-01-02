@@ -574,7 +574,7 @@ async function postOne(deps: PostOfficeDeps, email: OutgoingEmail): Promise<Post
       emailKey: emailKey || "(no address)",
       kind: email.kind,
       origin: email.origin,
-      subject: email.subject,
+      subject: email.keptSubject ?? email.subject,
       templateKey: email.source?.templateKey ?? null,
       templateVersion: email.source?.templateVersion ?? null,
       journeyKey: email.source?.journeyKey ?? null,

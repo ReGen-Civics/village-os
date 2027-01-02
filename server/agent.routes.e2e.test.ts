@@ -30,6 +30,7 @@ import path from "path";
 import mysql from "mysql2/promise";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seatPriceChangedSentence, seatPriceSentence } from "../shared/seatPriceWords";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, untilALockIsAwaited, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
 
@@ -321,6 +322,8 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect(first.status).toBe(202);
     expect(first.json.confirmRequired).toBe(true);
     expect(first.json.echo).toMatchObject({ eventId, title: "Kitchen crew", status: "going" });
+    // A free gathering's echo, byte for byte: it says nothing about a price.
+    expect(first.text).toContain(`"echo":{"eventId":"${eventId}","title":"Kitchen crew","startsAt":"${first.json.echo.startsAt}","status":"going","idempotencyKey":null,"occurrenceKey":null},`);
     const rsvpsBefore = await pool.query<any[]>("SELECT COUNT(*) n FROM event_rsvps WHERE event_id = ?", [eventId]);
     expect(rsvpsBefore[0][0].n).toBe(0);
 
@@ -365,6 +368,192 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // And me/rsvps now shows it.
     const mine = await call("GET", "/api/agent/v1/me/rsvps", undefined, vat.ana);
     expect(mine.json.events.map((e: any) => e.id)).toEqual([eventId]);
+  });
+
+  it("names a gathering's price in the echo, asks again when the price moved before the yes, and takes exactly the price it named", async () => {
+    const agent = String((await call("POST", "/api/agent/tokens", { name: "priced", scopes: ["rsvp.write"] }, ana.token)).json?.token ?? "");
+    const made = await call("POST", "/api/admin/events", { title: "Long supper", startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), status: "scheduled" });
+    expect(made.status, made.text).toBe(200);
+    const supper = String(made.json?.event?.id ?? "");
+    const path_ = `/api/agent/v1/events/${supper}/rsvp`;
+    const [[credit]] = await pool.query<any[]>("SELECT name, decimals FROM tokens WHERE slug = 'credits'"); // module-review-ok: the e2e harness reading its own scratch schema
+    const minted = await call("POST", "/api/admin/tokens/credits/mint", { toUserId: ana.id, amount: 50, reason: "supper float" });
+    expect(minted.status, minted.text).toBe(200);
+    const balance = async () => {
+      const [rows] = await pool.query<any[]>("SELECT balance FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${ana.id}`]); // module-review-ok: the e2e harness reading its own scratch schema
+      return Number(rows[0]?.balance ?? 0) / 10 ** Number(credit.decimals);
+    };
+    const priceIt = (price: number, id = supper) => pool.query("UPDATE events SET seat_price = ?, seat_token = 'credits' WHERE id = ?", [price, id]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const named = (price: number, lang: "en" | "es" = "en") => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence(lang, price, credit.name) });
+    const ask = async (body: Record<string, unknown> = { status: "going" }, route = path_) => {
+      const r = await call("POST", route, body, agent);
+      expect(r.status, r.text).toBe(202);
+      return r.json;
+    };
+    const sayYes = (asked: any) => call("POST", path_, { status: "going", confirm: true, confirmToken: asked.confirmToken, echo: asked.echo }, agent);
+
+    // Asked while it is free, answered once it has a price: nothing is written and nothing is taken.
+    const whenFree = await ask();
+    expect(Object.keys(whenFree.echo)).toEqual(["eventId", "title", "startsAt", "status", "idempotencyKey", "occurrenceKey"]);
+    await priceIt(12);
+    const gotAPrice = await sayYes(whenFree);
+    expect([gotAPrice.status, gotAPrice.json.error]).toEqual([409, "price_changed"]);
+
+    // The same for another price.
+    const atTwelve = await ask();
+    expect(atTwelve.echo).toEqual({ ...whenFree.echo, ...named(12) });
+    // A maybe takes nothing, so its echo names nothing, and the sentence is in the language Ana saved.
+    expect((await ask({ status: "maybe" })).echo).toEqual({ ...whenFree.echo, status: "maybe" });
+    expect((await call("PUT", "/api/profile/locale", { locale: "es" }, ana.token)).status).toBe(200);
+    expect((await ask()).echo).toEqual({ ...whenFree.echo, ...named(12, "es") });
+    expect((await call("PUT", "/api/profile/locale", { locale: "" }, ana.token)).status).toBe(200);
+    await priceIt(20);
+    const anotherPrice = await sayYes(atTwelve);
+    expect([anotherPrice.status, anotherPrice.json.error]).toEqual([409, "price_changed"]);
+    const [[none]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM event_rsvps WHERE event_id = ?", [supper]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(Number(none.n)).toBe(0);
+    expect(await balance()).toBe(50);
+
+    // Told the price as it is, her yes takes exactly that.
+    const atTwenty = await ask();
+    expect(atTwenty.echo).toEqual({ ...whenFree.echo, ...named(20) });
+    const done = await sayYes(atTwenty);
+    expect(done.status, done.text).toBe(200);
+    expect(await balance()).toBe(30);
+    // She holds the place now, so asking again names no price.
+    expect((await ask()).echo).toEqual(whenFree.echo);
+
+    // On a weekly gathering the price is each evening's own: none for the evening she holds, and the price for the next.
+    const series = await call("POST", "/api/admin/events", { title: "Weekly supper", startsAt: "2027-01-08T19:00:00.000Z", status: "scheduled", recurrence: { freq: "weekly", byWeekday: [5] } });
+    expect(series.status, series.text).toBe(200);
+    const weekly = String(series.json?.event?.id ?? "");
+    const weeklyPath = `/api/agent/v1/events/${weekly}/rsvp`;
+    await priceIt(5, weekly);
+    const evening = { status: "going", occurrenceKey: "2027-01-08" };
+    const firstEvening = await ask(evening, weeklyPath);
+    expect(firstEvening.echo).toMatchObject({ occurrenceKey: "2027-01-08", ...named(5) });
+    const seated = await call("POST", weeklyPath, { ...evening, confirm: true, confirmToken: firstEvening.confirmToken, echo: firstEvening.echo }, agent);
+    expect(seated.status, seated.text).toBe(200);
+    expect(await balance()).toBe(25);
+    expect((await ask(evening, weeklyPath)).echo).not.toHaveProperty("seatPrice");
+    expect((await ask({ status: "going", occurrenceKey: "2027-01-15" }, weeklyPath)).echo).toMatchObject(named(5));
+
+    // Off the calendar again, and her credits back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${weekly}`)).status).toBe(200);
+    expect((await call("DELETE", `/api/admin/events/${supper}`)).status).toBe(200);
+    expect(await balance()).toBe(50);
+  });
+
+  it("an assistant's draft names the price on its read, and its yes is for the price the card showed", async () => {
+    const made = await call("POST", "/api/admin/events", { title: "Harvest table", startsAt: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(), status: "scheduled" });
+    expect(made.status, made.text).toBe(200);
+    const table = String(made.json?.event?.id ?? "");
+    const [[credit]] = await pool.query<any[]>("SELECT name, decimals FROM tokens WHERE slug = 'credits'"); // module-review-ok: the e2e harness reading its own scratch schema
+    const minted = await call("POST", "/api/admin/tokens/credits/mint", { toUserId: ana.id, amount: 50, reason: "harvest float" });
+    expect(minted.status, minted.text).toBe(200);
+    const balance = async () => {
+      const [rows] = await pool.query<any[]>("SELECT balance FROM token_balances WHERE account_id = ? AND token_type = 'credits'", [`mem:${ana.id}`]); // module-review-ok: the e2e harness reading its own scratch schema
+      return Number(rows[0]?.balance ?? 0) / 10 ** Number(credit.decimals);
+    };
+    const start = await balance();
+    const priceIt = (price: number) => pool.query("UPDATE events SET seat_price = ?, seat_token = ? WHERE id = ?", [price, price ? "credits" : null, table]); // module-review-ok: the e2e harness standing in for the host between two calls
+    const named = (price: number, lang: "en" | "es" = "en") => ({ seatPrice: price, seatToken: "credits", seatTokenName: credit.name, priceSentence: seatPriceSentence(lang, price, credit.name) });
+    const draft = async (id: string, status = "going") => {
+      await pool.query("INSERT INTO member_drafts (id, user_id, kind, payload, source) VALUES (?,?,'event_rsvp',?,'assistant')", [id, ana.id, JSON.stringify({ eventId: table, status })]); // module-review-ok: a fixture draft written the way proposeMemberDraft writes it
+      return id;
+    };
+    const read = async (id: string) => (await call("GET", "/api/agent/drafts", undefined, ana.token)).json.drafts.find((d: any) => d.id === id);
+    const yes = (id: string, body: Record<string, unknown>) => call("POST", `/api/agent/drafts/${id}/confirm`, body, ana.token);
+    const answers = async () => (await pool.query<any[]>("SELECT status FROM event_rsvps WHERE event_id = ? AND user_id = ?", [table, ana.id]))[0].map((r) => r.status); // module-review-ok: the e2e harness reading its own scratch schema
+
+    // Free: the draft carries no price at all.
+    const going = await draft("mdr-e2e-going");
+    expect(await read(going)).not.toHaveProperty("price");
+
+    // It gets a price. The read names it, in her language, and a maybe names none.
+    await priceIt(12);
+    expect((await read(going)).price).toEqual(named(12));
+    expect((await call("PUT", "/api/profile/locale", { locale: "es" }, ana.token)).status).toBe(200);
+    expect((await read(going)).price).toEqual(named(12, "es"));
+    expect((await call("PUT", "/api/profile/locale", { locale: "" }, ana.token)).status).toBe(200);
+    const maybe = await draft("mdr-e2e-maybe", "maybe");
+    expect(await read(maybe)).not.toHaveProperty("price");
+
+    // A yes that says no price, or another one, or another token: 409, nothing taken, and the draft waits on.
+    for (const body of [{}, { price: null }, { price: { ...named(12), seatPrice: 5 } }, { price: { ...named(12), seatToken: "another-token" } }]) {
+      const no = await yes(going, body);
+      expect([no.status, no.json.reason], no.text).toEqual([409, "price_changed"]);
+      expect(no.json.error).toBe(seatPriceChangedSentence("en"));
+    }
+    // The price moved after the card was read: the same, and the next read names the new one.
+    await priceIt(20);
+    expect((await yes(going, { price: named(12) })).json.reason).toBe("price_changed");
+    // The calendar page's own answer carries the price beside its button, and is held to it the same way.
+    const web = (body: Record<string, unknown>) => call("POST", `/api/events/${table}/rsvp`, { status: "going", ...body }, ana.token);
+    const stale = await web({ seatPrice: 12, seatToken: "credits" });
+    expect([stale.status, stale.json], stale.text).toEqual([409, { error: seatPriceChangedSentence("en"), reason: "price_changed" }]);
+    expect((await web({ seatPrice: 0, seatToken: null })).json.reason).toBe("price_changed");
+    expect(await answers()).toEqual([]);
+    expect(await balance()).toBe(start);
+    expect(await read(going)).toMatchObject({ status: "proposed", price: named(20) });
+
+    // A maybe takes nothing, so its yes needs no price.
+    expect((await yes(maybe, {})).status).toBe(200);
+    expect(await answers()).toEqual(["maybe"]);
+    // A yes her balance does not cover leaves that maybe standing, and the draft waiting.
+    await priceIt(5000);
+    const short = await yes(going, { price: named(5000) });
+    expect([short.status, short.json.reason], short.text).toEqual([409, "unpaid"]);
+    expect(await answers()).toEqual(["maybe"]);
+    expect(await read(going)).toMatchObject({ status: "proposed" });
+    await priceIt(20);
+    // A save while her yes waits on the gathering's row, after the route read the price: the yes still goes for the price it names.
+    const savedBehind = async (price: number, send: () => Promise<{ status: number; json: any; text: string }>) => {
+      const host = await pool.getConnection();
+      try {
+        await host.beginTransaction();
+        await host.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [table]); // module-review-ok: holding the gathering's row on this suite's scratch schema, as a host's save would
+        const sending = send();
+        await untilALockIsAwaited(pool);
+        await host.query("UPDATE events SET seat_price = ? WHERE id = ?", [price, table]); // module-review-ok: the host's save, on this suite's scratch schema
+        await host.commit();
+        return await sending;
+      } catch (err) {
+        await host.rollback().catch(() => undefined);
+        throw err;
+      } finally {
+        host.release();
+      }
+    };
+    const behind = await savedBehind(25, () => yes(going, { price: named(20) }));
+    expect([behind.status, behind.json.reason], behind.text).toEqual([409, "price_changed"]);
+    await priceIt(20);
+    const route = `/api/agent/v1/events/${table}/rsvp`;
+    const asked = await call("POST", route, { status: "going" }, vat.ana);
+    expect(asked.status, asked.text).toBe(202);
+    const late = await savedBehind(25, () => call("POST", route, { status: "going", confirm: true, confirmToken: asked.json.confirmToken, echo: asked.json.echo }, vat.ana));
+    expect([late.status, late.json.error], late.text).toEqual([409, "price_changed"]);
+    expect(await answers()).toEqual(["maybe"]);
+    expect(await balance()).toBe(start);
+    expect(await read(going)).toMatchObject({ status: "proposed" });
+    // The calendar page's price counts however it is written.
+    expect((await web({ seatPrice: "20", seatToken: "credits" })).json.reason).toBe("price_changed");
+    await priceIt(20);
+    // Her yes to the price as it is takes exactly that, and the draft is decided.
+    const done = await yes(going, { price: named(20) });
+    expect(done.status, done.text).toBe(200);
+    expect(await answers()).toEqual(["going"]);
+    expect(await balance()).toBe(start - 20);
+    expect(await read(going)).toBeUndefined();
+    // Given back, and taken again by a page that sends no price: answered and charged as the gathering asks.
+    expect((await call("DELETE", `/api/events/${table}/rsvp`, undefined, ana.token)).json.refunded).toBe(20);
+    const plain = await web({});
+    expect([plain.status, plain.json.charged], plain.text).toEqual([200, 20]);
+    expect(await balance()).toBe(start - 20);
+
+    // Off the calendar again, and her credits back, for the tests below.
+    expect((await call("DELETE", `/api/admin/events/${table}`)).status).toBe(200);
+    expect(await balance()).toBe(start);
   });
 
   it("stores a member key encrypted, returns last4 only, and answers on it with a member usage row (harm metrics 3 and 4)", async () => {
@@ -671,6 +860,34 @@ describe.skipIf(!DB_CONFIGURED)("the founder's agent drafts the map", () => {
     expect(["spent", "echo_mismatch"]).toContain(replay.json.error);
     const config = await call("GET", "/api/map/config", undefined, "");
     expect(config.json.scene, "the live map is untouched").toBeNull();
+  });
+
+  it("follows the map module: nobody while it is off, an admin's agent in preview, as the web's map does", async () => {
+    // Ana may not draft the land, which is a 403 while the map is open (above). A 404 for her is the module's answer.
+    const closed = { error: "module_disabled", module: "map" };
+    const set = async (lifecycle: string) =>
+      expect((await call("PUT", "/api/admin/modules/map/lifecycle", { lifecycle })).status, lifecycle).toBe(200);
+    try {
+      await set("off");
+      for (const [web, agent] of [[founderToken, vat.mapMaker], [ana.token, vat.anaMap]]) {
+        const page = await call("GET", "/api/map/draft", undefined, web);
+        const brief = await call("GET", "/api/agent/v1/map", undefined, agent);
+        expect([page.status, page.json]).toEqual([404, closed]);
+        expect([brief.status, brief.json]).toEqual([404, closed]);
+      }
+      const sent = await call("POST", "/api/agent/v1/map/draft", { scene }, vat.mapMaker);
+      expect([sent.status, sent.json]).toEqual([404, closed]);
+
+      await set("preview");
+      expect((await call("GET", "/api/agent/v1/map", undefined, vat.mapMaker)).status, "an admin's agent").toBe(200);
+      const member = await call("GET", "/api/agent/v1/map", undefined, vat.anaMap);
+      expect([member.status, member.json], "a member's agent").toEqual([404, closed]);
+    } finally {
+      await set("public");
+    }
+    // Open again, the same member is refused for the power she lacks, and the founder is served.
+    expect((await call("GET", "/api/agent/v1/map", undefined, vat.anaMap)).status).toBe(403);
+    expect((await call("GET", "/api/agent/v1/map", undefined, vat.mapMaker)).status).toBe(200);
   });
 
   it("is refused anywhere outside the agent surface, the masterplan's file included", async () => {

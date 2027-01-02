@@ -6,7 +6,8 @@
  * The desk's own parts and doors: PlayVoice through the admin door with this reader's sign-in
  * (`GET /api/admin/open-proposals/:id/voice/:noteId`), and StoredWordsSlot for "Write down the words", one recording
  * (`POST .../voice/:noteId/transcribe`). The server decides who hears a recording (it serves none to anyone else) and
- * who may write one down (`transcribeOn`, an admin's alone). "Transcribe all waiting" is the desk's one run
+ * who may write one down (`transcribeOn`, an admin's alone), and the same reader may ask for a written-down recording
+ * "In English" (`POST .../voice/:noteId/english`, the lead, 11 Dec 2026; StoredWords.tsx). "Transcribe all waiting" is the desk's one run
  * (`POST /api/admin/open-proposals/voice/transcribe-waiting`), offered on the Roles tab while any recording waits.
  */
 import { useState } from "react";
@@ -20,6 +21,7 @@ export function CardVoice({ id, first, voice, transcribeOn, token }: { id: strin
   const { t } = useLingui();
   const hear = (href: string) => fetch(href, { headers: authHeaders(token) });
   const writeDown = (noteId: string) => fetch(`${API_BASE}/admin/open-proposals/${encodeURIComponent(id)}/voice/${encodeURIComponent(noteId)}/transcribe`, { method: "POST", headers: authHeaders(token) });
+  const inEnglish = (noteId: string) => fetch(`${API_BASE}/admin/open-proposals/${encodeURIComponent(id)}/voice/${encodeURIComponent(noteId)}/english`, { method: "POST", headers: authHeaders(token) });
   const recordings = recordingsOf(voice.voice);
   let n = 0;
   return (
@@ -39,7 +41,7 @@ export function CardVoice({ id, first, voice, transcribeOn, token }: { id: strin
               <span className="gate-small">{label}</span>
               <PlayVoice href={r.href} seconds={r.seconds} label={label} fetcher={hear} />
               {r.clip?.words ? <span className="gate-small gate-voice-words">{r.clip.words}</span> : null}
-              <StoredWordsSlot href={r.href} written={voice.voice.written?.[r.id]} on={transcribeOn} poster={() => writeDown(r.id)} />
+              <StoredWordsSlot href={r.href} written={voice.voice.written?.[r.id]} on={transcribeOn} poster={() => writeDown(r.id)} englishPoster={transcribeOn ? () => inEnglish(r.id) : undefined} />
             </div>
           );
         })}

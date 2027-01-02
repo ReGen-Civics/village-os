@@ -19,7 +19,7 @@
  * and the card draws the Undo bar for that wait itself. It used to be mounted
  * in Admin only, so on the profile the wait showed nothing to stop it.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { HORIZONS, TIERS, type Horizon, type ReasonCode, type Tier } from "@shared/memberTasks";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, LABEL_CAPS, PANEL } from "@/components/sessions/roomUi";
 import { daysBetween } from "@shared/memberTasks";
@@ -39,6 +39,10 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { live as liveWords } from "@/components/seasonPlaces/liveWords";
 import MicInput from "@/components/form/MicInput";
+
+/** The card's small button and its small line, said once. */
+const Quiet = (p: ComponentProps<"button">) => <button type="button" className={BTN_QUIET} {...p} />;
+const Note = ({ children }: { children: ReactNode }) => <p className={`${HINT} mt-1`}>{children}</p>;
 
 const HORIZON_MSGS: Record<Horizon, MessageDescriptor> = {
   today: msg({ message: "Today", context: "your list card: heading over the tasks for today" }),
@@ -96,9 +100,9 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
         </span>
         {task.dueOn && <span className={HINT}><Trans context="YourListCard, span">Due {task.dueOn}</Trans></span>}
       </div>
-      {task.origin?.line && <p className={`${HINT} mt-1`}>{task.origin.line}</p>}
-      {task.requestedBy && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">Asked by {task.requestedBy}</Trans></p>}
-      {task.waitingForRole && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">This one belongs to a role nobody holds yet. A steward will see it.</Trans></p>}
+      {task.origin?.line && <Note>{task.origin.line}</Note>}
+      {task.requestedBy && <Note><Trans context="YourListCard, p">Asked by {task.requestedBy}</Trans></Note>}
+      {task.waitingForRole && <Note><Trans context="YourListCard, p">This one belongs to a role nobody holds yet. A steward will see it.</Trans></Note>}
       {task.privateDetail && (
         <p className={`${HINT} mt-1 whitespace-pre-line`}>
           <span className="font-semibold"><Trans context="YourListCard, span">Only you see this: </Trans></span>
@@ -107,16 +111,16 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
       )}
       <div className="mt-2 flex flex-wrap items-center gap-1">
         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onDone}><Trans context="YourListCard, button">It's done</Trans></button>
-        <button type="button" className={BTN_QUIET} disabled={busy} aria-expanded={sheet === "remove"} onClick={() => setSheet(sheet === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></button>
-        <button type="button" className={BTN_QUIET} disabled={busy} aria-expanded={sheet === "redirect"} onClick={() => setSheet(sheet === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Hand it on</Trans></button>
-        <button type="button" className={BTN_QUIET} disabled={busy} aria-pressed={!!task.memberPinned} onClick={onPin}>{task.memberPinned ? t({ message: "Unpin", context: "your list card: button, take a task off the top" }) : t({ message: "Pin to top", context: "your list card: button, keep a task at the top" })}</button>
+        <Quiet disabled={busy} aria-expanded={sheet === "remove"} onClick={() => setSheet(sheet === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></Quiet>
+        <Quiet disabled={busy} aria-expanded={sheet === "redirect"} onClick={() => setSheet(sheet === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Hand it on</Trans></Quiet>
+        <Quiet disabled={busy} aria-pressed={!!task.memberPinned} onClick={onPin}>{task.memberPinned ? t({ message: "Unpin", context: "your list card: button, take a task off the top" }) : t({ message: "Pin to top", context: "your list card: button, keep a task at the top" })}</Quiet>
         <label className="inline-flex items-center gap-1 text-sm text-foreground">
           <span className="sr-only"><Trans context="YourListCard, span">Tier</Trans></span>
           <select className="min-h-11 rounded-lg border border-border bg-background px-2 text-foreground" value={task.tier} disabled={busy} onChange={(e) => onTier(e.target.value as Tier)}>
             {TIERS.map((t) => <option key={t} value={t}>{TIER_WORDS[t]}</option>)}
           </select>
         </label>
-        <button type="button" className={BTN_QUIET} aria-expanded={why} onClick={() => setWhy((w) => !w)}><Trans context="YourListCard, button">Why this is here</Trans></button>
+        <Quiet aria-expanded={why} onClick={() => setWhy((w) => !w)}><Trans context="YourListCard, button">Why this is here</Trans></Quiet>
       </div>
       {why && (
         <ul className={`${HINT} mt-1 list-disc pl-5`}>
@@ -286,7 +290,7 @@ export default function YourListCard() {
       {undo && (
         <p className="mt-2 flex items-center gap-2 text-sm text-foreground" role="status">
           <Trans context="your list card: after a task is moved off the list, with its title">Moved "{undoTitle}" off your list.</Trans>
-          <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => act(() => undoTask(undo), () => setUndo(null))}><Trans context="YourListCard, button">Undo</Trans></button>
+          <Quiet disabled={busy} onClick={() => act(() => undoTask(undo), () => setUndo(null))}><Trans context="YourListCard, button">Undo</Trans></Quiet>
         </p>
       )}
 
@@ -295,8 +299,8 @@ export default function YourListCard() {
           <p className="text-sm text-foreground"><Trans context="YourListCard, p">{chosen.length} selected. The reason you pick applies to every task you selected.</Trans></p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => holdUndo(applyingWords, () => { void applyBulk("done"); }, bulkKey)}><Trans context="YourListCard, button">Done</Trans></button>
-            <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setBulk(bulk === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></button>
-            <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setBulk(bulk === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Redirect</Trans></button>
+            <Quiet disabled={busy} onClick={() => setBulk(bulk === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></Quiet>
+            <Quiet disabled={busy} onClick={() => setBulk(bulk === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Redirect</Trans></Quiet>
           </div>
           {bulk && (
             <ReasonSheet
@@ -316,7 +320,7 @@ export default function YourListCard() {
           <div key={h} className="mt-5">
             <h3 className={LABEL_CAPS}>{HORIZON_WORDS[h]}</h3>
             {tasks.length === 0 ? (
-              <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">Nothing here.</Trans></p>
+              <Note><Trans context="YourListCard, p">Nothing here.</Trans></Note>
             ) : (
               TIERS.map((tr) => {
                 const inTier = tasks.filter((t) => t.tier === tr);
@@ -350,14 +354,14 @@ export default function YourListCard() {
 
       <div className="mt-5 flex flex-wrap gap-2">
         {live.counts.hidden > 0 && (
-          <button type="button" className={BTN_QUIET} aria-pressed={showHidden} onClick={() => setShowHidden((s) => !s)}>
+          <Quiet aria-pressed={showHidden} onClick={() => setShowHidden((s) => !s)}>
             {showHidden ? t({ message: "Hide the extra tasks", context: "your list card: button, hide the extra tasks again" }) : t({ message: `Show hidden (${hiddenCount})`, context: "your list card: button, show the hidden tasks" })}
-          </button>
+          </Quiet>
         )}
         {live.removed.length > 0 && (
-          <button type="button" className={BTN_QUIET} aria-expanded={showRemoved} onClick={() => setShowRemoved((s) => !s)}>
+          <Quiet aria-expanded={showRemoved} onClick={() => setShowRemoved((s) => !s)}>
             <Trans context="YourListCard, button">Removed ({live.removed.length})
-          </Trans></button>
+          </Trans></Quiet>
         )}
       </div>
       {sharing !== null && (
@@ -374,7 +378,7 @@ export default function YourListCard() {
           {live.removed.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="min-w-0 flex-1">{t.title}</span>
-              <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => act(() => undoTask(t))}><Trans context="YourListCard, button">Bring it back</Trans></button>
+              <Quiet disabled={busy} onClick={() => act(() => undoTask(t))}><Trans context="YourListCard, button">Bring it back</Trans></Quiet>
             </li>
           ))}
         </ul>

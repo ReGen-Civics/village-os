@@ -47,8 +47,15 @@ export interface PlaceView {
  * an address naming one of those kinds (`?tab=submissions&type=contact`) opens the view and every other address keeps
  * opening the old tab (the coordinator, 30 Nov 2026: the Hall's "All forms" stays the full list). `params` are added to
  * the address the view opens with, so a view can tell an old tab's link from its own (the Ceiba's `from=setup`).
+ *
+ * `settings` is a place's part of a tab ANOTHER place serves: only an address naming one of those settings
+ * (`?tab=setup&setting=look.menu`) opens this view, with the params that setting stands for in its place, and every
+ * other address of the tab goes on to the place that serves it (the Library's Look and names, beside the Ceiba's road).
  */
-export type ServedView = string | { view: string; types?: readonly string[]; params?: Readonly<Record<string, string>> };
+export type ServedView =
+  | string
+  | { view: string; types?: readonly string[]; params?: Readonly<Record<string, string>>; settings?: undefined }
+  | { view: string; settings: Readonly<Record<string, Readonly<Record<string, string>>>> };
 
 export interface PlaceMeta {
   /** The place's own pages, in the order its row shows them, before its old tabs. */
@@ -57,6 +64,11 @@ export interface PlaceMeta {
   first?: string;
   /** The plaque's line under the place's name. Left out: what the place holds. */
   subtitle?: PlaceWords;
+  /**
+   * What the place's rail is, in a word or two: the button it folds behind on a phone (KitPage's `railName`). Left out,
+   * the rail stands open there (the Ceiba's trail, which is one line on a phone already).
+   */
+  rail?: PlaceWords;
   /**
    * Old Admin tabs this place now draws as one of its views, tab key to view key: `{ modules: "shelf" }`. In the
    * garden an old address (`?tab=modules&module=x`) opens that view, the rest of its address handed over as params,
@@ -93,6 +105,11 @@ export interface PlaceViewProps {
   token: string;
   onOpenTab: (tab: string) => void;
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /**
+   * Whether this viewer may open another of the place's views. Left out (an admin): every view. The member garden passes
+   * it, so a view can leave out a door to a page the place keeps for an admin (shared/gardenOpensTo.ts `views`).
+   */
+  mayOpen?: (view: string) => boolean;
 }
 
 const VIEW_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -270,17 +287,35 @@ export function hallFromReview(search: string): string {
 export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string; types?: readonly string[]; params?: Readonly<Record<string, string>> }>> = Object.fromEntries(
   (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>
     Object.entries(meta.serves ?? {})
-      .map(([tab, s]) => [tab, typeof s === "string" ? { view: s } : { view: s.view, types: s.types, params: s.params }] as const)
+      .flatMap(([tab, s]) => (typeof s === "string" ? [[tab, { view: s }] as const] : s.settings ? [] : [[tab, { view: s.view, types: s.types, params: s.params }] as const]))
       .filter(([, s]) => (meta.views ?? []).some((v) => v.key === s.view))
       .map(([tab, s]) => [tab, { place, ...s }] as const),
   ),
 );
 
+/** The settings of an old tab a place draws as one of its views (`ServedView.settings`), as `<tab>:<setting>`. */
+const SERVED_BY_SETTING: ReadonlyMap<string, OpenView> = new Map(
+  (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>
+    Object.entries(meta.serves ?? {}).flatMap(([tab, s]) =>
+      typeof s === "string" || !s.settings || !(meta.views ?? []).some((v) => v.key === s.view)
+        ? []
+        : Object.entries(s.settings).map(([setting, params]) => [`${tab}:${setting}`, { place, view: s.view, params }] as const),
+    ),
+  ),
+);
+
+/** Whether a place now draws this old tab whole as one of its views, so a list of pages names the view and not the tab. */
+export function servedWhole(tab: string): boolean {
+  return !!SERVED_BY_TAB[tab] && !SERVED_BY_TAB[tab].types;
+}
+
 /** In the garden, the view an old tab's address now opens, with the rest of that address as params; else null. */
 export function viewForTab(tab: string, search: string): OpenView | null {
+  const q = new URLSearchParams(search);
+  const panel = SERVED_BY_SETTING.get(`${tab}:${q.get("setting") ?? ""}`);
+  if (panel) return { ...panel, params: { ...restOf(q, ["tab", "setting"]), ...panel.params } };
   const served = SERVED_BY_TAB[tab];
   if (!served) return null;
-  const q = new URLSearchParams(search);
   // The old tab asked for by name (`desk=1`): a board's "decide it on its own page" link must reach the desk itself,
   // never the view that serves its kind, which would send the person back where they came from.
   if (q.get("desk") === "1") return null;

@@ -43,6 +43,18 @@ describe("Your move", () => {
     expect(screen.getByRole("heading", { name: "Your move" })).toBeTruthy();
   });
 
+  it("leaves out the text the card around it already opens as the one step, and keeps the others", async () => {
+    alignments.mockResolvedValue({ ok: true, data: { alignments: [row("Terms for Garden Steward", { aligned: false, mayAlign: true }, "/role-applications/a1"), row("Terms for Water Steward", { aligned: false, mayAlign: true }, "/role-applications/a2")] } });
+    render(<YourMoveCard embedded skipHref="/role-applications/a1" />);
+    await screen.findByRole("link", { name: /Align with Terms for Water Steward/ });
+    expect(screen.queryByRole("link", { name: /Garden Steward/ })).toBeNull();
+    alignments.mockResolvedValue({ ok: true, data: { alignments: [row("Terms for Garden Steward", { aligned: false, mayAlign: true }, "/role-applications/a1")] } });
+    cleanup();
+    render(<YourMoveCard embedded skipHref="/role-applications/a1" />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.querySelector("[data-your-move]")).toBeNull();
+  });
+
   it("draws nothing when nothing waits on you", async () => {
     alignments.mockResolvedValue({ ok: true, data: { alignments: [row("Done already", { aligned: true, mayAlign: false })] } });
     const { container } = render(<YourMoveCard />);

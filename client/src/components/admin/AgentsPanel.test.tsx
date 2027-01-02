@@ -15,6 +15,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AgentsPanel from "./AgentsPanel";
+import ApprovedWritesPanel from "./ApprovedWritesPanel";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -186,6 +187,43 @@ describe("the agent accounts panel", () => {
     // A write whose memory record was never queued still shows, from the event's own line.
     expect(region.textContent).toContain("Seated a member in a role (r-tend)");
     expect(region.textContent).toContain("Not queued");
+  });
+
+  it("says the changes stand and why the memory has no copy, and one press asks for them again", async () => {
+    const w = (over: object) => ({ ...WRITES[0], memoryReason: null, memoryNextAt: null, ...over });
+    let writes: any[] = [
+      w({ writeKey: "a", memory: "stopped", memoryReason: "needs_access", memoryError: "the service does not offer save_document yet" }),
+      w({ writeKey: "b", memory: "blocked", memoryReason: "needs_access", memoryError: "the service does not offer save_document yet", memoryNextAt: "2026-12-24T18:00:00.000Z" }),
+      w({ writeKey: "c", memory: "failed", memoryReason: "no_answer", memoryError: "refused: the service answered 503", memoryNextAt: "2026-12-24T19:00:00.000Z" }),
+    ];
+    const pressed: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/retry")) {
+        pressed.push(String(init?.method));
+        writes = writes.map((x) => ({ ...x, memory: "waiting", memoryReason: null, memoryError: null, memoryNextAt: null }));
+        return { ok: true, status: 200, json: async () => ({ queued: 3 }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ writes, memoryLink: "on" }) };
+    }));
+    render(<ApprovedWritesPanel password="tok" />);
+    const region = await screen.findByRole("region", { name: "Approved agent writes" });
+    expect(region.textContent).toContain("These changes were made and they stand. Only the copy in the memory is missing. Missing copies: 3.");
+    expect(region.textContent!.match(/The connection needs fuller access/g)).toHaveLength(1);
+    expect(region.textContent).toContain("Stopped after 20 tries");
+    expect(region.textContent).toContain("Needs fuller access");
+    expect(region.textContent).toContain("Still trying");
+    expect(region.textContent!.match(/Next try: /g)).toHaveLength(2);
+    expect(region.textContent).not.toContain("Trying again");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(region.textContent).toContain("The next send is within 15 minutes."));
+    expect(pressed).toEqual(["POST"]);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("says nothing is sent while the memory is not connected", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ writes: [{ ...WRITES[0], memory: "waiting" }], memoryLink: "not_connected" }) })));
+    render(<ApprovedWritesPanel password="tok" />);
+    expect(await screen.findByText("The memory is not connected, so nothing is sent until it is.")).toBeTruthy();
   });
 
   it("renders nothing for someone who is not an admin", async () => {

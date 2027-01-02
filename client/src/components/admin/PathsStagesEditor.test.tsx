@@ -77,7 +77,7 @@ describe("Admin, Paths & Stages", () => {
     await userEvent.click(resets[1]);
     expect(sage.value).toBe("Sage");
 
-    await userEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save all$/ }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toEqual({ paths: { steward: { label: "Keeper" } } });
     expect(await screen.findByRole("status")).toHaveTextContent(/Saved/);

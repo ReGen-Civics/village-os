@@ -93,7 +93,7 @@ const DENY: TreasuryPermit = (action, circleId) => `no: ${action} on ${circleId}
  * is driven in server/circleTreasury.e2e.test.ts; the refusal it produces is
  * proven below against a lookup that says no.
  */
-const PAYABLE = () => true;
+const PAYABLE = (id: string) => ({ id });
 
 let db: TestDb;
 let pool: mysql.Pool;
@@ -168,7 +168,7 @@ describe.skipIf(!configured)("a circle's treasury", () => {
     const spent = await spendTreasury(pool, {
       circleId, circleStatus: "active", tokenSlug: TOKEN,
       toUserId: "usr-paid", amountMinor: 300, actorId: null, note: "paid a member",
-      idempotencyKey: key("spend"), permit: ALLOW, memberExists: PAYABLE,
+      idempotencyKey: key("spend"), permit: ALLOW, findPayee: PAYABLE,
     });
     expect(spent.ok, spent.error).toBe(true);
     expect(await conservation()).toBe(0);
@@ -194,7 +194,7 @@ describe.skipIf(!configured)("a circle's treasury", () => {
     const r = await spendTreasury(pool, {
       circleId: "cons", circleStatus: "active", tokenSlug: TOKEN,
       toUserId: "usr-paid", amountMinor: 5_000, actorId: null, note: "more than it has",
-      idempotencyKey: key("over"), permit: ALLOW, memberExists: PAYABLE,
+      idempotencyKey: key("over"), permit: ALLOW, findPayee: PAYABLE,
     });
     expect(r.ok).toBe(false);
     expect(r.error).toContain("insufficient");
@@ -210,7 +210,7 @@ describe.skipIf(!configured)("a circle's treasury", () => {
       }),
       () => spendTreasury(pool, {
         circleId: "cons", circleStatus: "active", tokenSlug: TOKEN, toUserId: "usr-paid",
-        amountMinor: 10, actorId: null, note: "x", idempotencyKey: key("dspend"), permit: DENY, memberExists: PAYABLE,
+        amountMinor: 10, actorId: null, note: "x", idempotencyKey: key("dspend"), permit: DENY, findPayee: PAYABLE,
       }),
       () => returnTreasury(pool, {
         circleId: "cons", tokenSlug: TOKEN, amountMinor: 10, actorId: null,
@@ -236,7 +236,7 @@ describe.skipIf(!configured)("a circle's treasury", () => {
     const r = await spendTreasury(pool, {
       circleId: "cons", circleStatus: "active", tokenSlug: TOKEN, toUserId: ghost,
       amountMinor: 10, actorId: "usr-steward", note: "a typo", idempotencyKey: key("ghost"),
-      permit: ALLOW, memberExists: (id) => id !== ghost,
+      permit: ALLOW, findPayee: (id) => (id === ghost ? null : { id }),
     });
     expect(r.ok).toBe(false);
     expect(r.error).toContain("No member of this village");
@@ -269,7 +269,7 @@ describe.skipIf(!configured)("a circle's treasury", () => {
     const r = await spendTreasury(pool, {
       circleId: "issuance", circleStatus: "active", tokenSlug: TOKEN,
       toUserId: "usr-spend-target", amountMinor: 200, actorId: null, note: "paid",
-      idempotencyKey: key("nospend"), permit: ALLOW, memberExists: PAYABLE,
+      idempotencyKey: key("nospend"), permit: ALLOW, findPayee: PAYABLE,
     });
     expect(r.ok, r.error).toBe(true);
     expect(await issuanceNet(), "a treasury spend moves tokens that already exist").toBe(before);

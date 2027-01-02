@@ -44,6 +44,7 @@ export function noticePathHandoff(
     title: `${input.firstName} has been on the ${input.pathName} path for three weeks. Write to them.`,
     link: input.link ?? null,
     dedupeKey: pathHandoffKey(input.enrollmentId),
+    words: { key: "comms.pathHandoff", params: { firstName: input.firstName, pathName: input.pathName } },
   });
 }
 
@@ -58,5 +59,6 @@ export function noticeHostRecap(
     title: `${input.title} has ended. Write the recap while it is fresh.`,
     link: input.link ?? null,
     dedupeKey: `comms_host_recap:${input.eventId}:${input.occurrenceKey}`,
+    words: { key: "comms.hostRecap", params: { title: input.title } },
   });
 }

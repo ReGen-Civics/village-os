@@ -11,7 +11,7 @@
  */
 import { fillVars } from "@shared/pageContent/resolve";
 import type { PageVars } from "@shared/pageContent/types";
-import type { WordEntry } from "./wordIndex";
+import type { WordEntry } from "@/lib/pageWords/wordIndex";
 
 export const TOP = 20;
 

@@ -15,9 +15,12 @@ import {
   ONBOARDING_REFERENCES_MAX,
   parseReferenceList,
   parseShortlistAnswer,
+  sentToCircleOf,
   shortlistOf,
+  talkTurnOf,
   trackOf,
   trackStates,
+  type TalkTurn,
   type TrackFacts,
 } from "./applicantOnboarding";
 import { mayReadScorecards } from "./applicationReview";
@@ -259,6 +262,158 @@ describe("the stage track (six stages, the lead's order, 27 Nov 2026)", () => {
     expect(trackStates(facts({ shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: false }], interviews: [{ state: "scored", final: false }, { state: "open", final: false }] })).now).toBe("references");
     // Old "decision" after the final conversation reads Agreement.
     expect(trackStates(facts({ shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: true }], interviews: [{ state: "scored", final: false }, { state: "scored", final: true }] })).now).toBe("agreement");
+  });
+});
+
+/*
+ * WHOSE TURN IT IS (23 Dec 2026). An interviewer with no booking link read "the applicant books the first conversation" while
+ * the applicant's letter said "they write to you with times": each waited for the other. Every state below names somebody.
+ */
+describe("whose turn it is", () => {
+  const roles = { welcome: "Welcome Role", followup: "People and Operations", finalCall: "Lead Steward", anchorCircle: "Anchor Circle", placing: "Stewards" };
+  const base: TrackFacts = { decided: null, reviewStage: "invited", firstReplied: true, shortlist: null, refsAsked: false, refsGiven: false, references: [], interviews: [], sentToCircle: false, finalExpected: true };
+  const first = (turn: TalkTurn, over: Partial<TrackFacts> = {}) => trackOf({ ...base, interviews: [{ state: "open", final: false, role: "Hiring Role", turn }, { state: "waiting", final: false, role: "Community Role" }], ...over }, roles);
+
+  it("reads it from the time said, the link and who holds the role", () => {
+    const now = 1_000;
+    expect(talkTurnOf({ callAt: null, bookable: true, held: true }, now)).toBe("books");
+    expect(talkTurnOf({ callAt: null, bookable: false, held: true }, now)).toBe("writes");
+    expect(talkTurnOf({ callAt: 2_000, bookable: false, held: true }, now)).toBe("ahead");
+    expect(talkTurnOf({ callAt: 1_000, bookable: true, held: true }, now)).toBe("held");
+    // Nothing is booked before the role's review opens, with a link or without one; a time already said stands.
+    for (const bookable of [true, false]) expect(talkTurnOf({ callAt: null, opensAt: 2_000, bookable, held: true }, now)).toBe("opens");
+    expect(talkTurnOf({ callAt: null, opensAt: 1_000, bookable: false, held: true }, now)).toBe("writes");
+    expect(talkTurnOf({ callAt: 2_000, opensAt: 2_000, bookable: true, held: true }, now)).toBe("ahead");
+    // A link to a role nobody holds books a call with nobody.
+    expect(talkTurnOf({ callAt: 2_000, bookable: true, held: false }, now)).toBe("unheld");
+  });
+
+  it("a link to book: the applicant's turn, and the act stays the conversation", () => {
+    expect(first("books")).toMatchObject({ primary: "conversation", who: "The applicant", waits: "applicant", turn: "books", talk: "Hiring Role" });
+  });
+
+  it("no link: the interviewer's turn, told what the applicant was told and both ways out", () => {
+    const t = first("writes");
+    expect(t).toMatchObject({ who: "Hiring Role", waits: "team", turn: "writes" });
+    expect(t.next).toContain("The applicant is waiting for times to talk, because the first conversation has no booking link.");
+    expect(t.next).toContain("Give your times to Welcome Role, who can write to them, or add your booking link in your profile settings");
+    expect(t.next).not.toMatch(/The applicant books/);
+    // The welcoming role writes for itself: it is never sent to itself.
+    const own = trackOf({ ...base, interviews: [{ state: "open", final: false, role: "Welcome Role", turn: "writes" }] }, roles).next;
+    expect(own).toContain("Write to them with times from their card at the Gate");
+    expect(own).not.toContain("Give your times to");
+  });
+
+  it("before the role's review opens nobody is asked for a time, and no missing link is blamed", () => {
+    expect(first("opens")).toMatchObject({ who: "Hiring Role", waits: "day" });
+    expect(first("opens").next).toContain("Nothing is booked before this role's review opens.");
+    expect(first("opens").next).not.toMatch(/booking link|waiting for times/);
+  });
+
+  it("a booked call waits on nobody until its time, and is the interviewer's once it has passed", () => {
+    expect(first("ahead")).toMatchObject({ who: "Hiring Role", waits: "day" });
+    expect(first("held")).toMatchObject({ who: "Hiring Role", waits: "team" });
+    expect(first("held").next).toContain("has passed");
+  });
+
+  it("a conversation nobody can hold is the people's who place somebody in its role", () => {
+    const t = first("unheld");
+    expect(t).toMatchObject({ who: "Stewards", waits: "team", talk: "Stewards" });
+    expect(t.next).toContain("Nobody holds Hiring Role right now");
+  });
+
+  describe("beside the references", () => {
+    const refs = (turn: TalkTurn | null, over: Partial<TrackFacts> = {}) =>
+      trackOf({ ...base, shortlist: "yes", refsAsked: true, interviews: [{ state: "scored", final: false }, ...(turn ? [{ state: "open", final: false, role: "Community Role", turn }] : [])], ...over }, roles);
+    it("the applicant adds them and books; with no link the interviewer owes them times as well, and both are named", () => {
+      expect(refs("books")).toMatchObject({ primary: "wait_applicant", who: "The applicant", waits: "applicant" });
+      expect(refs("books").next).toContain("and books the next conversation");
+      const owed = refs("writes");
+      expect(owed).toMatchObject({ primary: "wait_applicant", who: "The applicant, and Community Role", waits: "team" });
+      expect(owed.next).toContain("because the next conversation has no booking link");
+      expect(owed.next).not.toMatch(/books the next conversation/);
+      // Nobody to hold it: whoever can place somebody is named for it, apart from the applicant (the card names each once).
+      expect(refs("unheld")).toMatchObject({ who: "The applicant, and Stewards", waits: "team", talk: "Stewards" });
+    });
+    it("never tells anybody to book a conversation there is none of", () => {
+      expect(refs(null).next).toBe("The applicant adds their references and refines their proposal, from their status page.");
+      expect(refs(null, { refsAsked: false }).next).not.toContain("book");
+    });
+    it("every reference followed up and a conversation still to write up: that conversation is the act, never the references again", () => {
+      const left = refs("held", { refsGiven: true, references: [{ followedUp: true }] });
+      expect(left).toMatchObject({ now: "references", primary: "conversation", who: "Community Role", waits: "team" });
+      // CONTROL: with one still open, following up is the act.
+      expect(refs("held", { refsGiven: true, references: [{ followedUp: false }] })).toMatchObject({ primary: "follow_up", waits: "team" });
+    });
+  });
+
+  it("the final conversation follows the same rule, and its applicant sends the proposal on", () => {
+    const gathered: TrackFacts = { ...base, shortlist: "yes", refsAsked: true, refsGiven: true, references: [{ followedUp: true }], interviews: [{ state: "scored", final: false }] };
+    const final = (turn: TalkTurn) => trackOf({ ...gathered, interviews: [...gathered.interviews, { state: "open", final: true, role: "Lead Steward", turn }] }, roles);
+    expect(final("books")).toMatchObject({ primary: "final_conversation", who: "The applicant", waits: "applicant" });
+    expect(final("writes")).toMatchObject({ primary: "final_conversation", who: "Lead Steward", waits: "team" });
+    expect(trackOf({ ...gathered, interviews: [...gathered.interviews, { state: "scored", final: true }] }, roles)).toMatchObject({ primary: "send_to_circle", waits: "applicant" });
+  });
+
+  describe("Agreement", () => {
+    const at = (over: Partial<TrackFacts> = {}) => trackOf({ ...base, shortlist: "yes", refsAsked: true, refsGiven: true, interviews: [{ state: "scored", final: true }], sentToCircle: true, ...over }, roles);
+    it("the circle's while its round is open, then the people's who accept proposals, whatever the round said", () => {
+      expect(at()).toMatchObject({ who: "The Anchor Circle", waits: "circle", primary: "decide" });
+      expect(at({ round: "open" })).toMatchObject({ who: "The Anchor Circle", waits: "circle" });
+      for (const round of ["consented", "objected", "lapsed", "no-other-holders"] as const) expect(at({ round }), round).toMatchObject({ who: "Stewards", waits: "team", primary: "decide" });
+      expect(at({ round: "consented" }).next).toContain("The circle consented.");
+      // Only a round that consented says so.
+      for (const round of ["objected", "lapsed", "no-other-holders"] as const) expect(at({ round }).next, round).not.toMatch(/consented/);
+    });
+    it("the applicant's while our counter-offer has something they have not answered", () => {
+      expect(at({ round: "open", offerWaits: true })).toMatchObject({ who: "The applicant", waits: "applicant", primary: "wait_applicant" });
+    });
+  });
+
+  it("before the role's review opens nothing in our review waits on the team, and the act is still there to take early", () => {
+    const opensAt = 2_000;
+    for (const [facts, primary] of [
+      [{ reviewStage: "review" }, "review"],
+      [{ reviewStage: null, firstReplied: false }, "first_reply"],
+      [{ interviews: [{ state: "scored", final: false }] }, "shortlist"],
+    ] as Array<[Partial<TrackFacts>, string]>) {
+      const t = trackOf({ ...base, ...facts, opensAt }, roles);
+      expect(t, primary).toMatchObject({ now: "review", primary, waits: "day" });
+      expect(t.next, primary).toMatch(/^This role's review has not opened yet, and nothing is booked before it does\. /);
+    }
+    // CONTROL: past our review the window has no say, and a no is decided whatever the day.
+    expect(trackOf({ ...base, shortlist: "yes", refsAsked: false, opensAt }, roles)).toMatchObject({ primary: "ask_references", waits: "team" });
+    expect(trackOf({ ...base, shortlist: "no", opensAt }, roles)).toMatchObject({ primary: "decide", waits: "team" });
+  });
+
+  it("our review, the first reply, the shortlist and the references ask are the team's", () => {
+    expect(trackOf({ ...base, reviewStage: "review" }, roles)).toMatchObject({ primary: "review", waits: "team", turn: null });
+    expect(trackOf({ ...base, reviewStage: null, firstReplied: false }, roles)).toMatchObject({ primary: "first_reply", waits: "team" });
+    expect(trackOf({ ...base, interviews: [{ state: "scored", final: false }] }, roles)).toMatchObject({ primary: "shortlist", waits: "team" });
+    expect(memberTrackOf({ decided: null, refsAsked: true, refsGiven: false, references: [] })).toMatchObject({ waits: "applicant", turn: null });
+  });
+});
+
+/*
+ * A ROLE THAT NAMES NO CONVERSATIONS (23 Dec 2026): our review's yes sends the proposal to the circle. The page and the board
+ * asked to shortlist what the circle already had.
+ */
+describe("straight to the circle, for a role with no conversations", () => {
+  const steps = (...kinds: Array<[string, number]>) => kinds.map(([kind, at]) => ({ kind, at }));
+  it("is read from the send, or for one answered before the send was stamped, from the round our review's yes opened", () => {
+    expect(sentToCircleOf(steps(["confirmed", 1], ["scores_in", 1], ["review", 5], ["to_circle", 5], ["consent", 5]), [])).toBe(true);
+    expect(sentToCircleOf(steps(["confirmed", 1], ["scores_in", 1], ["review", 5], ["consent", 5]), [])).toBe(true);
+    // CONTROLS: the round a village opens as the address confirms is no send, and our review alone is none.
+    expect(sentToCircleOf(steps(["confirmed", 1], ["scores_in", 1], ["consent", 1]), [])).toBe(false);
+    expect(sentToCircleOf(steps(["confirmed", 1], ["consent", 1], ["review", 5]), [])).toBe(false);
+    // With conversations, our review's yes is an invitation and nothing more.
+    expect(sentToCircleOf(steps(["confirmed", 1], ["review", 5], ["consent", 5]), [{ state: "open", final: false }])).toBe(false);
+  });
+  it("stands at Agreement, with the stages that never happened skipped", () => {
+    const f: TrackFacts = { decided: null, reviewStage: "invited", firstReplied: true, shortlist: null, refsAsked: false, refsGiven: false, references: [], interviews: [], sentToCircle: true, finalExpected: true };
+    expect(trackStates(f)).toEqual({ now: "agreement", state: { received: "done", review: "done", references: "skipped", final_interview: "skipped", agreement: "now", start: "later" } });
+    // CONTROL: sent after its conversations, References happened.
+    expect(trackStates({ ...f, shortlist: "yes", refsAsked: true, refsGiven: true, interviews: [{ state: "scored", final: false }, { state: "scored", final: true }] }).state).toMatchObject({ references: "done", final_interview: "done" });
   });
 });
 

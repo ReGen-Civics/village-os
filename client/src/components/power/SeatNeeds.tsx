@@ -64,9 +64,11 @@ export default function SeatNeeds({
 
   if (tags === null && !canEdit) return null;
   const rows = tags ?? [];
+  // No box of its own (23 Dec 2026): the host draws a line above this and takes it away when nothing comes back, and both
+  // the chips and the picker draw nothing until they have something.
   return (
-    <div className="space-y-3">
-      <NeedChips tags={rows} />
+    <>
+      <NeedChips tags={rows} className={canEdit ? "mb-3" : ""} />
       {canEdit && (
         <NeedTagPicker
           subjectType="role"
@@ -75,6 +77,6 @@ export default function SeatNeeds({
           onChanged={setTags}
         />
       )}
-    </div>
+    </>
   );
 }

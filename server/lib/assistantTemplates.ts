@@ -29,6 +29,7 @@
 import { villageTimezone } from "./villageReaders";
 import { renderCanvasAnswers, renderCanvasLibrary, renderMatrixRows } from "./companionCanvas";
 import { canvasMoonLine } from "../../shared/canvasRevisit";
+import { civilDateKey } from "../../shared/lunar";
 
 /** The organize route's response shape, so the client renders it unchanged. */
 export interface Rendered {
@@ -143,6 +144,20 @@ function briefDay(dateKey: unknown): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(d);
 }
 
+/**
+ * The village's date for a sky or season mark. Each is stored as an instant: a
+ * moon at the moment it happens, a season at the village's own midnight.
+ */
+function markDay(startsAt: unknown, timeZone: string): string {
+  const at = new Date(String(startsAt ?? ""));
+  if (Number.isNaN(at.getTime())) return "";
+  try {
+    return briefDay(civilDateKey(at, timeZone));
+  } catch {
+    return briefDay(civilDateKey(at, "UTC"));
+  }
+}
+
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -236,7 +251,7 @@ export function renderWeeklyBrief(input: unknown): RenderedBrief | null {
       list.slice(0, 10).map((m: any) => {
         const title = String(m?.title ?? "").trim();
         if (!title) return "";
-        const day = briefDay(String(m?.startsAt ?? "").slice(0, 10));
+        const day = markDay(m?.startsAt, timeZone);
         return day ? `${title}, ${day}.` : "";
       }),
     );

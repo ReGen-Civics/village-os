@@ -347,7 +347,8 @@ export interface PathFacts {
   applications: ApplicationFacts[];      // seat_applications of this account, not seated
   seatings: SeatingFacts[];              // live or lapsed this season, member holder rows only
   agentsKept: SeatingFacts[];            // seatings where keeper_user_id = this account (#1174)
-  onboarding: { title: string; dueOn: string; next: { title: string; dueOn: string } | null } | null;
+  onboarding: { title: string; dueOn: string; next: FirstDaysStep | null; then?: FirstDaysStep | null } | null;   // the step the days stand on, whoever walks it, and theirs after one of ours (23 Dec 2026)
+  termsWaiting?: Array<{ href: string; roleIds: string[] }>;   // role terms left to align with, read in somebody's first days only (23 Dec 2026)
   moon: { today: string; walkthroughDay: string; sendBy: string; recap: "none" | RecapStatus; returnedNote: boolean } | null;
   sessionLive: { href: string; circle: string } | null;   // a room OPEN now, never the next meeting
   tasksDue: { count: number; nextDue: string } | null;     // due within two days
@@ -376,6 +377,8 @@ export interface ApplicationFacts {
 }
 export interface SeatingFacts {
   roleId: string; role: string;
+  startedOn: string | null;                               // the day they first took the role up; a renewal does not begin it again (23 Dec 2026)
+  heldFrom?: string | null;                               // the day they first held any role here
   termEndsOn: string | null;
   warningOpen: boolean;                                   // the term_expiring window (stewardship.ts)
   lapsed: boolean;
@@ -411,18 +414,18 @@ First match wins. A rule's `when` is exact; "account" means `person.kind === "ac
 | 2 | `leaving` | account, `exit` not null | ours | `path.leaving.step` → "Your leaving is with us. Read how it goes" | `/exit-policy` | `path.leaving.after` → "We write to you when it is settled." |
 | 3 | `session-live` | account, `sessionLive` not null | yours | `path.sessionLive.step` → "Join the {circle} session now" | `sessionLive.href` | `path.sessionLive.after` → "What you carry out of the room lands on your task board." |
 | 4 | `terms-to-answer` | any proposal `confirmed` with `termsToAnswer` | yours | `path.termsToAnswer.step` → "Read the terms we changed and answer" | `statusHref` | `path.termsToAnswer.after` → "We read your answer, then adopt or talk again." |
-| 5 | `agreements` | account, an application `adopted` with steps | yours | `path.agreements.<step>` → confidentiality: "Align with the confidentiality agreement"; membership: "Align with the membership letter"; terms: "Align with your role's terms" | the step's href; confidentiality → `/profile#before-you-start` | if `firstDay` after today: `path.agreements.afterDay` → "Your role as {role} starts on {day}." Else `path.agreements.afterNow` → "Your role as {role} starts once the last one is aligned." |
+| 5 | `agreements` | account, an application `adopted` with steps; or, in the first days, `termsWaiting` for a role they hold already (23 Dec 2026) | yours | `path.agreements.<step>` → confidentiality: "Align with the confidentiality agreement"; membership: "Align with the membership letter"; terms: "Align with your role's terms" | the step's href; confidentiality → `/profile#before-you-start` | if `firstDay` after today: `path.agreements.afterDay` → "Your role as {role} starts on {day}." Else `path.agreements.afterNow` → "Your role as {role} starts once the last one is aligned." For a role that has started: `path.agreements.afterStarted` → "They are the last thing to agree." |
 | 6 | `held-for-seat` | account, an application `held-full` (with steps, rule 5 matched first) | ours | `path.heldForSeat.step` → "Read the terms you agreed for {role}" | `/role-applications/:id` | `path.heldForSeat.after` → "Every place in {role} is filled. Your role starts when one opens, and we tell you the day." |
 | 7 | `start-day` | account, an application `adopted`, no steps, `firstDay` after today | yours | `path.startDay.step` → "Get to know {role} before it starts" | `/role-applications/:id` | `path.startDay.after` → "Your role starts on {day}." |
 | 8 | `invitation` | token, proposal `adopted`, `invite` unused, `until` not passed, not `ownAccountAtAdoption` | yours | `path.invitation.step` → "Make your account with the invitation in your email" | none (the link lives only in the email) | `path.invitation.after` → "It works until {day}." |
 | 9 | `invitation-ran-out` | token, proposal `adopted`, `invite` unused and `until` passed | ours | `path.invitationRanOut.step` → "Ask us for a new invitation" | the status page's ask door (new, see 6.7) | `path.invitationRanOut.after` → "We send a new one to the same address." |
 | 10 | `adopted-sign-in` | token, proposal `adopted`, `ownAccountAtAdoption` | yours | `path.adoptedSignIn.step` → "Sign in to see your role" | `/login?next=/profile` | none |
 | 11 | `recap-returned` | account, `moon.recap === "returned"` | yours | `path.recapReturned.step` → "Your moon recap came back with a note" | `/profile#my-moon` | none |
-| 12 | `recap-due` | account, a live seating, `moon` not null, `today` ≥ `walkthroughDay`, `today` ≤ `sendBy`, recap `none` or `draft` | yours | `path.recapDue.step` → "Send your moon recap" | `/profile#my-moon` | `path.recapDue.after` → "Send it by {weekday} {day}." |
+| 12 | `recap-due` | account, a live seating, some role held before `walkthroughDay` (`recapAsks`, 23 Dec 2026), `moon` not null, `today` ≥ `walkthroughDay`, `today` ≤ `sendBy`, recap `none` or `draft` | yours | `path.recapDue.step` → "Send your moon recap" | `/profile#my-moon` | `path.recapDue.after` → "Send it by {weekday} {day}." |
 | 13 | `term-ending` | account, a seating with `warningOpen`, not `lapsed`, not `renewing` | yours | `path.termEnding.step` → "Say whether you carry on as {role}" | `/season-plans/mine?renew={roleId}` | `path.termEnding.after` → "Your term ends on {day}." |
 | 14 | `lapsed` | account, a seating `lapsed`, not `renewing` | yours | `path.lapsed.step` → "Your term as {role} has ended. Say whether you carry on" | `/season-plans/mine?renew={roleId}` | `path.lapsed.after` → "The village can seat you again for another term." |
 | 15 | `agent-term-ending` | account, an `agentsKept` seating with `warningOpen` or `lapsed`, not `renewing` | yours | `path.agentTermEnding.step` → "Say whether {agent} carries on as {role}" | `/season-plans/mine?renew={roleId}` | `path.termEnding.after` |
-| 16 | `first-days` | account, `onboarding.next` not null | yours | `path.firstDays.step` → "Next in {title}: {item}" | `/profile#onboarding` | `path.firstDays.after` → "Due on {day}." (the item's `dueOn`) |
+| 16 | `first-days` | account, `onboarding.next` not null: the earliest open step, whoever walks it (`standingStep`, `shared/onboardingPath.ts`; 23 Dec 2026) | yours, or ours for a step of ours | `path.firstDays.step` → the item itself | `/profile#onboarding` | who, when and which day (`firstDaysLine`): "With Wren today, day 1 of our first 14 days. Then, by Friday: ..." or "By Friday, day 3 of our first 14 days." |
 | 17 | `task-due` | account, `tasksDue` not null | yours | `path.taskDue.step` → "A task of yours is due {dayWords}" | `/profile#my-tasks` | none |
 | 18 | `in-review` | any proposal `confirmed` (token or account) | ours | `path.inReview.step` → "While we read it, take a quest" | `/quests` | by `step`: first_reply → `path.inReview.firstReply` "The role that welcomes people writes to you by {day}."; interview → `path.inReview.interview` "Your conversation with {withRole} is next. We arrange a time with you."; consent → `path.inReview.consent` "The circle answers by {day}." (no day: the same line without "by {day}", key `consentNoDay`) |
 | 19 | `declined` | token, proposal `declined` | nobody | `path.declined.step` → "Stay close: take a quest" | `/quests` | if `nextSeason`: `path.declined.after` → "You can propose again for {season}, from {day}." |
@@ -431,7 +434,7 @@ First match wins. A rule's `when` is exact; "account" means `person.kind === "ac
 | 22 | `training` | account, not `trained`, holds no live seating | yours | `path.training.step` → "Finish your community training" | `/training` | none |
 | 23 | `membership-waiting` | account, `joining === "waiting"`, holds no live seating | ours | `path.membershipWaiting.step` → "Your {commitment} is with us. Take a quest while you wait" | `/quests` | none |
 | 24 | `membership` | account, `joining === "unsigned"` | yours | `path.membership.step` → "Sign the {commitment}" | `/love-letter` | none |
-| 25 | `holder-moon` | account, a live seating, `moon` not null | yours | `path.holderMoon.step` → "Add this moon's work to your recap" | `/profile#my-moon` | `path.holderMoon.after` → "We walk through it together on {weekday} {day}." (walkthrough day) |
+| 25 | `holder-moon` | account, a live seating, some role held before `walkthroughDay`, `moon` not null | yours | `path.holderMoon.step` → "Add this moon's work to your recap" | `/profile#my-moon` | `path.holderMoon.after` → "We walk through it together on {weekday} {day}." (walkthrough day, said only until it has passed) |
 | 26 | `first-quest` | account, no claims | yours | `path.firstQuest.step` → "Take your first quest" | `/quests` | none |
 | 27 | `finish-quest` | account, a claim `claimed` or `submitted` | yours | `path.finishQuest.step` → "Turn in your quest" | `/quests` | none |
 | 28 | `thank` | account, gratitude left this cycle | yours | `path.thank.step` → "Thank someone this cycle" | `/gratitude` | none |
@@ -489,8 +492,7 @@ Spanish drafts (tú, every line marked for a native reader, as `shared/applicant
 | `path.heldForSeat.after` | Every place in {role} is filled. Your role starts when one opens, and we tell you the day. | Todos los lugares de {role} están ocupados. Tu rol empieza cuando se abra uno, y te avisamos el día. |
 | `path.startDay.step` | Get to know {role} before it starts | Conoce {role} antes de empezar |
 | `path.startDay.after` | Your role starts on {day}. | Tu rol empieza el {day}. |
-| `path.firstDays.step` | Next in {title}: {item} | Lo siguiente en {title}: {item} |
-| `path.firstDays.after` | Due on {day}. | Para el {day}. |
+| `path.firstDays.*` | rewritten 23 Dec 2026 | read `PATH_WORDS` in `shared/yourPath.ts` |
 | `path.taskDue.step` | A task of yours is due {dayWords} | Tienes una tarea para {dayWords} |
 | `path.holderMoon.step` | Add this moon's work to your recap | Agrega el trabajo de esta luna a tu resumen |
 | `path.holderMoon.after` | We walk through it together on {weekday} {day}. | Lo repasamos juntos el {weekday} {day}. |
@@ -505,6 +507,7 @@ Spanish drafts (tú, every line marked for a native reader, as `shared/applicant
 | `path.sessionLive.step` | Join the {circle} session now | Únete ahora a la sesión de {circle} |
 | `path.sessionLive.after` | What you carry out of the room lands on your task board. | Lo que te llevas de la sala queda en tu tablero de tareas. |
 | `path.proposeWindow.step` | Propose your roles for next season | Propón tus roles para la próxima temporada |
+| `path.proposeWindow.stepNow` | Propose your roles for this season | Proponga sus roles para esta temporada |
 | `path.proposeWindow.after` | The window closes on {day}. | El plazo cierra el {day}. |
 | `path.declined.step` | Stay close: take a quest | Quédate cerca: toma una misión |
 | `path.declined.after` | You can propose again for {season}, from {day}. | Puedes proponer de nuevo para {season}, desde el {day}. |

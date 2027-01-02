@@ -6,10 +6,13 @@
  *   POST /api/admin/letter-drafts/:id/send     a person sends it, through the village's mail door
  *   POST /api/admin/letter-drafts/:id/discard  a person throws it away
  *
- * EVERY LETTER HERE IS TO AN APPLICANT: the connector drafts only a first reply or a decision letter, each naming
+ * THE LETTERS TO APPLICANTS: the connector drafts a first reply or a decision letter, each naming
  * its application (`parseLetter`, shared/agentProposals.ts). So a person holding the role that welcomes people (Rye,
  * 29 Nov 2026: "full ability to ... send replies"; server/lib/onboardingRole.ts) reads, edits, sends and discards the
  * letters that name an application, beside the admins. A letter naming none stays an admin's. Never an agent.
+ *
+ * One more since 25 Dec 2026: a reply to somebody who sent a form (`sub-`). It is handled only by a person who could write
+ * to that sender themselves (shared/formLetter.ts), so it is no road around who opens a form.
  *
  * SENDING IS A PERSON'S ACT. The connector drafts into the queue and has no tool
  * for any route here; these paths are on the always-a-person list
@@ -29,11 +32,14 @@ import { editWaitingLetter, listAllWaitingLetters, proposalById, resolveProposal
 import { plainLetterHtml } from "../lib/letterHtml";
 import { SEND_WORDS, letterTitle, parseLetterEdit, splitLetterTitle } from "../../shared/agentProposals";
 import { kindOfRef } from "../../shared/applicationReview";
+import { formLetterKey, formLetterNonce, isFormRef } from "../../shared/formLetter";
+import { formIdOf } from "../../shared/gateInbound";
+import { answersFormsWith, formToWriteTo, recordFormLetter } from "../lib/formLetter";
 import { welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
 import { stampFirstReply } from "../lib/applicationReview";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members" | "guardCapability"> & {
   postEmail: (email: OutgoingEmail) => Promise<PostResult>;
   escapeHtml: (s: string) => string;
 };
@@ -44,6 +50,8 @@ export function register(app: Express, deps: Deps): void {
   // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
   app.use([...APPLICANT_DOOR_PREFIXES.letterDrafts], applicantDoorGuard(deps));
   const { authedUser, getPool, isAdmin, overLimit, members, postEmail, escapeHtml } = deps;
+
+  const formWriter = { getPool, isAdmin, answersForms: answersFormsWith(deps.guardCapability) };
 
   /** A letter that names an application, which the welcoming role may handle (`kindOfRef`: op- or sa-). */
   const toAnApplicant = (p: Pick<StoredProposal, "applicationRef">): boolean => !!p.applicationRef && kindOfRef(p.applicationRef) !== null;
@@ -66,10 +74,17 @@ export function register(app: Express, deps: Deps): void {
     return { user, all };
   }
 
+  /**
+   * Whether this reader may handle this letter. One to somebody who sent a form asks the one rule for that
+   * (shared/formLetter.ts), of an admin too; any other is an admin's, or the welcoming role's where it names an application.
+   */
+  const handles = async (req: any, who: { user: any; all: boolean }, p: StoredProposal): Promise<boolean> =>
+    isFormRef(p.applicationRef) ? !!(await formToWriteTo(formWriter, req, who.user, String(p.applicationRef))) : who.all || (await mayHandle(p, String(who.user.id)));
+
   /** The waiting letter by id, when this reader may handle it; a letter they may not reads as missing. */
-  const waitingLetter = async (id: string, all: boolean, readerId: string): Promise<StoredProposal | null> => {
-    const p = await proposalById(getPool(), id);
-    return p && p.kind === "letter" && p.status === "waiting" && (all || ((await mayHandle(p, readerId)))) ? p : null;
+  const waitingLetter = async (req: any, who: { user: any; all: boolean }): Promise<StoredProposal | null> => {
+    const p = await proposalById(getPool(), String(req.params.id ?? ""));
+    return p && p.kind === "letter" && p.status === "waiting" && (await handles(req, who, p)) ? p : null;
   };
 
   /**
@@ -88,7 +103,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const all = await listAllWaitingLetters(pool);
     const letters: typeof all = [];
-    for (const l of all) if (who.all || (await mayHandle(l, String(who.user.id)))) letters.push(l);
+    for (const l of all) if (await handles(req, who, l)) letters.push(l);
     const out = [];
     for (const l of letters) {
       const to = l.applicationRef ? await recipientFor(pool, members, l.applicationRef) : null;
@@ -112,7 +127,7 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     const edit = parseLetterEdit(req.body);
     if (!edit.ok) return res.status(400).json({ error: "bad_request", message: edit.error });
-    const p = await waitingLetter(String(req.params.id ?? ""), who.all, String(who.user.id));
+    const p = await waitingLetter(req, who);
     if (!p) return res.status(404).json({ error: "not_found" });
     const { kind } = splitLetterTitle(p.title);
     if (!(await editWaitingLetter(getPool(), p.id, letterTitle(kind, edit.subject), edit.text))) return res.status(409).json({ error: "not_waiting" });
@@ -125,8 +140,9 @@ export function register(app: Express, deps: Deps): void {
     const { user } = who;
     if (await overLimit(`letter-send:${String(user.id)}`, 30, 10 * 60_000)) return res.status(429).json({ error: "too_many" });
     const pool = getPool();
-    const p = await waitingLetter(String(req.params.id ?? ""), who.all, String(who.user.id));
+    const p = await waitingLetter(req, who);
     if (!p || !p.applicationRef) return res.status(404).json({ error: "not_found" });
+    const formId = formIdOf(p.applicationRef);
     const to = await recipientFor(pool, members, p.applicationRef);
     if (!to) return res.status(409).json({ error: "no_address", message: SEND_WORDS.noAddress });
     // The suppression list is asked here, for every kind of address, because the letter goes out as a reply to the applicant.
@@ -135,9 +151,10 @@ export function register(app: Express, deps: Deps): void {
     const text = p.body ?? "";
     const firstName = to.name ? to.name.trim().split(/\s+/)[0] : "";
     const sent = await postEmail({
-      idempotencyKey: `letter-draft:${p.id}`,
+      // A letter to a form's sender is filed under the form, where its card and its story look for it.
+      idempotencyKey: formId ? formLetterKey(formId, formLetterNonce(p.id)) : `letter-draft:${p.id}`,
       kind: "essential",
-      origin: "role.letter",
+      origin: formId ? "form.personal" : "role.letter",
       to: { email: to.email, ...(firstName ? { name: firstName } : {}), ...(to.userId ? { userId: to.userId } : {}) },
       subject,
       html: plainLetterHtml(text), // every address a link (server/lib/letterHtml.ts)
@@ -150,13 +167,14 @@ export function register(app: Express, deps: Deps): void {
     if (kind === "first_reply" && kindOfRef(p.applicationRef) === "open") {
       await stampFirstReply({ getPool, now: () => new Date() }, p.applicationRef, String(user.id)).catch((e) => console.warn("[letters] the first reply was sent and not recorded for %s", p.applicationRef, e));
     }
+    if (formId) await recordFormLetter(pool, formId, p.id, String(user.id)).catch((e) => console.warn("[letters] a letter to a form's sender was sent and not recorded for %s", p.applicationRef, e));
     await recordEvent(pool, {
       kind: "letter_sent",
-      text: "A drafted letter to an applicant was sent by a person.",
+      text: formId ? "A drafted letter to somebody who sent a form was sent by a person." : "A drafted letter to an applicant was sent by a person.",
       actorUserId: String(user.id),
       actorKind: "human",
-      entityType: "application",
-      entityRef: p.applicationRef,
+      entityType: formId ? "submission" : "application",
+      entityRef: formId ?? p.applicationRef,
       audience: "admin",
     });
     res.json({ success: true, message: SEND_WORDS.sent });
@@ -165,7 +183,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/letter-drafts/:id/discard", async (req, res) => {
     const who = await admin(req, res);
     if (!who) return;
-    const p = await waitingLetter(String(req.params.id ?? ""), who.all, String(who.user.id));
+    const p = await waitingLetter(req, who);
     if (!p) return res.status(404).json({ error: "not_found" });
     if (!(await resolveProposal(getPool(), p.id, "dismissed", String(who.user.id)))) return res.status(409).json({ error: "not_waiting" });
     res.json({ success: true });

@@ -6,6 +6,9 @@
  * agent says was approved: its statement, never a fact. Only you see these, and only you press them. A card waits an
  * hour for you, and a Yes stays good an hour after you press it (`YES_GOOD_FOR_MS`).
  *
+ * An agent's ask to move an application on (shared/moveOnAsk.ts) draws its own card: its Yes waits ten seconds for Undo,
+ * then the person's own session makes the move (./MoveOnAskCard.tsx).
+ *
  * Draws nothing for a person with nothing waiting, or whom the read refuses.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +17,55 @@ import { toast } from "sonner";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H2, HINT, TILE } from "@/components/journey/look";
 import { authToken } from "@/lib/gameApi";
 import type { AgentConfirmation } from "@shared/agentWriteConfirm";
+import { emailReplies } from "@shared/campReplies";
+import MoveOnAskCard from "./MoveOnAskCard";
+import WeekAsked, { RepliesAsked, newWeek } from "./WeekAsked";
+
+interface Reword { where: string; was: string; now: string }
+/** A write that only changes texts, each from what it says to what it should say (shared/campTexts.ts), or null. */
+function rewords(body: unknown): Reword[] | null {
+  const b = (body && typeof body === "object" ? body : {}) as { changes?: unknown };
+  if (Object.keys(b).join() !== "changes" || !Array.isArray(b.changes) || b.changes.length === 0) return null;
+  const plain = (c: unknown): c is Reword => !!c && typeof c === "object" && Object.keys(c).sort().join() === "now,was,where" && Object.values(c).every((v) => typeof v === "string");
+  return b.changes.every(plain) ? b.changes : null;
+}
+
+/** Old words beside new ones, as they read, so a yes to a long text is a yes to what it says. */
+function Rewords({ changes }: { changes: Reword[] }) {
+  const { t } = useLingui();
+  return (
+    <ul className="mt-2 grid gap-3">
+      {changes.map((c) => (
+        <li key={c.where} className="rounded-lg bg-muted p-3">
+          <p className="break-words font-mono text-xs text-muted-foreground">{c.where}</p>
+          <p className="mt-2 text-xs font-semibold text-foreground">{t({ message: "It will say", context: "agent confirmations, the new words of a text" })}</p>
+          <p className="whitespace-pre-line break-words text-sm text-foreground">{c.now}</p>
+          <p className="mt-2 text-xs font-semibold text-foreground">{t({ message: "It says now", context: "agent confirmations, the old words of a text" })}</p>
+          <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{c.was || t({ message: "Nothing yet", context: "agent confirmations, a text that is empty now" })}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
+ * whose changes the card did not show. A change of words stands open, old beside new, and so do a camp's new week and
+ * the answers its guests gave by email.
+ */
+function WriteExactly({ method, path, body }: { method: string | null; path: string | null; body: unknown }) {
+  const empty = body == null || (typeof body === "object" && Object.keys(body as object).length === 0);
+  const [changes, week, replies] = [rewords(body), newWeek(body), emailReplies(body)];
+  return (
+    <details className={HINT} data-testid="agent-confirmation-exact" open={!!(changes || week || replies)}>
+      <summary className="cursor-pointer">
+        <Trans context="your work: agent's yes, what is sent exactly">What is sent, exactly</Trans>
+      </summary>
+      {method && path ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{method} {path}</p> : null}
+      {changes ? <Rewords changes={changes} /> : week ? <WeekAsked {...week} /> : replies ? <RepliesAsked replies={replies} /> : empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
+    </details>
+  );
+}
 
 export default function AgentConfirmations({ headers }: { headers: () => Record<string, string> }) {
   const { t } = useLingui();
@@ -68,7 +120,11 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
         </p>
       </div>
       <ul className="space-y-3">
-        {waiting.map((c) => (
+        {waiting.map((c) => c.kind === "move_on" && c.detail?.move ? (
+          <li key={c.id} className={TILE} data-testid="agent-confirmation">
+            <MoveOnAskCard ask={c} move={c.detail.move} headers={headers} busy={busy === c.id} onNo={() => void press(c.id, false)} onDone={() => void load()} />
+          </li>
+        ) : (
           <li key={c.id} className={`${TILE} space-y-2`} data-testid="agent-confirmation">
             <p className="text-base font-semibold text-foreground">{c.summary}</p>
             {c.platformSays ? (
@@ -111,6 +167,28 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
                   <li key={`${i.code ?? n}`}>{i.code ? `${i.code}: ` : ""}{i.summary}</li>
                 ))}
               </ul>
+            ) : null}
+            {c.detail?.writes && c.detail.writes.length > 1 ? (
+              <ol className="list-decimal space-y-3 pl-5" data-testid="agent-confirmation-writes">
+                {c.detail.writes.map((w, n) => (
+                  <li key={n} className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">{w.summary}</p>
+                    {w.platformSays ? (
+                      <p className={HINT}>
+                        <Trans context="your work: agent's yes, the platform's line">The platform describes it as: {w.platformSays}</Trans>
+                      </p>
+                    ) : null}
+                    {w.agentSays ? (
+                      <p className={HINT}>
+                        <Trans context="your work: agent's yes, what the agent says was approved">Your agent says {w.agentSays.by} approved it: "{w.agentSays.note}"</Trans>
+                      </p>
+                    ) : null}
+                    <WriteExactly method={w.method} path={w.path} body={w.body} />
+                  </li>
+                ))}
+              </ol>
+            ) : c.detail?.writes?.length === 1 ? (
+              <WriteExactly method={null} path={null} body={c.detail.writes[0]!.body} />
             ) : null}
             {c.agentSays ? (
               <p className={HINT}>

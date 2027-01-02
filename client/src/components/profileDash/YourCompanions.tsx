@@ -413,10 +413,11 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
     setBusy(true);
     setError("");
     const edits = withEdits ? Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, NUMERIC.has(k) ? Number(v) : v])) : undefined;
-    const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/confirm`, "POST", edits ? { edits } : {});
+    const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/confirm`, "POST", { edits, price: it.price });
     setBusy(false);
-    if (!r.ok) return setError(r.json?.error ?? t({ message: "That door said no.", context: "companions, a draft: the door the yes opens refused it" }));
-    if (typeof r.json?.mailto === "string") window.location.href = r.json.mailto;
+    if (!r.ok) setError(r.json?.error ?? t({ message: "That door said no.", context: "companions, a draft: the door the yes opens refused it" }));
+    else if (typeof r.json?.mailto === "string") window.location.href = r.json.mailto;
+    // A refused yes reads the card again too: the price may be another one now.
     await onChanged();
   };
   const no = async () => {
@@ -591,8 +592,15 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
         </h3>
       </div>
       <p className="m-0 rounded-xl border border-dash-edge px-3 py-2.5 text-[13px] leading-normal text-foreground/80">
-        {/* One line only (the lead, 26 Nov 2026). Where the words go is still said before the member agrees, below. */}
-        <Trans context="YourCompanions, p">{c.name} is your Village Guide</Trans>
+        {/* One line only (the lead, 26 Nov 2026). Where the words go is still said before the member agrees, below. The
+            guide is the member's own companion alone: a role's companion called itself the Village Guide too. */}
+        {c.scope === "personal" ? (
+          <Trans context="YourCompanions, p">{c.name} is your Village Guide</Trans>
+        ) : c.scope === "role" ? (
+          <Trans context="YourCompanions, what a role's companion is for">{c.name} helps you with this role.</Trans>
+        ) : (
+          <Trans context="YourCompanions, what a quest's or a project's companion is for">{c.name} helps you with this work.</Trans>
+        )}
       </p>
       {!consent ? (
         <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">{c.chatEngine} has no key in this village yet, so companions cannot talk in their own words.</Trans></p>

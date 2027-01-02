@@ -13,9 +13,65 @@
  * inbox: this short email, to that address alone, says the application is
  * already in and nothing more needs sending.
  *
+ * ROLE BY ROLE. What is not kept again is the role already waiting, and nothing
+ * else: an application that also names other roles is kept for those
+ * (`alreadyWaiting`, `forRolesOnly`). A full proposal is a different application
+ * from the conversation it follows, so it is kept whole beside it, and the
+ * conversation stays as it is.
+ *
  * Pure words, so the server and a test read the same ones.
  */
 import { wordsIn, type ApplicantLanguage } from "./applicantWords";
+import { roleTermsOf, type OpenProposalBody } from "./openProposals";
+
+/** The roles of a new application that one of these waiting ones already covers, in the order the new one names them. */
+export function alreadyWaiting(waiting: ReadonlyArray<Pick<OpenProposalBody, "kind" | "roles">>, sent: Pick<OpenProposalBody, "kind" | "roles">): string[] {
+  const same = waiting.filter((w) => sent.kind === "conversation" || w.kind !== "conversation");
+  return sent.roles.map((r) => r.roleId).filter((id) => same.some((w) => w.roles.some((r) => r.roleId === id)));
+}
+
+/**
+ * An application without the roles in `without`, every other answer as it was sent. The role that comes first now has
+ * its terms where a first role's are kept (shared/openProposals.ts, `OpenProposalRole`), and a role left alone keeps
+ * none of its own beside them.
+ *
+ * What the person will deliver, and the season goals it serves, are the whole proposal's (the lead, 18 Nov 2026;
+ * `deliverablesOf` in server/lib/openProposalDecide.ts splits by the same rule). The form files them under the first
+ * role, so they move to the role that comes first now.
+ */
+export function forRolesOnly<B extends OpenProposalBody>(body: B, without: readonly string[]): B {
+  const stays = (id: string) => !without.includes(id);
+  const roles = body.roles.filter((r) => stays(r.roleId));
+  if (!roles.length || roles.length === body.roles.length) return body;
+  const first = roleTermsOf(body).find((t) => t.roleId === roles[0].roleId)!;
+  const { card, payAsk: _ask, paySplit: _split, pieceSuggestions, ...rest } = body;
+  const pct = first.commitmentPct;
+  const pieces = (pieceSuggestions ?? []).filter((p) => stays(p.roleId));
+  const firstMoon = (c: NonNullable<B["card"]>) => (c.roles.some((r) => stays(r.roleId) && r.firstMoon.length) ? [] : c.roles.filter((r) => !stays(r.roleId)).flatMap((r) => r.firstMoon));
+  const cardRoles = (c: NonNullable<B["card"]>) => {
+    const [moved, kept] = [firstMoon(c), c.roles.filter((r) => stays(r.roleId))];
+    if (!moved.length) return kept;
+    const own = kept.find((r) => r.roleId === roles[0].roleId);
+    return [{ ...(own ?? { roleId: roles[0].roleId, moves: [] }), firstMoon: moved }, ...kept.filter((r) => r !== own)];
+  };
+  const serves = (c: NonNullable<B["card"]>) => {
+    const to = roles[0].roleId;
+    const kept = c.serves.filter((s) => !s.roleId || stays(s.roleId));
+    const moved = c.serves.filter((s) => s.roleId && !stays(s.roleId) && !kept.some((k) => k.goalId === s.goalId && (!k.roleId || k.roleId === to)));
+    return [...moved.filter((s, i) => moved.findIndex((m) => m.goalId === s.goalId) === i).map((s) => ({ ...s, roleId: to })), ...kept];
+  };
+  const alone = roles.map(({ commitmentPct: _pct, payAsk: _a, paySplit: _s, ...r }) => (!card && pct !== null ? { ...r, commitmentPct: pct } : r));
+  return {
+    ...rest,
+    roles: roles.length > 1 ? roles : alone,
+    ...(card
+      ? { card: { ...card, ...(pct !== null ? { commitmentPct: pct } : {}), roles: cardRoles(card), serves: serves(card) } }
+      : {}),
+    ...(first.payAsk ? { payAsk: first.payAsk } : {}),
+    ...(first.paySplit ? { paySplit: first.paySplit } : {}),
+    ...(pieces.length ? { pieceSuggestions: pieces } : {}),
+  } as B;
+}
 
 export const AGAIN_WORDS: Record<ApplicantLanguage, { subject: string; body(roles: string): string }> = {
   en: {

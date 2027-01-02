@@ -112,7 +112,12 @@ export function readRecent(): RecentPlace[] {
 }
 
 export function rememberPlace(e: AdminSearchEntry): RecentPlace[] {
-  const next = [{ id: e.id, title: e.title, href: adminSearchHref(e) }, ...readRecent().filter((r) => r.id !== e.id)].slice(0, RECENT_MAX);
+  return rememberAt({ id: e.id, title: e.title, href: adminSearchHref(e) });
+}
+
+/** The same, for a page of the list that is shown before a word is typed. One address is kept once, whatever found it. */
+export function rememberAt(place: RecentPlace): RecentPlace[] {
+  const next = [{ id: place.id, title: place.title, href: place.href }, ...readRecent().filter((r) => r.id !== place.id && r.href !== place.href)].slice(0, RECENT_MAX);
   writeStoredJson("local", RECENT_KEY, next);
   return next;
 }

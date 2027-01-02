@@ -103,7 +103,7 @@ function deps(opts: { notify?: boolean } = {}): ErasureDeps {
 }
 
 async function member(id: string, name: string, credits = 0): Promise<any> {
-  await usersRepo(pool).add({ id, name, email: `${id}@example.test`, passwordHash: "x", paths: [] });
+  await usersRepo(pool).add({ id, name, email: `${id}@example.test`, emailVerifiedAt: "2026-01-01T00:00:00.000Z", passwordHash: "x", paths: [] });
   if (credits > 0) {
     const r = await postTransfer(pool, {
       from: CYCLE_POOL_FAUCET, to: memberAccount(id), tokenType: TOKEN, amount: toLedgerUnits(TOKEN, credits),

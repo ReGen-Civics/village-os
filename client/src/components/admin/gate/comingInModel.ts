@@ -4,8 +4,9 @@
  *
  *   - The desk (`GET /api/admin/open-proposals`): every confirmed application from a person with no account, with the
  *     stage it stands at and whose move it is (`stage.who`, `stage.next`: the walkthrough's own words, never retyped).
- *   - What waits on this reader (`GET /api/governance/waiting-on-me`, `openProposals`): the applications whose next act
- *     is theirs. That is the one fact "Your move" rests on.
+ *   - What waits on this reader. On the board that is their own next steps, the ones due now (`GET
+ *     /api/governance/applications/next-steps`, `waiting`), and "Your move" rests on it alone. A reader the desk refuses
+ *     has `GET /api/governance/waiting-on-me` (`openProposals`): every proposal they may decide.
  *
  * What this file must never do, held by comingInModel.test.ts:
  *   - count applicants (no total, no per role, no per stage number, no "n waiting");
@@ -14,13 +15,14 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { PLACING_POWER_WORDS, TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { PLACING_POWER_WORDS, PRIMARY_ACTIONS, TALK_TURNS, TRACK, WAITS_ON, type PrimaryAction, type TalkTurn, type TrackStage, type WaitsOn } from "@shared/applicantOnboarding";
 import { OPEN_STATUSES } from "@shared/seatApplications";
 
 /** The part of a desk row this page reads. */
 export interface DeskApplication {
   id: string;
-  stage?: { key: TrackStage; label?: string; who: string; next: string } | null;
+  /** `primary`, `waits` and `turn` (the lead, 11 Dec 2026): the track's next act, who it waits on and whose turn the open conversation is, for the card's status line. */
+  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; turn?: TalkTurn | null; talk?: string | null; callAt?: string | null; opens?: string | null; talks?: number; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
   name: string | null;
   roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
@@ -91,6 +93,8 @@ export interface Chip {
   firstName: string;
   /** The names of the roles it applies for, as the application named them (empty for a conversation). */
   roles: string[];
+  /** The same roles' ids, in the same order: a vote is for one role application (shared/gateCards.ts). */
+  roleIds: string[];
   /** The day it arrived, as the server sent it (an ISO day), or null. */
   arrived: string | null;
   stage: TrackStage;
@@ -100,7 +104,23 @@ export interface Chip {
   whoShort: string;
   /** The walkthrough's next sentence. */
   next: string;
-  /** Whether the next act is this reader's. */
+  /** The track's next act, when the desk said it (the card's status line), else null. */
+  primary: PrimaryAction | null;
+  /** Who the next act waits on (`Track.waits`): the team when the desk did not say. */
+  waits: WaitsOn;
+  /** Whose turn the conversation in play is, who on our side acts on it, and the time said for its call; null while none is. */
+  turn: TalkTurn | null;
+  talk: string | null;
+  callAt: string | null;
+  /** When its role's review opens, or opened (ISO). */
+  opens: string | null;
+  /** How many conversations it has, or null when the desk did not say: with none, our review's yes sends it to the circle. */
+  talks: number | null;
+  /** Moved to Agreement because the steps before were done offline (the lead, 11 Dec 2026): it may be moved back. */
+  jumped: boolean;
+  /** Where it stood before that move: the one column a drag back may land on. */
+  jumpedFrom: TrackStage | null;
+  /** Whether something is due from this reader now. */
   yours: boolean;
   /** "Start a conversation": a person proposing a talk rather than a role (GATE.md D3). */
   conversation: boolean;
@@ -120,6 +140,8 @@ export interface MemberChip {
   name: string;
   firstName: string;
   roles: string[];
+  /** The seats' ids, in the same order as `roles`. */
+  roleIds: string[];
   arrived: string | null;
   /** Whose move it is, in few words: a role holder, or the village's vote. */
   who: string;
@@ -130,7 +152,7 @@ export interface MemberChip {
   statusWords: string;
 }
 
-/** Either kind, for the card and the oldest line. */
+/** Any kind, for the card and its door. */
 export type AnyChip = Chip | MemberChip | WaitingChip;
 
 export interface Band {
@@ -154,8 +176,6 @@ export interface ComingIn {
   waiting: WaitingChip[];
   /** The oldest application, of either kind, whose next act is the reader's, or null. The card's one answer. */
   yourTurn: AnyChip | null;
-  /** The oldest application of all, of either kind, for the card's line when nothing is the reader's. */
-  oldest: AnyChip | null;
 }
 
 /** Read when a chip is made, never at load, so it follows the reader's language. */
@@ -261,11 +281,21 @@ export function comingInOf(
       name,
       firstName: firstNameOf(name),
       roles: (p.roles ?? []).filter((r) => r?.roleId).map((r) => (r.name ?? "").trim() || r.roleId),
+      roleIds: (p.roles ?? []).filter((r) => r?.roleId).map((r) => r.roleId),
       arrived: p.confirmedAt ?? null,
       stage,
       who: p.stage?.who ?? "",
       whoShort: shortWho(p.stage?.who ?? ""),
       next: p.stage?.next ?? "",
+      primary: (PRIMARY_ACTIONS as readonly string[]).includes(p.stage?.primary ?? "") ? (p.stage!.primary as PrimaryAction) : null,
+      waits: (WAITS_ON as readonly string[]).includes(p.stage?.waits ?? "") ? (p.stage!.waits as WaitsOn) : "team",
+      turn: (TALK_TURNS as readonly string[]).includes(p.stage?.turn ?? "") ? (p.stage!.turn as TalkTurn) : null,
+      talk: p.stage?.talk?.trim() || null,
+      callAt: p.stage?.callAt ?? null,
+      opens: p.stage?.opens ?? null,
+      talks: typeof p.stage?.talks === "number" ? p.stage.talks : null,
+      jumped: p.stage?.jumped === true,
+      jumpedFrom: p.stage?.jumped === true && TRACK.includes(p.stage?.jumpedFrom as TrackStage) ? (p.stage!.jumpedFrom as TrackStage) : null,
       yours: yours.has(p.id),
       conversation: p.kind === "conversation",
       // A pitch for a future venture (any role it names is one): the board's Ventures tab (the lead, 30 Nov 2026).
@@ -298,6 +328,7 @@ export function comingInOf(
         name,
         firstName: firstNameOf(name),
         roles: seats.map((x) => x.name),
+        roleIds: seats.map((x) => x.roleId),
         arrived: m.createdAt ?? null,
         who,
         whoShort: who,
@@ -340,7 +371,6 @@ export function comingInOf(
     membersWithoutRole,
     waiting,
     yourTurn: chips.find((c) => c.yours) ?? null,
-    oldest: chips[0] ?? null,
   };
 }
 

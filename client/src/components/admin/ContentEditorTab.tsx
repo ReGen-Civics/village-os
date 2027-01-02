@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, RefreshCw } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { emptyContentFor, PAGES_TAB_KEY, PATHS_STAGES_TAB_KEY } from "./contentSections";
@@ -246,7 +247,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
         // What was sent is now what the server holds.
         const now = JSON.stringify(parsed, null, 2);
         setBaseline(now);
-        setRaw(now);
+        setRaw(keepTyped(raw, now));
         setTimeout(() => setSaved(false), 3000);
         setSaving(false);
         return { ok: true };

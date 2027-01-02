@@ -23,6 +23,7 @@
  * Paints with the sheet tokens only (bg-card, text-foreground, border-border,
  * bg-muted, bg-primary), so it follows the Admin palette and its night look.
  */
+import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -32,7 +33,8 @@ import { guideLabelIn } from "@/lib/guideNameWords";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
 import type { NavGroup } from "./adminNavGroups";
-import { askHelper, fetchHelperStatus, tabsFromGroups, type HelperLine } from "./adminHelperApi";
+import { askHelper, fetchHelperStatus, type HelperLine } from "./adminHelperApi";
+import { tabsFromGroups } from "./adminHelperTabs";
 // The pieces the dock shares (dock/GuideDock.tsx grew from this panel): moved out whole, words and classes unchanged.
 import { ConnectSteps, OpenLabel, ProposalCard, proposalMarkOf as mark, readPicked, rememberPicked, SwitchedOff, WhatTheGuideReads } from "./helperPieces";
 
@@ -266,6 +268,8 @@ export default function AdminHelperPanel({
             inputRef={input}
             within={panel}
             value={draft}
+            // The server keeps this many characters of a message (shared/assistantLimits.ts): count and hold Send, never cut.
+            maxLength={MAX_MESSAGE_CHARS}
             onChange={setDraft}
             onSend={() => void send()}
             busy={busy}

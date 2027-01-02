@@ -109,7 +109,9 @@ describe("the door's writes wait for the holder's Yes in the app", () => {
     const h = holder({ pressed: "waiting" });
     const give = out(await h.call(GIVE));
     expect(give.power).toMatchObject({ group: "Garden Keepers", adds: [CAPABILITY_LABELS["story.tell"]], removes: [] });
-    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toEqual({ power: give.power });
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toMatchObject({ power: give.power });
+    // Beside the power, the card shows the one write exactly (8 Dec 2026).
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)?.writes).toHaveLength(1);
     expect(h.yes.rows[0]!.asked.platformSays).toContain("Garden Keepers");
     expect(h.yes.rows[0]!.asked.agentSays).toEqual({ by: "The lead", note: PERMISSION.approvalNote });
     const seat = out(await h.call(SEAT));
@@ -143,7 +145,9 @@ describe("renaming a group", () => {
     const h = holder({ pressed: "waiting" });
     const first = out(await h.call(WORDS));
     expect(first.power.sentence).toBe("Renames the power group Garden Keepers to Garden Tenders. Its powers and holders stay as they are.");
-    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toEqual({ power: first.power });
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toMatchObject({ power: first.power });
+    // Beside the power, the card shows the one write exactly (8 Dec 2026).
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)?.writes).toHaveLength(1);
     h.yes.press(h.yes.rows[0]!.id, true);
     const second = out(await h.call({ ...WORDS, confirmToken: first.confirmToken }));
     expect(second.written).toBe(true);
@@ -178,7 +182,9 @@ describe("making a group", () => {
     const first = out(await h.call(MAKE));
     expect(first.power).toMatchObject({ group: "Garden Keepers", adds: [] });
     expect(first.power.sentence).toContain("with no powers and nobody in it");
-    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toEqual({ power: first.power });
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toMatchObject({ power: first.power });
+    // Beside the power, the card shows the one write exactly (8 Dec 2026).
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)?.writes).toHaveLength(1);
     h.yes.press(h.yes.rows[0]!.id, true);
     const second = out(await h.call({ ...MAKE, confirmToken: first.confirmToken }));
     expect(second.written).toBe(true);

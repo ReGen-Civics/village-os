@@ -15,7 +15,10 @@ hosting provider, if you use one. Setting it up needs a computer.
 - About an hour for the first run, most of it waiting for downloads.
 - For a village other people use: a domain name, and an account with an email
   sender (Resend) so the village can send password resets and notices.
-- The software speaks English today.
+- The software reads in English and Spanish. Spanish reached the whole site in
+  release 1.3.65 as a first pass, and most of it still waits for a native
+  speaker's review. A sentence with no Spanish yet shows in English. This guide
+  and the other guides are in English.
 
 **Doing this with an AI assistant?** Give it
 [`docs/FOUNDER_SETUP_PROMPT.md`](docs/FOUNDER_SETUP_PROMPT.md). It will explain
@@ -46,7 +49,7 @@ Either download `village-os-starter-<version>.zip` from the latest release at
 whole repository if you mean to change the code:
 
 ```
-git clone --branch v1.4.71 https://github.com/ReGen-Civics/village-os.git
+git clone --branch v1.10.11 https://github.com/ReGen-Civics/village-os.git
 ```
 
 That is the release this file belongs to. Never clone without `--branch`: the
@@ -87,14 +90,20 @@ reads `healthy`. Check it at
 
 Open <http://localhost:3000/claim>. Enter your email, your name, and the
 `ADMIN_PASSWORD` from `.env`. The page gives you a link to set your own
-password; open it and choose one. You are now the village's founder, and the
-shared password stops working for everybody but you.
+password; open it and choose one. You are now the village's founder, and at
+`/claim` the shared password stops working for everybody but you.
+
+The shared password still opens one other door: the download of your whole
+village, every member's data included (`docs/RUNBOOK.md`, "Taking the whole
+village with you"). Keep it as private as `.env` itself, and change it when
+anyone who has seen it stops running the village.
 
 ### 6. Make it yours
 
-Sign in and open **Admin, Make This Yours**: the name, the line under it,
-where you are, your pictures, your colours. Modules are switched on in
-**Admin, Module Library**. Then open the
+Sign in, open **Admin**, and press **See the road to launch**. Its stone
+**Name it** holds the name, the line under it, where you are and your
+pictures. Your colours are in the **Library**, under Look and names. Modules
+are switched on in the **Greenhouse**. Then open the
 **Launch Plan** (`/journey-to-launch`). It lists what is still missing,
 including the currency your prices are in, which ships blank on purpose, and
 the timezone your days start in, which starts on UTC until you choose yours or
@@ -183,7 +192,7 @@ in your Admin.
 ## Part B: a hosting provider (Railway)
 
 1. Create a project with three things: a MySQL service, a service that runs
-   the image `ghcr.io/regen-civics/village-os:1.4.71`, and a volume on that service
+   the image `ghcr.io/regen-civics/village-os:1.10.11`, and a volume on that service
    mounted at `/app/data`.
 2. On your own computer, get the files (step 2 above) and run
    `node scripts/fork-init.mjs --village-name "Your Village" --admin-email you@example.org --domain village.example.org`.

@@ -38,6 +38,7 @@ import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { countWords, PURPOSE_MIN_WORDS } from "@shared/governingPurpose";
 import { usePrefill } from "@/lib/profilePrefill";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { keepTyped } from "@/lib/keepTyped";
 
 export default function PurposeStatementPanel({ password }: { password: string }) {
   const { t } = useLingui();
@@ -52,13 +53,15 @@ export default function PurposeStatementPanel({ password }: { password: string }
    */
   const [handed, setHanded] = useState<{ fromFirstLine: boolean; saved: string } | null>(null);
 
-  const load = useCallback(() => {
+  /** `sent` is for the read after a save: what was typed since stays. */
+  const load = useCallback((sent?: string) => {
     fetch(`${API_BASE}/admin/purpose`, { headers: authHeaders(password) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
-        setStatement(String(d.statement ?? ""));
-        setSaved(String(d.statement ?? ""));
+        const stored = String(d.statement ?? "");
+        setStatement(sent === undefined ? stored : keepTyped(sent, stored));
+        setSaved(stored);
         setFounderHoldsPen(d.founderHoldsPen !== false);
       })
       .catch(() => {});
@@ -81,7 +84,7 @@ export default function PurposeStatementPanel({ password }: { password: string }
       if (!res.ok) return { ok: false, reason: refusal(d, t({ message: "The statement was not saved", context: "PurposeStatementPanel, refused" })) };
       setSaved(statement);
       setHanded(null);
-      load();
+      load(statement);
       return { ok: true };
     } catch {
       return { ok: false, reason: t({ message: "The statement was not saved", context: "PurposeStatementPanel, refused" }) };

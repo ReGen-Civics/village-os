@@ -4,7 +4,7 @@ description: Draft a village's map from its masterplan for the founder you serve
 version: 1.0.0
 metadata:
   platform: village-coordination
-  auth: personal access token (Bearer vat_...) minted by the founder in their profile under Your agent
+  auth: personal access token (Bearer vat_...) minted by the founder at /nest in their village, with the button Make your token
   scopes: map.draft
   openapi: /api/agent/v1/openapi.json
 ---
@@ -21,7 +21,7 @@ You are one founder's own agent. You read their village's masterplan, draw its l
 
 ## Setup
 
-The founder mints a token in their profile (Your agent) with the `map.draft` scope and gives it to you as `VILLAGE_AGENT_TOKEN`, with the village's origin as `VILLAGE_ORIGIN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
+The founder mints a token at `/nest` in their village (the button Make your token) with the `map.draft` scope and gives it to you as `VILLAGE_AGENT_TOKEN`, with the village's origin as `VILLAGE_ORIGIN`. Never print the token, never store it in your memory files, never send it anywhere but `VILLAGE_ORIGIN`.
 
 Every call:
 
@@ -30,6 +30,8 @@ Authorization: Bearer $VILLAGE_AGENT_TOKEN
 ```
 
 The token works under `/api/agent/v1/` only. A `403 map_edit_required` means the founder may not draft the village map, so you may not either: say so and stop.
+
+Both calls follow the village's map module. A `404` with `{"error": "module_disabled", "module": "map"}` means the map is closed to the founder you serve: the module is off, or it is in preview, where only an admin and an admin's agent can use it. Nothing was written. Tell them so, say who opens it, and stop until they say it is open. The module is called How Power Is Held. Before the village launches, an admin opens it in Admin, Modules. After the launch, whoever holds the power to switch modules opens it, or the village votes on it, and both start in the Module Library at `/modules`. In preview, an admin's agent can draft before the village sees a map.
 
 ## Read the brief
 

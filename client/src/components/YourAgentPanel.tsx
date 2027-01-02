@@ -12,19 +12,23 @@
  * Every call goes through gameFetch. Nothing here stores a token, a key or a
  * secret anywhere but the state that shows it once; the panel is the only
  * place a member ever sees the value, and closing the reveal is the end of it.
+ * A new token or inbox secret copies itself and comes into view (lib/secretCopy).
  */
 import VoiceArea from "@/components/voice/VoiceArea";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, KeyRound, Trash2, Webhook } from "lucide-react";
 import { Canopy, Firefly } from "@/components/sacred/living";
 import { gameFetch } from "@/lib/gameApi";
 import { useIsAdmin } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { copyText, NOTICE_MS, startSecretCopy, useShownSecret } from "@/lib/secretCopy";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import { ticksFor, type TokenPurpose } from "@/components/agent/tokenPurpose";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+import type { NamedSeatPrice } from "@shared/seatPriceWords";
 
 type Setup = {
   origin: string;
@@ -50,7 +54,7 @@ type Delivery = { id: string; kind: string; attempts: number; deliveredAt: strin
 type KeyView = { provider: string; last4: string; baseUrl: string | null; model: string | null; setAt: string } | null;
 type Profile = { aboutMe: string; aboutTier: "private" | "assistant" | "members"; matchingConsent: boolean };
 type Statement = { id: string; text: string; sources: string[]; status: string; correction: string | null; createdAt: string };
-type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null };
+type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null; price?: NamedSeatPrice };
 
 /** Every scope the server knows has words here: YourAgentPanel.connect.test.tsx holds this to AGENT_SCOPES (the Macaw Nest audit). */
 /*
@@ -69,7 +73,7 @@ export const SCOPE_WORDS: Record<string, MessageDescriptor> = {
   admin: msg({ message: "call the admin paths the village has opened to agents, as you, with your own admin checks (admins only)", context: "your agent, what a token may do, one line per scope" }),
   "sera.undoable": msg({ message: "for Sera's agent account only: link people, suggest tasks and moon items, draft agenda items and switch boards, each one undoable for 30 days", context: "your agent, what a token may do, one line per scope" }),
   "moon.write": msg({ message: "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "your agent, what a token may do, one line per scope" }),
-  "moon.review": msg({ message: "for a reviewer: read the review queue and the role signals, never with amounts", context: "your agent, what a token may do, one line per scope" }),
+  "moon.review": msg({ message: "for a reviewer: read the review queue, never an amount the site writes itself", context: "your agent, what a token may do, one line per scope" }),
   "sessions.write": msg({ message: "add items to the agenda library for a circle's sessions, after your yes", context: "your agent, what a token may do, one line per scope" }),
   "roles.read": msg({ message: "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "your agent, what a token may do, one line per scope" }),
   "roles.propose": msg({ message: "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "your agent, what a token may do, one line per scope" }),
@@ -81,6 +85,10 @@ export const SCOPE_WORDS: Record<string, MessageDescriptor> = {
   "pages.propose": msg({ message: "propose new words for a page of the village's site, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
   "map.propose": msg({ message: "propose publishing the map draft you saved, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
   "consent.answer": msg({ message: "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "applications.move": msg({ message: "move an application you name on to a later step: it asks, and you press Yes in Your work; or, when you give it express permission in the chat, it shows you the move and makes it on your quoted word, and the letter goes", context: "your agent, what a token may do, one line per scope" }),
+  "applications.notes": msg({ message: "add cleaned notes or a transcript to one conversation of an application, on your permission quoted from the chat, marked as your agent's for you to check", context: "your agent, what a token may do, one line per scope" }),
+  "applications.letters": msg({ message: "send your letters to the applicants you name, and close the ones you name with a no: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back", context: "your agent, what a token may do, one line per scope" }),
+  "forms.letters": msg({ message: "send your replies to the people who sent a form that you name, such as a quest idea or an offer to work with us: it shows you every letter whole first, and sends on your yes quoted from the chat. A letter cannot be taken back", context: "your agent, what a token may do, one line per scope" }),
   "live.view": msg({ message: "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days", context: "your agent, what a token may do, one line per scope" }),
   "live.view.admin": msg({ message: "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it", context: "your agent, what a token may do, one line per scope" }),
 };
@@ -107,21 +115,37 @@ function Card({ title, icon, children }: { title: string; icon: React.ReactNode;
   );
 }
 
-function CopyLine({ value }: { value: string }) {
+function CopyLine({ value, already = false }: { value: string; already?: boolean }) {
   const { t } = useLingui();
-  const [done, setDone] = useState(false);
+  const [said, setSaid] = useState<"" | "copied" | "refused">("");
+  const press = async () => {
+    const copied = await copyText(value);
+    setSaid(copied ? "copied" : "refused");
+    if (copied) setTimeout(() => setSaid(""), 1500);
+  };
   return (
-    <div className="flex items-start gap-2">
-      <code className="flex-1 min-w-0 break-all rounded-lg bg-card border border-border px-3 py-2 text-xs text-card-foreground">{value}</code>
-      <button
-        type="button"
-        onClick={() => { navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }).catch(() => {}); }}
-        className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-2 text-xs text-card-foreground hover:bg-muted"
-        aria-label={t({ message: "Copy", context: "YourAgentPanel, aria-label" })}
-      >
-        <Copy className="w-3.5 h-3.5" />{done ? t({ message: "Copied", context: "your agent, button after copying a value" }) : t({ message: "Copy", context: "your agent, button that copies a value" })}
-      </button>
-    </div>
+    <>
+      <div className="flex items-start gap-2">
+        <code className="flex-1 min-w-0 break-all rounded-lg bg-card border border-border px-3 py-2 text-xs text-card-foreground">{value}</code>
+        <button
+          type="button"
+          onClick={press}
+          className="shrink-0 min-h-11 inline-flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-card-foreground hover:bg-muted"
+        >
+          <Copy className="w-3.5 h-3.5" />
+          {said === "copied"
+            ? t({ message: "Copied", context: "your agent, button after copying a value" })
+            : already
+              ? t({ message: "Copy again", context: "your agent, button when the value was already copied" })
+              : t({ message: "Copy", context: "your agent, button that copies a value" })}
+        </button>
+      </div>
+      {said === "refused" && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          <Trans context="your agent, the browser refused a copy">This browser would not copy it. Select it and copy it yourself.</Trans>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -151,7 +175,9 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
     if (setup) setTokenScopes(ticksFor(p, setup.scopes, setup.readScopes));
   };
   const [minting, setMinting] = useState(false);
-  const [revealed, setRevealed] = useState<{ token: string; name: string } | null>(null);
+  // `copied` stays null while the browser has not answered: the card claims nothing until it does.
+  const [revealed, setRevealed] = useState<{ token: string; name: string; copied: boolean | null } | null>(null);
+  const [mintError, setMintError] = useState("");
   const [card, setCard] = useState<"claude" | "hermes" | "openclaw" | "curl">("claude");
 
   // Inbox
@@ -159,6 +185,7 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [inboxUrl, setInboxUrl] = useState("");
   const [inboxSecret, setInboxSecret] = useState("");
+  const [secretCopied, setSecretCopied] = useState<boolean | null>(null);
   /*
    * COLLAPSED BY DEFAULT, and this is the whole reason the disclosure exists.
    * This section renders about 1,463 pixels of a page that is otherwise a third
@@ -213,13 +240,24 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
     }
   };
   useEffect(() => { void load(); }, []);
+  const tokenBox = useShownSecret<HTMLDivElement>(revealed?.token);
+  const secretBox = useShownSecret<HTMLDivElement>(inboxSecret);
 
   const mint = async () => {
-    setMinting(true); setError("");
-    const r = await gameFetch("/api/agent/tokens", { method: "POST", body: JSON.stringify({ name: tokenName, scopes: tokenScopes }) }).then(json<any>);
+    const clip = startSecretCopy(); // first: the browser only takes a copy during the press
+    setMinting(true); setMintError("");
+    const r = await gameFetch("/api/agent/tokens", { method: "POST", body: JSON.stringify({ name: tokenName, scopes: tokenScopes }) }).then(json<any>).catch(() => null);
     setMinting(false);
-    if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not mint a token", context: "your agent, minting a token failed" })); return; }
-    setRevealed({ token: r.data.token, name: tokenName });
+    if (!r?.ok) {
+      clip.drop();
+      const why = r?.data?.error ?? t({ message: "Could not mint a token", context: "your agent, minting a token failed" });
+      setMintError(why);
+      toast.error(why, { duration: NOTICE_MS });
+      return;
+    }
+    const token: string = r.data.token;
+    setRevealed({ token, name: tokenName, copied: null });
+    void clip.give(token, { kind: "token", name: tokenName }).then((copied) => setRevealed((now) => (now && now.token === token ? { ...now, copied } : now)));
     setTokenName("");
     void load();
     onTokensChange?.();
@@ -242,11 +280,14 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
   };
 
   const saveInbox = async () => {
-    setInboxBusy(true); setInboxNote(""); setInboxSecret("");
-    const r = await gameFetch("/api/agent/inbox", { method: "PUT", body: JSON.stringify({ url: inboxUrl }) }).then(json<any>);
+    const clip = startSecretCopy();
+    setInboxBusy(true); setInboxNote(""); setInboxSecret(""); setSecretCopied(null);
+    const r = await gameFetch("/api/agent/inbox", { method: "PUT", body: JSON.stringify({ url: inboxUrl }) }).then(json<any>).catch(() => null);
     setInboxBusy(false);
-    if (!r.ok) { setInboxNote(r.data?.error ?? t({ message: "Could not save the inbox", context: "your agent, saving the agent inbox failed" })); return; }
+    if (!r?.ok) { clip.drop(); setInboxNote(r?.data?.error ?? t({ message: "Could not save the inbox", context: "your agent, saving the agent inbox failed" })); return; }
     setInboxSecret(r.data.secret);
+    if (r.data.secret) void clip.give(r.data.secret, { kind: "secret" }).then(setSecretCopied);
+    else clip.drop();
     void load();
   };
   const testInbox = async () => {
@@ -294,11 +335,27 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
     if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not record that", context: "your agent, correcting or withdrawing a statement failed" })); return; }
     setCorrecting(null); void load();
   };
-  const decideDraft = async (id: string, action: "confirm" | "reject") => {
-    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: "{}" }).then(json<any>);
-    if (!r.ok) setError(r.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
-    void load();
+  // The yes carries the price this card shows. After a refusal the drafts are read again, so the card shows the price as it is now.
+  // One press at a time: a second one waits until the first is answered and the card is read again.
+  const deciding = useRef(false);
+  const decideDraft = async ({ id, price }: Draft, action: "confirm" | "reject") => {
+    if (deciding.current) return;
+    deciding.current = true;
+    setError("");
+    const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: JSON.stringify({ price }) }).then(json<any>).catch(() => null);
+    if (!r?.ok) setError(r?.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
+    await load();
+    deciding.current = false;
   };
+
+  // A grey button says what it is waiting for, one thing at a time.
+  const whyNot = !setup
+    ? ""
+    : !tokenName.trim()
+      ? t({ message: "Name it first.", context: "your agent, why the mint button cannot be pressed" })
+      : tokenScopes.length === 0
+        ? t({ message: "Tick at least one thing it may do.", context: "your agent, why the mint button cannot be pressed" })
+        : "";
 
   const deliveredCount = deliveries.filter((d) => d.deliveredAt).length;
   const deliveryCount = deliveries.length;
@@ -411,6 +468,23 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
             <Trans context="YourAgentPanel, p">A personal access token lets your agent read what you already see here and make two writes, each one shown to you first. Tokens expire in 90 days and you can revoke one any time. Changing or resetting your password, or an admin signing you out everywhere, ends every token you made, your agent inbox, your own model key and your private calendar address. Set up again the ones you still use.
           </Trans></p>
 
+          {/* Above the list on purpose: the list gains a row after a mint, and that must not push this box away. */}
+          {revealed && (
+            <div ref={tokenBox} tabIndex={-1} role="group" aria-labelledby="agent-new-token" className="rounded-xl border border-notice/60 bg-muted p-3 mb-4 scroll-mt-24 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <p id="agent-new-token" className="text-xs text-notice mb-2">
+                {revealed.copied === true ? (
+                  <Trans context="your agent, a freshly minted token that was copied, shown once">Your token for <strong>{revealed.name}</strong>. Already copied. This is the only time it is shown; give it to your agent as <code>{envVar}</code>.</Trans>
+                ) : revealed.copied === false ? (
+                  <Trans context="your agent, a freshly minted token the browser would not copy, shown once">Your token for <strong>{revealed.name}</strong>. Press Copy: this browser would not copy it for you. This is the only time it is shown; give it to your agent as <code>{envVar}</code>.</Trans>
+                ) : (
+                  <Trans context="your agent, a freshly minted token, shown once">Your token for <strong>{revealed.name}</strong>. This is the only time it is shown; copy it now and give it to your agent as <code>{envVar}</code>.</Trans>
+                )}
+              </p>
+              <CopyLine key={revealed.token} value={revealed.token} already={revealed.copied === true} />
+              <button type="button" onClick={() => setRevealed(null)} className="mt-1 min-h-11 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
+            </div>
+          )}
+
           {tokens.length > 0 && (
             <ul className="space-y-2 mb-4">
               {tokens.map((tk) => (
@@ -434,16 +508,6 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                 </li>
               ))}
             </ul>
-          )}
-
-          {revealed && (
-            <div role="status" className="rounded-xl border border-notice/60 bg-muted p-3 mb-4">
-              <p className="text-xs text-notice mb-2">
-                <Trans context="your agent, a freshly minted token, shown once">Your token for <strong>{revealed.name}</strong>. This is the only time it is shown; copy it now and give it to your agent as <code>{envVar}</code>.</Trans>
-              </p>
-              <CopyLine value={revealed.token} />
-              <button type="button" onClick={() => setRevealed(null)} className="mt-2 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
-            </div>
           )}
 
           <div id="make-your-token" className="rounded-lg bg-card border border-border p-3 mb-4 scroll-mt-24">
@@ -492,14 +556,19 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                 </label>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={mint}
-              disabled={minting || !tokenName.trim() || tokenScopes.length === 0}
-              className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
-            >
-              {minting ? t({ message: "Minting…", context: "your agent, mint button while it runs" }) : t({ message: "Mint token", context: "your agent, the mint button" })}
-            </button>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                onClick={mint}
+                disabled={minting || !setup || !!whyNot}
+                aria-describedby={whyNot ? "agent-mint-why" : undefined}
+                className="min-h-11 text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
+              >
+                {minting ? t({ message: "Minting…", context: "your agent, mint button while it runs" }) : t({ message: "Mint token", context: "your agent, the mint button" })}
+              </button>
+              {whyNot && <span id="agent-mint-why" className="text-xs text-muted-foreground">{whyNot}</span>}
+              {mintError && <p role="alert" className="text-xs text-destructive">{mintError}</p>}
+            </div>
           </div>
 
           <div className="mb-4">
@@ -542,15 +611,15 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                     placeholder={t({ message: "https://your-agent.example/village", context: "YourAgentPanel, placeholder" })}
                     className="flex-1 min-w-[12rem] text-sm border border-border rounded-lg px-3 py-2"
                   />
-                  <button type="button" onClick={saveInbox} disabled={inboxBusy || !inboxUrl.trim()} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"><Trans context="YourAgentPanel, button">Save</Trans></button>
+                  <button type="button" onClick={saveInbox} disabled={inboxBusy || !inboxUrl.trim()} className="min-h-11 text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"><Trans context="YourAgentPanel, button">Save</Trans></button>
                   {inbox && <button type="button" onClick={testInbox} disabled={inboxBusy} className="text-sm border border-border rounded-lg px-3 py-1.5 disabled:opacity-40"><Trans context="YourAgentPanel, button">Send a test</Trans></button>}
                   {inbox && <button type="button" onClick={removeInboxNow} className="text-sm text-destructive px-2 py-1.5"><Trans context="YourAgentPanel, button">Remove</Trans></button>}
                 </div>
                 {inboxSecret && (
-                  <div role="status" className="rounded-xl border border-notice/60 bg-muted p-3 mb-2">
-                    <p className="text-xs text-notice mb-2"><Trans context="your agent, the inbox signing secret, shown once">Your inbox secret. Shown once; the village does not keep it. Verify <code>{setup.signatureHeader}</code> with it.</Trans></p>
-                    <CopyLine value={inboxSecret} />
-                    <button type="button" onClick={() => setInboxSecret("")} className="mt-2 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
+                  <div ref={secretBox} tabIndex={-1} role="group" aria-labelledby="agent-new-secret" className="rounded-xl border border-notice/60 bg-muted p-3 mb-2 scroll-mt-24 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <p id="agent-new-secret" className="text-xs text-notice mb-2"><Trans context="your agent, the inbox signing secret, shown once">Your inbox secret. Shown once; the village does not keep it. Verify <code>{setup.signatureHeader}</code> with it.</Trans></p>
+                    <CopyLine key={inboxSecret} value={inboxSecret} already={secretCopied === true} />
+                    <button type="button" onClick={() => setInboxSecret("")} className="mt-1 min-h-11 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
                   </div>
                 )}
                 {inbox && (
@@ -699,10 +768,11 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                     <span className="block text-xs text-muted-foreground">{d.source === "token"
                       ? <Trans context="your agent, a draft proposed through the member's token">proposed by the agent · {when(d.createdAt)}</Trans>
                       : <Trans context="your agent, a draft proposed by the in-app assistant">proposed by the assistant · {when(d.createdAt)}</Trans>}</span>
+                    {d.price && <b>{d.price.priceSentence}</b>}
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => decideDraft(d.id, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>
-                    <button type="button" onClick={() => decideDraft(d.id, "reject")} className="text-sm border border-border rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">No</Trans></button>
+                    <button type="button" onClick={() => decideDraft(d, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>
+                    <button type="button" onClick={() => decideDraft(d, "reject")} className="text-sm border border-border rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">No</Trans></button>
                   </div>
                 </li>
               ))}

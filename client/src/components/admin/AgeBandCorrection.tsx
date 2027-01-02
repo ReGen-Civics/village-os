@@ -12,7 +12,7 @@ import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toast } from "sonner";
 import { AGE_BANDS, type AgeBand } from "@shared/ageBands";
-import { API_BASE, authHeaders } from "./adminApi";
+import { API_BASE, sendJson } from "./adminApi";
 
 export default function AgeBandCorrection({ userId, name, password }: { userId: string; name: string; password: string }) {
   const { t } = useLingui();
@@ -29,11 +29,7 @@ export default function AgeBandCorrection({ userId, name, password }: { userId: 
     if (!window.confirm(t({ message: `Confirm ${name}'s age band as ${label[band]}? The change is recorded with your name.`, context: "admin age band" }))) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/members/${encodeURIComponent(userId)}/age-band`, {
-        method: "PUT",
-        headers: authHeaders(password, { "Content-Type": "application/json" }),
-        body: JSON.stringify({ band }),
-      });
+      const res = await sendJson(`${API_BASE}/admin/members/${encodeURIComponent(userId)}/age-band`, password, { band });
       const d = await res.json().catch(() => null);
       if (res.ok) {
         toast.success(t({ message: "Age band confirmed", context: "admin age band" }));

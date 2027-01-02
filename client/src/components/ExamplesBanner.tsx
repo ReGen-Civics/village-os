@@ -21,7 +21,8 @@
  * fiction. Where a row carries the flag, the row says so.
  */
 import { useEffect, useState } from "react";
-import { gameFetch } from "@/lib/gameApi";
+import { authToken, gameFetch } from "@/lib/gameApi";
+import { pastTheEntrance } from "@/lib/entranceStatus";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -124,7 +125,11 @@ function fetchExampleModules(): Promise<ExamplesState> {
     // Through gameFetch so the session token rides along: the endpoint hides
     // preview-lifecycle modules from anonymous callers, and an admin
     // previewing a module still needs the label on what they are looking at.
-    inflight = gameFetch("/api/examples")
+    // Signed out, the read waits for the entrance (the lead, 10 Dec 2026): a visitor in front of it, or one whose short
+    // look is over, is answered 401, so nothing is asked and no examples are known, which is what that reader sees.
+    // A read not asked is not cached or remembered: entering reloads the page, which asks again.
+    inflight = (authToken() ? Promise.resolve(true) : pastTheEntrance())
+      .then((past): ExamplesState | Promise<ExamplesState> => (!past ? EMPTY : gameFetch("/api/examples")
       .then((r) => (r.ok ? r.json() : EMPTY))
       .then((d) => {
         const answer = withoutRetired({
@@ -135,7 +140,7 @@ function fetchExampleModules(): Promise<ExamplesState> {
         cache = answer;
         saveHint(answer);
         return answer;
-      })
+      })))
       .catch((): ExamplesState => EMPTY)
       .finally(() => { if (gen === generation) inflight = null; });
   }

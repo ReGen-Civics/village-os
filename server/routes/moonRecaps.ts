@@ -36,7 +36,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
-import { MOON_API_PREFIXES, MOON_REVIEW_MODULE, MOON_ROUTES, type GatherResponse, type SendInvoiceResponse } from "../../shared/moonRecap";
+import { MOON_API_PREFIXES, MOON_REVIEW_MODULE, MOON_ROUTES, termsCarryMoney, type GatherResponse, type SendInvoiceResponse } from "../../shared/moonRecap";
 import { civilDateKey } from "../../shared/lunar";
 import { requireModule, effectiveLifecycle } from "../lib/modules";
 import { providePathFacts } from "../lib/pathFacts";
@@ -52,8 +52,11 @@ import { accomplishmentsOf } from "../lib/sessionTasks";
 import { userIdForHandle } from "../lib/profile";
 import {
   addItem, editItem, gatherMoon, invoiceViewOf, loadFrame, memberMoon, myMoon, payRouteResponse, payersDoc, putPayRoute,
-  resolveMoon, defaultCycleId, rhythmDoc, sendRecap, settingsDoc, takeBack, type Moon,
+  resolveMoon, defaultCycleId, rhythmDoc, sendRecap, settingsDoc, takeBack, moonOf, type Moon,
 } from "../lib/moonRecap";
+import { numberVar } from "../lib/variables";
+import { INVOICE_DUE_DIAL, MY_CYCLE_ROUTE, SEASON_REVIEW_DIAL, invoiceDueOn, moonDeepLink, seasonReviewWindow, type CycleMoon, type MyCycleResponse } from "../../shared/myCycle";
+import { moonAsks } from "../../shared/yourPath";
 import * as store from "../repos/moonRecaps";
 import { exportMoonReviews, forgetMoonReviews } from "../repos/moonRecaps";
 import { refuseWith } from "../lib/refuse";
@@ -127,14 +130,81 @@ export function register(app: Express, deps: Deps): void {
 
   // The path's moon: the open moon's walkthrough and send-by days and where the holder's recap stands (server/lib/pathFacts.ts).
   // An older moon still in Draft or Returned speaks first, the way the member's own page opens on it.
-  providePathFacts("moon", async (uid) => {
+  providePathFacts("moon", async (uid, _now, held) => {
     if (effectiveLifecycle(MOON_REVIEW_MODULE) === "off") return { moon: null };
     const pool = getPool();
     const rhythm = await rhythmDoc(pool).catch(() => undefined);
     const moon = resolveMoon(activeClock(), defaultCycleId(activeClock(), await store.recapsOf(pool, uid), new Date(), timeZone()), timeZone(), new Date(), rhythm);
     if (!moon) return { moon: null };
     const recap = await store.recapFor(pool, uid, moon.ref.cycleId);
-    return { moon: { today: today(), walkthroughDay: moon.ref.endOfMoonFriday, sendBy: moon.ref.sendBy, recap: recap?.status ?? "none", returnedNote: recap?.status === "returned" } };
+    const asks = { today: today(), walkthroughDay: moon.ref.endOfMoonFriday, sendBy: moon.ref.sendBy, recap: recap?.status ?? ("none" as const), returnedNote: recap?.status === "returned" };
+    // Read only for somebody who came once the walkthrough had come, since this runs on every page: it asks everybody else already.
+    const paid = held.some((s) => !s.lapsed) && !moonAsks({ moon: asks, seatings: held }) && termsCarryMoney((await loadFrame(pool, uid, moon, frameDeps())).terms);
+    return { moon: { ...asks, ...(paid ? { paid } : {}) } };
+  });
+
+  /*
+   * THE MOON AND THE SEASON FOR ONE MEMBER (GET /api/me/cycle): the moon popover's one read (shared/myCycle.ts). Own
+   * data only, signed in. Not behind the moon review module's gate, because the season half stands without it: with
+   * the module off, `moon` and `past` are empty and the season is still drawn.
+   */
+  app.get(MY_CYCLE_ROUTE, async (req, res) => {
+    const uid = await member(req, res);
+    if (!uid) return;
+    const tz = timeZone();
+    const now = new Date();
+    const day = today();
+    const out: MyCycleResponse = { today: day, moon: null, past: [], season: null };
+
+    if (effectiveLifecycle(MOON_REVIEW_MODULE) !== "off") {
+      const pool = getPool();
+      const rhythm = await rhythmDoc(pool).catch(() => undefined);
+      const open = resolveMoon(activeClock(), null, tz, now, rhythm);
+      if (open) {
+        const mine = await myMoon(pool, uid, open, { ...frameDeps(), clock: activeClock(), cashPayHolderNames });
+        const next = moonOf(activeClock().boundsFor(new Date(open.bounds.endsAt.getTime() + 1000)), tz, rhythm);
+        const ref = (m: Moon): CycleMoon => ({
+          cycleId: m.ref.cycleId,
+          firstDay: m.ref.firstDay,
+          lastDay: m.ref.lastDay,
+          periodWords: m.ref.periodWords,
+          endOfMoonFriday: m.ref.endOfMoonFriday,
+          sendBy: m.ref.sendBy,
+          halfwayDay: m.ref.halfwayDay,
+          href: moonDeepLink(m.ref.cycleId),
+        });
+        const here = mine.moons.find((x) => x.cycleId === open.ref.cycleId);
+        out.moon = {
+          ...ref(open),
+          // Where My moon names a later moon's walkthrough as their first, the review below is not theirs to send.
+          asks: !mine.firstRecapOn || mine.firstRecapOn === open.ref.endOfMoonFriday,
+          review: { status: mine.recap?.status ?? null, statusWords: here?.statusWords ?? "" },
+          invoice: mine.invoiceNeeded
+            ? { dueOn: invoiceDueOn(open.ref.sendBy, numberVar(INVOICE_DUE_DIAL)), status: mine.invoice?.status ?? null, statusLine: mine.invoice?.statusLine ?? null }
+            : null,
+          next: ref(next),
+        };
+        out.past = mine.moons
+          .filter((x) => x.cycleId !== open.ref.cycleId && x.status !== null)
+          .sort((a, b) => b.cycleId.localeCompare(a.cycleId))
+          .map((x) => ({ cycleId: x.cycleId, periodWords: x.periodWords, status: x.status, statusWords: x.statusWords, href: moonDeepLink(x.cycleId) }));
+      }
+    }
+
+    const state = deps.seasonState();
+    const current = state.current;
+    if (current?.startsOn) {
+      const dated = (state.seasons ?? []).filter((x: { startsOn?: string }) => !!x.startsOn);
+      const upcoming = [...dated].sort((a, b) => String(a.startsOn).localeCompare(String(b.startsOn))).find((x) => String(x.startsOn) > day) ?? null;
+      out.season = {
+        name: String(current.name ?? ""),
+        startsOn: String(current.startsOn),
+        endsOn: current.endsOn ? String(current.endsOn) : null,
+        review: current.endsOn ? seasonReviewWindow(String(current.endsOn), numberVar(SEASON_REVIEW_DIAL)) : null,
+        upcoming: upcoming ? { name: String(upcoming.name ?? ""), startsOn: String(upcoming.startsOn), endsOn: upcoming.endsOn ? String(upcoming.endsOn) : null } : null,
+      };
+    }
+    res.json(out);
   });
 
   app.get(MOON_ROUTES.myMoon, async (req, res) => {

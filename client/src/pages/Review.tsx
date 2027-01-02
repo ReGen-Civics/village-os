@@ -63,7 +63,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authToken } from "@/lib/gameApi";
 import { toast } from "sonner";
-import { Inbox } from "lucide-react";
+import { ChevronRight, Inbox } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -87,6 +87,18 @@ import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H1, HINT, LEDE, LINK, WORLD } from
 import { byArrival } from "@/components/governance/deciderOrder";
 import { mayAsk } from "@/lib/myCapabilities";
 import OutsideBatchCard from "@/components/review/OutsideBatchCard";
+
+/** What a link names on this page: its # (#approvals, #witness from a bell), else `focus` (an old Held address). */
+function linkTarget(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.hash.replace(/^#/, "") || new URLSearchParams(window.location.search).get("focus") || "";
+}
+
+/** The desk group that holds a section a link names, or null. */
+const GROUP_OF_ANCHOR: Readonly<Record<string, string>> = { approvals: "approvals", witness: "witness", "sera-changes": "record", "agent-confirmations": "agent" };
+function groupOfTarget(id: string): string | null {
+  return GROUP_OF_ANCHOR[id] ?? (id.startsWith("group-") ? id.slice("group-".length) : null);
+}
 
 /** Nothing is searched for on this page, so no row is marked found. */
 const NONE_FOUND: ReadonlySet<string> = new Set();
@@ -322,16 +334,28 @@ function Review() {
   // read after the page) is waited for, and the page scrolls once per target (Night QA 2).
   const drawn = !loading && approvals.open !== null;
   const scrolledTo = useRef<string | null>(null);
+  // Every group starts folded (the lead, 8 Dec 2026), so a link to a section opens the group that holds it first: on
+  // arrival, and again each time the address's # changes (the summary line's jump links).
+  const [jump, setJump] = useState(() => ({ group: groupOfTarget(linkTarget()), n: 1 }));
+  useEffect(() => {
+    const followed = () => {
+      scrolledTo.current = null;
+      setJump((j) => ({ group: groupOfTarget(linkTarget()), n: j.n + 1 }));
+    };
+    window.addEventListener("hashchange", followed);
+    return () => window.removeEventListener("hashchange", followed);
+  }, []);
+  const opensOn = (group: string) => (jump.group === group ? jump.n : 0);
   useEffect(() => {
     if (!drawn) return;
-    const id = window.location.hash.replace(/^#/, "") || new URLSearchParams(window.location.search).get("focus") || "";
+    const id = linkTarget();
     if (!id || scrolledTo.current === id) return;
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.closest("[hidden]")) return;
     scrolledTo.current = id;
     el.scrollIntoView?.({ block: "start" });
     // Read defensively: a connector read that failed part-way can leave either list unset for a moment.
-  }, [drawn, connector.state, connector.heldState, connector.changes?.length ?? 0, connector.held?.length ?? 0]);
+  }, [drawn, jump.n, connector.state, connector.heldState, connector.changes?.length ?? 0, connector.held?.length ?? 0]);
 
   /**
    * The edited payload for one card, or a sentence saying why it cannot be
@@ -651,16 +675,23 @@ function Review() {
             <Trans context="governance now: eyebrow, the hub's name">Governance</Trans>
           </p>
           <h1 className={`${H1} mt-1`}><Trans context="Review, h1">Waiting on you</Trans></h1>
+          {/* Folded to one line (the lead, 8 Dec 2026), so the desk is on the first screen. */}
           {!forbidden && (
-            <div className={`${LEDE} mt-2 space-y-1`}>
-              <p><Trans context="Review, p">What an outside service proposes about this village. Nothing here is true yet.</Trans></p>
-              <ol className="list-decimal space-y-1 pl-5">
-                <li><Trans context="Review, a step">Read it.</Trans></li>
-                <li><Trans context="Review, a step">Change anything you want.</Trans></li>
-                <li><Trans context="Review, a step">Accept what the village agrees with.</Trans></li>
-                <li><Trans context="Review, a step">Preview the draft it goes into, then publish it.</Trans></li>
-              </ol>
-            </div>
+            <details className={`group ${HINT} mt-2`} data-testid="review-how">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-medium text-foreground">
+                <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+                <Trans context="Review, the folded intro">How this works</Trans>
+              </summary>
+              <div className={`${LEDE} mt-1 space-y-1`}>
+                <p><Trans context="Review, p">What an outside service proposes about this village. Nothing here is true yet.</Trans></p>
+                <ol className="list-decimal space-y-1 pl-5">
+                  <li><Trans context="Review, a step">Read it.</Trans></li>
+                  <li><Trans context="Review, a step">Change anything you want.</Trans></li>
+                  <li><Trans context="Review, a step">Accept what the village agrees with.</Trans></li>
+                  <li><Trans context="Review, a step">Preview the draft it goes into, then publish it.</Trans></li>
+                </ol>
+              </div>
+            </details>
           )}
           <p className={`${HINT} mt-2`}>
             <Trans context="Review, a door to the one list">Looking for a code such as B-71, or for everything waiting in one list?</Trans>{" "}
@@ -670,30 +701,30 @@ function Review() {
         <GovernanceTabs signedIn={!!authToken()} />
 
         <SeraSummaryLine read={sera.read} witness={witness} approvals={approvals.waiting} />
-        {/* The desk, folded by kind (the lead, 8 Dec 2026: option A). Each group folds; an empty one is not drawn. */}
-        <DeskGroup id="record" title={sera.read.phase === "listed" ? t({ message: `What ${sera.read.list.agent}'s record says differs`, context: "approvals desk: a group" }) : t({ message: "What an outside record says differs", context: "approvals desk: a group" })} count={sera.waits}>
-          <SeraDifferences read={sera.read} draftOpen={(queue?.openDrafts ?? []).length > 0} onRetry={sera.load} onReload={load} />
-        </DeskGroup>
-        {/* Everything below keeps the page's own measure; only the Sera list widens at 1280. */}
-        <div className="max-w-4xl space-y-6">
+        {/* The desk, folded by kind (the lead, 8 Dec 2026: option A). Every group starts folded and an empty one is not
+            drawn. Approvals comes first: it is the one-tap work (the lead, 8 Dec 2026). Every bar runs the page's width;
+            only the Sera list's section uses it, the rest keep the reading measure (DeskGroup `wide`). */}
         {/* Approvals, once /approvals (the lead, 27 Nov 2026); the connector's role changes and seatings are listed here, once. */}
-        {/* What your own agent asked to make for you waits here for your yes (shared/agentWriteConfirm.ts). */}
-        <DeskGroup id="approvals" title={t({ message: "Approvals", context: "approvals desk: a group" })} count={approvals.open ? approvals.waiting : null}>
+        <DeskGroup id="approvals" title={t({ message: "Approvals", context: "approvals desk: a group" })} count={approvals.open ? approvals.waiting : null} opensOn={opensOn("approvals")}>
           <ApprovalsSection approvals={approvals} headers={headers} inDesk />
         </DeskGroup>
+        <DeskGroup id="record" wide title={sera.read.phase === "listed" ? t({ message: `What ${sera.read.list.agent}'s record says differs`, context: "approvals desk: a group" }) : t({ message: "What an outside record says differs", context: "approvals desk: a group" })} count={sera.waits} opensOn={opensOn("record")}>
+          <SeraDifferences read={sera.read} draftOpen={(queue?.openDrafts ?? []).length > 0} onRetry={sera.load} onReload={load} inDesk />
+        </DeskGroup>
+        {/* What your own agent asked to make for you waits here for your yes (shared/agentWriteConfirm.ts). */}
         {connector.state === "ok" && (
-          <DeskGroup id="connector" title={t({ message: "The connector's changes", context: "approvals desk: a group" })} count={connector.changes.length + (connector.heldState === "ok" ? connector.held.length : 0)}>
+          <DeskGroup id="connector" opensOn={opensOn("connector")} title={t({ message: "The connector's changes", context: "approvals desk: a group" })} count={connector.changes.length + (connector.heldState === "ok" ? connector.held.length : 0)}>
             {connector.changes.length > 0 && <ConnectorWaiting desk={connector} title={sourceText("connector", i18n).title} count={connector.changes.length} found={NONE_FOUND} />}
             {connector.heldState === "ok" && connector.held.length > 0 && <HeldList desk={connector} />}
           </DeskGroup>
         )}
-        <DeskGroup id="agent" title={t({ message: "What your agent asks to do", context: "approvals desk: a group" })} count={null}>
+        <DeskGroup id="agent" opensOn={opensOn("agent")} title={t({ message: "What your agent asks to do", context: "approvals desk: a group" })} count={null}>
           <AgentConfirmations headers={headers} />
         </DeskGroup>
 
         {/* Finished work, the summary line's other jump. Consent is the one step that
             releases value, and a claim sitting here is somebody's work going unpaid. */}
-        <DeskGroup id="witness" title={t({ message: "Finished work to witness", context: "approvals desk: a group" })} count={witness}>
+        <DeskGroup id="witness" opensOn={opensOn("witness")} title={t({ message: "Finished work to witness", context: "approvals desk: a group" })} count={witness}>
         <div id="witness" className="scroll-mt-24"><ConsentQueue
           claims={consent.claims}
           refused={consent.refused}
@@ -708,7 +739,7 @@ function Review() {
         {/* The queue's own failure, in a card of its own. It used to be the
             whole page, which was right while the queue was all the page held. */}
         {loadError && (
-          <div className={card}>
+          <div className={`${card} max-w-4xl`}>
             <h2 className="font-display text-xl text-foreground"><Trans context="Review, h2">The queue did not load</Trans></h2>
             <p className="text-sm text-muted-foreground mt-2">
               <Trans context="Review, p">{loadError}. There may be proposals waiting; this is not an empty queue.
@@ -726,7 +757,7 @@ function Review() {
             is a different problem from a vendor that will not answer: the work
             is here, it can be finished here, and until it is the member is
             partly erased in the village's own tables. */}
-        <DeskGroup id="left" title={t({ message: "Members who left", context: "approvals desk: a group" })} count={null}>
+        <DeskGroup id="left" opensOn={opensOn("left")} title={t({ message: "Members who left", context: "approvals desk: a group" })} count={null}>
         {owed?.local && owed.local.count > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
@@ -776,7 +807,7 @@ function Review() {
             story, and it is the one number that cannot come from the rows. */}
         </DeskGroup>
 
-        <DeskGroup id="outside" title={t({ message: "Outside proposals and quests", context: "approvals desk: a group" })} count={queue ? outsideCount : null}>
+        <DeskGroup id="outside" opensOn={opensOn("outside")} title={t({ message: "Outside proposals and quests", context: "approvals desk: a group" })} count={queue ? outsideCount : null}>
         {totalDropped > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
@@ -902,7 +933,7 @@ function Review() {
         ))}
         </DeskGroup>
         {nothingWaiting && (
-          <div className={card}>
+          <div className={`${card} max-w-4xl`}>
             <h2 className="font-semibold text-foreground"><Trans context="Review, h2">Nothing waiting</Trans></h2>
             <p className="text-sm text-muted-foreground mt-1">
               {readsProposals
@@ -911,7 +942,6 @@ function Review() {
             </p>
           </div>
         )}
-        </div>
       </div>
       </div>
     </Layout>

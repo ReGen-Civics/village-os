@@ -16,6 +16,9 @@ export const AGENT_DOOR_PARAM = "agent";
 /** The value that names the full-access seat, beside the agent accounts. */
 export const FULL_ACCESS_DOOR = "full-access";
 
+/** The value that names the drafted letters waiting there, for the lists that point a person at one. */
+export const LETTERS_DOOR = "letters";
+
 /** The Players tab, opened at one agent account's row, or at the full-access seat. */
 export function playersAgentHref(agent: string): string {
   return `/admin?${new URLSearchParams({ tab: "players", [AGENT_DOOR_PARAM]: agent }).toString()}`;

@@ -65,6 +65,7 @@
 import { randomBytes } from "node:crypto";
 import type { Express, Request } from "express";
 
+import { addressProblem, emailKeyOf } from "../../shared/comms/address";
 import { ACCOUNT_WORDS, cleanName, passwordProblem } from "../../shared/accountRules";
 import { refuse } from "../lib/refuse";
 import { claimPaths } from "../../shared/gameConfig";
@@ -75,6 +76,7 @@ import { isAdmitted } from "../lib/admission";
 import { isAcceptedMember, provedItsAddress } from "../lib/applicantAccount";
 import { sameAddress } from "../lib/emailVerification";
 import { isTombstone, isUnclaimable } from "../lib/oauthAccounts";
+import { isAddressTaken } from "../repos/exactAddress";
 import { numberVar } from "../lib/variables";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "../lib/commsSink";
@@ -119,7 +121,9 @@ export function register(app: Express, deps: RegisterDeps): void {
     if (await deps.overLimit(`register:${deps.clientIp(req)}`, Math.max(1, numberVar("abuse.register_per_ip_hourly")), 60 * 60 * 1000)) {
       return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
-    const { name: rawName, email, password, paths } = req.body ?? {};
+    const { name: rawName, email: typed, password, paths } = req.body ?? {};
+    // One form of the address from here on, the one every other door compares: with no space around it, in lower case.
+    const email = emailKeyOf(typed);
     if (!rawName || !email || !password || !paths || !Array.isArray(paths)) {
       return refuse(res, 400, "auth.register.missing", "Missing required fields");
     }
@@ -135,7 +139,7 @@ export function register(app: Express, deps: RegisterDeps): void {
     // closed everywhere, and one at a departing member's tombstone address
     // used to block that member's erasure for good (round 2, finding 5). No
     // answer about anybody: the refusal is about the address alone.
-    if (isTombstone({ email: String(email).trim() })) {
+    if (isTombstone({ email }) || addressProblem(String(typed)) !== null) {
       return refuse(res, 400, "auth.register.badAddress", "That address cannot hold an account. Sign up with the address you read your mail at.");
     }
     // The other door onto a member's paths, and the one a stranger can open.
@@ -153,16 +157,16 @@ export function register(app: Express, deps: RegisterDeps): void {
       if (found.ok) {
         inviteId = found.id;
         const about = await describeInvite(found.id);
-        invitedAddress = about?.mailed === true ? about.email?.trim().toLowerCase() || null : null;
+        invitedAddress = about?.mailed === true ? emailKeyOf(about.email ?? "") || null : null;
       }
       else if (required) return res.status(403).json({ error: found.error, code: "invitation_required" });
     }
-    const provesAddress = invitedAddress !== null && invitedAddress === String(email).trim().toLowerCase();
+    const provesAddress = invitedAddress !== null && invitedAddress === email;
 
     if (await deps.members.existsByEmail(email)) {
       // The invited person at their own address, over an account that never proved it: theirs to take (header).
       if (provesAddress && inviteId) {
-        const taken = await takeOverUnproved(deps, { inviteId, email: String(email), password });
+        const taken = await takeOverUnproved(deps, { inviteId, email, password });
         if (taken.ok) return res.json({ success: true, token: deps.encodeToken(taken.member.id, taken.member.email, Number(taken.member.tokenVersion ?? 0)), user: deps.publicUser(taken.member), tookOver: true });
         if (taken.reason === "used") return res.status(409).json({ error: INVITE_REFUSALS.used, code: "invitation_used" });
       }
@@ -204,6 +208,7 @@ export function register(app: Express, deps: RegisterDeps): void {
       await deps.members.add(user);
     } catch (err) {
       if (inviteId) await deps.invites.release(inviteId, userId).catch(() => undefined);
+      if (isAddressTaken(err)) return refuse(res, 409, "auth.register.exists", "Email already exists"); // taken since the check above
       throw err;
     }
     await deps.joined({ id: userId, name, handle: user.handle });

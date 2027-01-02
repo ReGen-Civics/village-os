@@ -34,7 +34,7 @@ describe("page titles", () => {
 
   it("names the pages the sweep found untitled", () => {
     expect(documentTitle("/claim", "Village")).toBe("Claim this village · Village");
-    expect(documentTitle("/email/unsubscribe", "Village")).toBe("Your email · Village");
+    expect(documentTitle("/email/preferences", "Village")).toBe("Your email · Village");
     expect(documentTitle("/season-plans/mine", "Village")).toBe("Your season · Village");
     expect(documentTitle("/season-plans", "Village")).toBe("The village's season · Village");
     expect(documentTitle("/404", "Village")).toBe("Page not found · Village");
@@ -64,6 +64,25 @@ describe("page titles", () => {
       expect(documentTitle(path, "Village")).toBe("Your visit · Village");
     }
     expect(documentTitle("/visit", "Village")).toBe("Plan a visit · Village");
+  });
+
+  it("names four pages by their own headings, where the tab used to say something else (the visitor audit, 27 Dec 2026)", () => {
+    const client = (file: string) => readFileSync(resolve(__dirname, "../client/src", file), "utf8");
+    // Each title is held to the heading the page itself draws, read from the page's source.
+    const pages: Array<[string, string, string]> = [
+      ["/set-password", "pages/SetPassword.tsx", "Set your password"],
+      ["/crowdpool/holders/confirm", "pages/CrowdpoolHolderConfirm.tsx", "Confirm you are part of an offer"],
+      ["/email/a", "pages/EmailPages.tsx", "Your answer"],
+      ["/email/unsubscribe", "pages/EmailPages.tsx", "Unsubscribe"],
+    ];
+    for (const [at, file, heading] of pages) {
+      expect(pageTitleFor(at), at).toBe(heading);
+      expect(client(file), `${file} draws "${heading}"`).toContain(heading);
+    }
+    // The email choices page keeps the name its heading starts with, and a link with its key in the address still matches.
+    expect(pageTitleFor("/email/preferences")).toBe("Your email");
+    expect(pageTitleFor("/email/unsubscribe?t=abc")).toBe("Unsubscribe");
+    expect(pageTitleFor("/email/a?t=abc")).toBe("Your answer");
   });
 
   it("has no key that no route can reach", () => {

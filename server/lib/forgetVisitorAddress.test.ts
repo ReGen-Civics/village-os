@@ -13,6 +13,7 @@ import { insertDraft } from "../repos/applicationDrafts";
 import { grantAccess, hasAccess } from "../repos/investorAccess";
 import { ensureContact } from "./comms/contacts";
 import { forgetVisitorAddress } from "./forgetVisitorAddress";
+import { leaveInterest } from "../repos/rites";
 import { setBio, setPhoto } from "../repos/visitorLooks";
 
 const configured = testDbConfigured();
@@ -53,6 +54,12 @@ describe.skipIf(!configured)("forgetting what a visitor's address left", () => {
     expect(fs.existsSync(mine)).toBe(false);
     expect(fs.existsSync(mine2)).toBe(false);
     expect(fs.existsSync(theirs)).toBe(true);
+  });
+
+  it("takes the name left at a door, and leaves another address's", async () => {
+    for (const [id, email] of [["ri-1", "Fern@example.org"], ["ri-2", "férn@example.org"]]) await leaveInterest(pool, { id, doorId: "d-1", name: "Fern", email, at: new Date() });
+    await forgetVisitorAddress(pool, "fern@example.org", { fileDir });
+    expect(await read("SELECT id FROM rite_interest")).toEqual([{ id: "ri-2" }]);
   });
 
   it("closes the visitor's key to the investor page", async () => {

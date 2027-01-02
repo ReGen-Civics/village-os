@@ -861,6 +861,44 @@ describe("what a REFUSED call already cost", () => {
     expect((r as any).spent.iterations).toBe(1);
     expect((r as any).spent.usage.inputTokens).toBe(55);
   });
+
+  it("answers JSON 502 when a caller's deadline runs out, instead of hanging behind a gateway", async () => {
+    // Scarlet's "That did not send." (7 Dec 2026): an unbounded provider call
+    // outlived the gateway, which answered with its own non-JSON page.
+    let sawSignal = false;
+    wireAssistant({
+      villageKey: () => "k",
+      rateLimited: async () => false,
+      fetchImpl: ((_url: string, init: any) => {
+        sawSignal = Boolean(init.signal);
+        return new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("The operation was aborted")));
+        });
+      }) as any,
+    });
+    const started = Date.now();
+    const r = await callAssistant(req({ deadlineMs: 50 }));
+    expect(sawSignal).toBe(true);
+    expect(r.ok).toBe(false);
+    expect((r as any).status).toBe(502);
+    expect((r as any).error).toBe("assistant-error");
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("passes no signal when the caller sets no deadline, so every other mode is unchanged", async () => {
+    let signal: unknown = "unset";
+    wireAssistant({
+      villageKey: () => "k",
+      rateLimited: async () => false,
+      fetchImpl: (async (_url: string, init: any) => {
+        signal = init.signal;
+        return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: '{"reply":"hello"}' }] }), text: async () => "" };
+      }) as any,
+    });
+    const r = await callAssistant(req());
+    expect(r.ok).toBe(true);
+    expect(signal).toBeUndefined();
+  });
 });
 
 /**

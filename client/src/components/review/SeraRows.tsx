@@ -9,6 +9,8 @@
  * go with it (R31): they carry no tick and no button of their own. Every row
  * is marked `data-sera-row` for the keyboard (SeraKeys.tsx).
  */
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Trans } from "@lingui/react/macro";
 import type { Door } from "@shared/seraDecides";
 import { CompareBlocks } from "@/components/review/SeraCompare";
@@ -25,6 +27,11 @@ export interface Ctx {
   /** This reader may set pay (lib/seraPay.ts): a pay row then has a tick, set by hand and never by "Tick all shown". */
   maySetPay?: boolean;
   onCompare: (d: ListedDifference) => void;
+  /**
+   * A long list folds each card to its sentence (the lead, 8 Dec 2026, option A: "one line each"). The rest stays
+   * mounted under the line, hidden, so the keyboard's keys still find a folded row's buttons.
+   */
+  folded?: boolean;
 }
 
 /** Flags in words, then the conflict, each its own chip and never a colour alone (R39). */
@@ -70,11 +77,37 @@ function NestedWords({ n }: { n: number }) {
 
 /** One row on the phone: tick, sentence, where it came from, its flags, and what it offers. */
 export function RowCard({ ctx, d, nested }: { ctx: Ctx; d: ListedDifference; nested: ListedDifference[] }) {
+  const [opened, setOpened] = useState(false);
+  const bodyId = useId();
+  // An edit started on a folded row (its key, or its Edit button) opens the row, so the field is never hidden.
+  const open = !ctx.folded || opened || ctx.acts.editing?.key === d.key;
   return (
     <article data-sera-row={d.key} tabIndex={-1} className={`${card} pt-3 pr-3 pb-3 pl-1 flex gap-1 focus-visible:outline-2 focus-visible:outline-ring`}>
       {d.kind === "pay" && !(ctx.maySetPay && d.subject.ourId) ? <span className="min-w-[44px] shrink-0" /> : <RowTick d={d} acts={ctx.acts} />}
       <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-        <p className="text-[15px] leading-snug font-medium text-foreground [overflow-wrap:anywhere]">{d.words.sentence}</p>
+        {ctx.folded ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpened((o) => !o)}
+            className="flex min-h-[44px] items-start gap-2 text-left"
+          >
+            <span className="flex-1 text-[15px] leading-snug font-medium text-foreground [overflow-wrap:anywhere]">
+              {d.words.sentence}
+              {!open && (
+                <>
+                  {" "}
+                  <Chips d={d} small inline />
+                </>
+              )}
+            </span>
+            <ChevronDown aria-hidden="true" className={`mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        ) : (
+          <p className="text-[15px] leading-snug font-medium text-foreground [overflow-wrap:anywhere]">{d.words.sentence}</p>
+        )}
+        <div id={bodyId} hidden={!open} className="flex flex-col gap-1.5">
         <p className="text-[13px] text-muted-foreground">
           <Source d={d} />
         </p>
@@ -97,6 +130,7 @@ export function RowCard({ ctx, d, nested }: { ctx: Ctx; d: ListedDifference; nes
             ))}
           </div>
         )}
+        </div>
       </div>
     </article>
   );

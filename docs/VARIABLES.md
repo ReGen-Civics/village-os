@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 330 open and 88 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 339 open and 89 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 401 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-418 dials in 41 categories. 203 carry a minimum and a maximum. By type: 164 integer, 21 decimal, 19 percentage, 64 boolean, 42 choice, 95 text, 13 longtext.
+428 dials in 41 categories. 207 carry a minimum and a maximum. By type: 167 integer, 21 decimal, 20 percentage, 68 boolean, 42 choice, 97 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -44,10 +44,10 @@ Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and
 | Season places | 5 | 5 | 0 |
 | Governance | 63 | 53 | 10 |
 | Village | 14 | 13 | 1 |
-| Gratitude | 11 | 11 | 0 |
-| Ledger | 30 | 18 | 12 |
-| The Mint | 7 | 6 | 1 |
-| Progression | 35 | 35 | 0 |
+| Gratitude | 12 | 12 | 0 |
+| Ledger | 33 | 20 | 13 |
+| The Mint | 8 | 7 | 1 |
+| Progression | 36 | 36 | 0 |
 | Quests | 3 | 3 | 0 |
 | Tokens | 4 | 1 | 3 |
 | Hypha | 8 | 0 | 8 |
@@ -58,7 +58,7 @@ Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and
 | Data lifecycle | 3 | 0 | 3 |
 | Automation | 1 | 0 | 1 |
 | Village map | 12 | 9 | 3 |
-| The village's people | 56 | 44 | 12 |
+| The village's people | 59 | 47 | 12 |
 | Companions | 3 | 3 | 0 |
 | The founding team | 30 | 30 | 0 |
 | Events | 3 | 3 | 0 |
@@ -78,7 +78,7 @@ Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and
 | Needs | 5 | 5 | 0 |
 | Journal | 4 | 4 | 0 |
 | Hidden map | 11 | 11 | 0 |
-| Connector | 1 | 1 | 0 |
+| Connector | 2 | 2 | 0 |
 | Live Sessions | 2 | 2 | 0 |
 | Language | 2 | 2 | 0 |
 
@@ -182,13 +182,17 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The rhythm the village keeps time by | `cycle.mode` | Gratitude | choice | `lunar` | the whole village |
 | How the end of a moon comes to a decision | `cycle.settlement_mode` | Gratitude | choice | `proposal` | the whole village |
 | How long the village has to answer a settlement | `cycle.settlement_vote_days` | Gratitude | integer | `3` | the whole village |
+| When a member's moon invoice is due | `moon.invoice_due_days_after_review` | Gratitude | integer | `0` | the whole village |
 | Gratitude each heart sends | `feed.heart_amount` | Gratitude | integer | `1` | the whole village |
 | Hearts one member can tap for another per cycle | `feed.max_hearts_per_recipient_per_cycle` | Gratitude | integer | `5` | the whole village |
 | Issuance cap per lunar cycle | `ledger.admin_mint_cycle_cap` | Ledger | integer | `10000` | the whole village |
 | Second steward needed above | `ledger.admin_mint_cosign_over` | Ledger | integer | `100` | the whole village |
 | Members can pay a venture's account | `ledger.org_accounts_open` | Ledger | boolean | `false` | the whole village |
+| Credits marked to expire do expire at month end | `ledger.usage_expiry_on` | Ledger | boolean | `false` | the whole village |
 | A venture keeps the seat fees for its own gatherings | `ledger.org_service_routing` | Ledger | boolean | `false` | the whole village |
 | Ventures can redeem their credits | `ledger.org_redemption_open` | Ledger | boolean | `false` | the founder or an admin |
+| Cash brought to the crowdpool earns its tokens | `crowdpool.cash_tokens_on` | Ledger | boolean | `false` | the founder or an admin |
+| Raise the most one crowdpool part may be worth | `crowdpool.part_value_cap_whole` | Ledger | integer | blank, which is ten times the largest place minimum | the whole village |
 | Most credits ventures may redeem per cycle | `ledger.org_redemption_moon_cap` | Ledger | decimal | `100` | the founder or an admin |
 | What one credit is worth when a venture redeems | `ledger.org_redemption_rate` | Ledger | decimal | `1` | the founder or an admin |
 | Currencies a venture may be paid in | `ledger.org_redemption_currencies` | Ledger | text | `USD` | the founder or an admin |
@@ -216,11 +220,13 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Most recognition Game Builder gives in a moon | `feedback.thanks_gratitude_moon_cap` | Ledger | integer | `200` | the whole village |
 | Voice needed before a member can claim | `economy.voice_claim_threshold` | The Mint | integer | `100` | the whole village |
 | Earned equity needed before a member can claim | `economy.equity_claim_threshold` | The Mint | integer | `1` | the whole village |
+| Voice for cash, as a share of the work rate | `voice.cash_pct` | The Mint | percentage | `10` | the whole village |
 | How many days Claims Week stays open | `economy.claims_week_days` | The Mint | integer | `7` | the whole village |
 | When each Claims Week begins | `economy.claims_week_starts` | The Mint | text | `03-21,06-21,09-23,12-21` | the whole village |
 | Your Hypha space | `economy.hypha_space` | The Mint | text | blank | the founder or an admin |
 | How much Voice wanes each cycle | `economy.voice_decay_pct` | The Mint | percentage | `1` | the whole village |
 | Which Voice wanes | `economy.voice_decay_basis` | The Mint | choice | `all` | the whole village |
+| How long a member has for their season review | `season.review_window_days` | Progression | integer | `7` | the whole village |
 | How often every role reopens | `org.reassignment_cadence` | Progression | choice | `season_turn` | the whole village |
 | Most changes one outside batch can propose | `org.proposal_change_limit` | Progression | integer | `500` | the whole village |
 | A role starts only after: confidentiality | `org.start_after_confidentiality` | Progression | boolean | `false` | the whole village |
@@ -330,6 +336,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Portal entrance: pages to look at before the code | `entrance.look_pages` | The village's people | integer | `3` | the founder or an admin |
 | Portal entrance: keep the pages visitors opened for | `entrance.views_keep_days` | The village's people | integer | `365` | the founder or an admin |
 | Ask the circle to consent after the conversations | `org.consent_after_interviews` | The village's people | boolean | `false` | the whole village |
+| A factual AI note on each application, for the people reviewing | `gate.ai_note` | The village's people | boolean | `false` | the whole village |
 | The words of the letters tick on the role proposal form | `proposals.letters_tick` | The village's people | text | `Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.` | the whole village |
 | The role that sends first replies to applicants | `org.onboarding_role` | The village's people | text | blank | the whole village |
 | The role that decides applicants beside the welcoming role | `org.community_role` | The village's people | text | blank | the whole village |
@@ -337,7 +344,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The role that makes the final call on an applicant | `org.final_call_role` | The village's people | text | blank | the whole village |
 | Short role names on an applicant's booking buttons | `org.role_short_labels` | The village's people | text | blank | the whole village |
 | The standard questions for a reference's follow-up | `org.reference_questions` | The village's people | text | `How do you know them, and for how long? What are they great at? Where might they need support? Would you work with them again? Why? Anything else we should know?` | the whole village |
-| Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `5` | the whole village |
+| Days before an applicant is reminded to book a conversation | `org.nudge_book_days` | The village's people | integer | `3` | the whole village |
 | Days before the team is reminded of a step that waits | `org.nudge_step_days` | The village's people | integer | `3` | the whole village |
 | Days the step with the anchor circle usually takes | `org.agreement_step_days` | The village's people | integer | `7` | the whole village |
 | Days after arrival when the team is warned a proposal will close | `org.close_warning_days` | The village's people | integer | `75` | the whole village |
@@ -358,6 +365,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The team that signs letters to applicants | `org.letter_team` | The village's people | text | blank | the whole village |
 | The way to stay close, named in the not-invited letter | `org.stay_close_name` | The village's people | text | blank | the whole village |
 | Where the way to stay close is | `org.stay_close_link` | The village's people | text | blank | the whole village |
+| A gathering to invite people to | `org.letter_gathering` | The village's people | text | blank | the whole village |
+| Where the letters point for events | `org.letter_events_link` | The village's people | text | blank | the whole village |
 | Roles accepted from a sync start unlisted | `org.sync_starts_unlisted` | The village's people | boolean | `false` | the whole village |
 | The track a role without one reads as | `org.default_track` | The village's people | text | blank | the whole village |
 | A role needs a complete card before anyone can apply | `org.apply_needs_complete_card` | The village's people | boolean | `false` | the whole village |
@@ -502,6 +511,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Vouched plantings paid per member each week | `hiddenmap.paid_plantings_per_week` | Hidden map | integer | `5` | the whole village |
 | Largest photo a member may add to a pin | `hiddenmap.photo_max_mb` | Hidden map | integer | `12` | the whole village |
 | Our agent may make the changes we approve in the chat | `agents.lead_approved_writes` | Connector | boolean | `true` | the whole village |
+| A person's agent may send the letters they approve to applicants and to people who sent a form | `agents.send_applicant_letters` | Connector | boolean | `true` | the whole village |
 | The place line read at drop in | `sessions.place_line` | Live Sessions | text | blank | the whole village |
 | How long a live session runs unless its opener says otherwise | `sessions.default_minutes` | Live Sessions | integer | `60` | the whole village |
 | Default language | `village.default_locale` | Language | choice | `en` | the whole village |
@@ -550,6 +560,7 @@ The role whose holders are told the moment somebody joins. Greeting belongs to a
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -1546,6 +1557,7 @@ The roles whose holders are asked to consent or object when a member submits a r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -1575,6 +1587,7 @@ The roles whose holders are sent a submitted role proposal to read and advise on
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -1818,7 +1831,7 @@ The footer shows a second source link, named for your village, when this is set.
 
 ## Gratitude
 
-11 dials. 11 for the whole village.
+12 dials. 12 for the whole village.
 
 ### Base sending allowance per cycle
 
@@ -1960,6 +1973,20 @@ How many days a settlement ballot stays open. It is held under a moon on purpose
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### When a member's moon invoice is due
+
+How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets.
+
+| Fact | Value |
+| --- | --- |
+| Key | `moon.invoice_due_days_after_review` |
+| Type | integer, a whole number |
+| Default | `0` |
+| Range | 0 to 14 |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
 ### Gratitude each heart sends
 
 What one tap of appreciation on the feed is worth. A heart is a real send: it comes out of the tapper's own cycle allowance the same way a written acknowledgment does, so a larger heart empties an allowance faster and reaches the per-person share sooner. It will not go above 5, which keeps a tap a small and frequent gesture. Raising it makes every heart heavier and changes nothing about how many a member can leave. Works with: 'Base sending allowance per cycle', 'Share of an allowance any one person can receive', 'Hearts one member can tap for another per cycle', and 'Sending-budget multiplier' under Progression.
@@ -1992,7 +2019,7 @@ How many separate taps of appreciation one member can leave for another in a cyc
 
 ## Ledger
 
-30 dials. 18 for the whole village, 12 for the founder or an admin.
+33 dials. 20 for the whole village, 13 for the founder or an admin.
 
 ### Issuance cap per lunar cycle
 
@@ -2038,6 +2065,20 @@ When on, a member can send credits to the account of a venture the village has o
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### Credits marked to expire do expire at month end
+
+When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked "Expires each month" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.
+
+| Fact | Value |
+| --- | --- |
+| Key | `ledger.usage_expiry_on` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
 ### A venture keeps the seat fees for its own gatherings
 
 When on, the seat fee for a gathering you have marked as run by a venture goes to that venture's account once the gathering is held. Off, or for any gathering no venture runs, the fee goes to the village treasury as it always has. A fee paid by somebody who runs that venture still goes to the treasury.
@@ -2063,6 +2104,35 @@ When on, the people seated in a venture's role can ask to turn credits the ventu
 | Default | `false` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Cash brought to the crowdpool earns its tokens
+
+Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.
+
+| Fact | Value |
+| --- | --- |
+| Key | `crowdpool.cash_tokens_on` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Raise the most one crowdpool part may be worth
+
+No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.
+
+| Fact | Value |
+| --- | --- |
+| Key | `crowdpool.part_value_cap_whole` |
+| Type | integer, a whole number |
+| Default | blank, which is ten times the largest place minimum |
+| Range | 0 to 1000000000000 |
+| Left blank | ten times the largest place minimum, and 0 is the number zero |
+| Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
@@ -2184,7 +2254,7 @@ How long a redemption waits for an answer before it expires on its own and the h
 
 ### Currencies a member may redeem into
 
-Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.
+Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.
 
 | Fact | Value |
 | --- | --- |
@@ -2439,7 +2509,7 @@ The most of the recognition token Game Builder gives in one moon, across the who
 
 ## The Mint
 
-7 dials. 6 for the whole village, 1 for the founder or an admin.
+8 dials. 7 for the whole village, 1 for the founder or an admin.
 
 ### Voice needed before a member can claim
 
@@ -2469,6 +2539,21 @@ How much earned equity someone gathers before they can carry it across to Hypha.
 | Counted in | equity |
 | Who may change it | the whole village |
 | A change takes effect | at the next cycle close |
+| What it costs to change | a routine vote |
+
+### Voice for cash, as a share of the work rate
+
+How much Voice one unit of cash earns, as a percent of what one unit of paid work earns. It applies to cash from the investor path and to a co-founder's crowdpool cash alike; goods and other help earn no Voice from it. The Voice issues when the cash's own units issue, and waits with them while the village's legal switch for cash holds them. Only a member who has signed the membership agreement earns Voice, so a member who has not signed keeps it waiting until they do. At the default of 10, cash earns a tenth of what the same value of work earns. Set it to 0 and cash earns no Voice.
+
+| Fact | Value |
+| --- | --- |
+| Key | `voice.cash_pct` |
+| Type | percentage, a percentage |
+| Default | `10` |
+| Range | 0 to 100 |
+| Counted in | % of the work rate |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
 ### How many days Claims Week stays open
@@ -2549,7 +2634,21 @@ What it may be set to:
 
 ## Progression
 
-35 dials. 35 for the whole village.
+36 dials. 36 for the whole village.
+
+### How long a member has for their season review
+
+A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.
+
+| Fact | Value |
+| --- | --- |
+| Key | `season.review_window_days` |
+| Type | integer, a whole number |
+| Default | `7` |
+| Range | 1 to 30 |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
 
 ### How often every role reopens
 
@@ -4254,7 +4353,7 @@ A photograph taken down loses its file immediately. What stays is the record of 
 
 ## The village's people
 
-56 dials. 44 for the whole village, 12 for the founder or an admin.
+59 dials. 47 for the whole village, 12 for the founder or an admin.
 
 ### Show who holds each role to visitors
 
@@ -4438,6 +4537,20 @@ Off, the circle is asked to consent the moment an applicant confirms their addre
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### A factual AI note on each application, for the people reviewing
+
+On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.
+
+| Fact | Value |
+| --- | --- |
+| Key | `gate.ai_note` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a structural vote, at a higher bar |
+
 ### The words of the letters tick on the role proposal form
 
 The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.
@@ -4462,6 +4575,7 @@ The role whose holders are reminded to send each applicant a first reply within 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4476,6 +4590,7 @@ The role whose holders decide each applicant together with the people holding th
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4490,6 +4605,7 @@ When a shortlisted applicant sends their references, each one is given to this r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4504,6 +4620,7 @@ The role whose holders read everything gathered for an applicant (the reference 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4538,13 +4655,13 @@ The questions that open in the notes box of whoever follows a reference up, the 
 
 ### Days before an applicant is reminded to book a conversation
 
-A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application.
+A conversation still open this many days after the applicant could first book it sends them one gentle reminder, with its link. Once per conversation. A reminder never moves the application.
 
 | Fact | Value |
 | --- | --- |
 | Key | `org.nudge_book_days` |
 | Type | integer, a whole number |
-| Default | `5` |
+| Default | `3` |
 | Range | 1 to 60 |
 | Counted in | days |
 | Who may change it | the whole village |
@@ -4707,6 +4824,7 @@ The role whose holders receive each proposal sent through Become a partner, by e
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4842,6 +4960,34 @@ A page of this site, such as /resident, or an https address. Used only when the 
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
 
+### A gathering to invite people to
+
+The gathering the not-invited and declined letters invite people to, said after "Join", such as "our weekly Wednesday potluck". Leave it empty and the letters say "Come to one of our events".
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.letter_gathering` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Where the letters point for events
+
+An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.letter_events_link` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
 ### Roles accepted from a sync start unlisted
 
 On, a role that arrives from a sync and is accepted starts unlisted: holders, stewards and admins see it, and no visitor or member browsing the village does. A steward lists it once its card is ready. Off, an accepted role is listed at once.
@@ -4894,6 +5040,7 @@ The role whose holders hold the first conversation with somebody who applies for
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4964,6 +5111,7 @@ The roles the founding team section features, in the order they show: paste each
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -5095,6 +5243,7 @@ Which roles give their holders a companion that speaks for the role. Write all f
 | Type | text, free text, one line |
 | Default | `all` |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -6254,7 +6403,7 @@ After launch, a key that needs a second admin's co-sign waits this many hours. U
 
 ### The guide's helper in Admin
 
-Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text and the shape of the org chart only, never applications, proposals, people's details, terms or pay, and it does not help choose people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.
+Lets admins ask the village guide for help inside Admin: finding a page or setting, explaining a control, and proposing a settings change that an admin applies with a click. It reads settings, help text, the shape of the org chart, and the proposals the admin asking may open, with the team's comments on them while the guide's dock is on. It never reads a voice recording, a score, a person's contact details, terms or pay, and it never ranks or chooses people for roles. It turns on by itself once the village connects an AI key: its own Anthropic key, or Sera when the org memory connection is set up. Turn this off to keep it off.
 
 | Fact | Value |
 | --- | --- |
@@ -7052,7 +7201,7 @@ The largest single photo, before it is shrunk and every hidden detail in it is r
 
 ## Connector
 
-1 dial. 1 for the whole village.
+2 dials. 2 for the whole village.
 
 ### Our agent may make the changes we approve in the chat
 
@@ -7061,6 +7210,20 @@ When on, the village connector, acting for the person who connected it, may writ
 | Fact | Value |
 | --- | --- |
 | Key | `agents.lead_approved_writes` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### A person's agent may send the letters they approve to applicants and to people who sent a form
+
+When on, a person's own agent may send letters to the applicants that person names, close an application with the person's own letter, or answer somebody who sent a form. It shows every letter whole first and acts only on the person's yes, quoted from the chat, and only where the person could do it themselves. It works only once the Anchor has recorded its approval of AI agents and the person has given their agent this permission. Off, no agent sends a letter to an applicant or to somebody who sent a form.
+
+| Fact | Value |
+| --- | --- |
+| Key | `agents.send_applicant_letters` |
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |

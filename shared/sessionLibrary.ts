@@ -67,7 +67,7 @@ import {
   isItemAim,
   type ItemAim,
 } from "./sessions";
-import { mayDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
+import { mayResolveOrDismissRoomItem, roomRights } from "./capabilities";
 import { circleWords } from "./sessionTasks";
 import { readRhythmKey } from "./sessionRhythm";
 
@@ -462,9 +462,11 @@ export function mayTakeInto(item: LibrarySubject, viewer: LibraryViewer, roomCir
 }
 
 /**
- * May this person resolve or dismiss a waiting item from this open room (0460): the room's facilitator or secretary,
- * whoever brought it, and admins, and only an item the room may take (it waits, they may see it, it fits the room's
- * circle). Everybody else in the room adds it to the agenda as before.
+ * May this person resolve or dismiss a waiting item from this open room (0460): only an item the room may take (it
+ * waits, they may see it, it fits the room's circle), and then the gate's rule (`mayResolveOrDismissRoomItem`): for an
+ * item for a circle, the room's facilitator or secretary, whoever brought it, and admins; for an item for no circle,
+ * whoever brought it, or a host of a session with it on its agenda (QA findings 39 and 52). An item that waits is on no
+ * agenda, so from a room that means whoever brought it. Everybody else in the room adds it to the agenda as before.
  */
 export function maySettleIn(
   item: LibrarySubject,
@@ -472,22 +474,16 @@ export function maySettleIn(
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
   if (!mayTakeInto(item, viewer, room.circleId)) return false;
-  // Who settles is the gate's rule (shared/capabilities.ts, `maySettleRoomItem`); whether the item fits the room is ours.
-  return maySettleRoomItem(roomRights(room, viewer), brought(item, viewer));
+  return mayResolveOrDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
 }
 
-/**
- * May this person dismiss a waiting item from this open room (QA finding 39): `maySettleIn`, and the gate's dismiss rule
- * (`mayDismissRoomItem`). An item that waits is on no session's agenda, so an item for no circle is dismissed here only
- * by whoever brought it.
- */
+/** May this person dismiss it: the same rule as resolving it since QA finding 52, kept as its own name for the room's list. */
 export function mayDismissIn(
   item: LibrarySubject,
   viewer: LibraryViewer,
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
-  if (!maySettleIn(item, viewer, room)) return false;
-  return mayDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
+  return maySettleIn(item, viewer, room);
 }
 
 /**
@@ -677,6 +673,11 @@ export function cleanIds(raw: unknown): number[] | null {
 
 // ── Grouping, for the page ───────────────────────────────────────────────────
 
+/** Newest first, then the higher id, so two items brought in the same second keep one order. */
+function newestFirst(a: Pick<LibraryCard, "broughtAt" | "id">, b: Pick<LibraryCard, "broughtAt" | "id">): number {
+  return (Date.parse(b.broughtAt) || 0) - (Date.parse(a.broughtAt) || 0) || b.id - a.id;
+}
+
 export interface LibraryGroup {
   /** A circle's id, or null for no circle in particular. */
   circleId: string | null;
@@ -687,7 +688,8 @@ export interface LibraryGroup {
 /**
  * The waiting list as a circle reads it: one group per circle, the viewer's own
  * circles first, then the others by name, then no circle in particular. Inside
- * a group, oldest first, so whatever has waited longest is read first.
+ * a group, newest first (the lead, 7 Dec 2026: "whenever showing agenda items
+ * show latest first"), so what came in last is read at the top.
  */
 export function groupByCircle(items: readonly LibraryCard[], myCircleIds: readonly string[]): LibraryGroup[] {
   const groups = new Map<string, LibraryGroup>();
@@ -703,7 +705,7 @@ export function groupByCircle(items: readonly LibraryCard[], myCircleIds: readon
   const mine = new Set(myCircleIds);
   const rank = (g: LibraryGroup) => (g.circleId == null ? 2 : mine.has(g.circleId) ? 0 : 1);
   const out = Array.from(groups.values()).sort((a, b) => rank(a) - rank(b) || a.heading.localeCompare(b.heading));
-  for (const g of out) g.items.sort((a, b) => Date.parse(a.broughtAt) - Date.parse(b.broughtAt) || a.id - b.id);
+  for (const g of out) g.items.sort(newestFirst);
   return out;
 }
 
@@ -712,17 +714,36 @@ export function isFor(card: Pick<LibraryCard, "circleId" | "alsoCircles">, circl
   return card.circleId === circleId || (card.circleId != null && (card.alsoCircles ?? []).some((c) => c.id === circleId));
 }
 
+/** The start card's two groups for the circle chosen there, each in the order asked for. */
+function startCardItems(items: readonly LibraryCard[], circleId: string | null, order: (a: LibraryCard, b: LibraryCard) => number): LibraryCard[] {
+  const waiting = items.filter((i) => i.status === "waiting");
+  // Its own circle, or one of the others it is suggested for (0460).
+  const own = circleId ? waiting.filter((i) => isFor(i, circleId)).sort(order) : [];
+  return [...own, ...waiting.filter((i) => i.circleId == null).sort(order)];
+}
+
 /**
- * What the start card offers for the circle chosen there: that circle's
- * waiting items, then the ones for no circle in particular, each oldest first.
- * A session for no circle is offered only those for no circle.
+ * What the start card offers for the circle chosen there, in the order it is
+ * shown: that circle's waiting items, then the ones for no circle in
+ * particular, each newest first (the lead, 7 Dec 2026: "whenever showing agenda
+ * items show latest first"). A session for no circle is offered only those for
+ * no circle.
  */
 export function offeredFor(items: readonly LibraryCard[], circleId: string | null): LibraryCard[] {
-  const waiting = items.filter((i) => i.status === "waiting");
-  const byAge = (a: LibraryCard, b: LibraryCard) => Date.parse(a.broughtAt) - Date.parse(b.broughtAt) || a.id - b.id;
-  // Its own circle, or one of the others it is suggested for (0460).
-  const own = circleId ? waiting.filter((i) => isFor(i, circleId)).sort(byAge) : [];
-  return [...own, ...waiting.filter((i) => i.circleId == null).sort(byAge)];
+  return startCardItems(items, circleId, newestFirst);
+}
+
+/**
+ * THE ORDER A NEW SESSION'S AGENDA TAKES WHAT THE START CARD OFFERS, which is
+ * the order the meeting walks its items until the room moves them: the
+ * circle's own, then the ones for no circle in particular, each oldest first,
+ * so whatever has waited longest is taken up first. It is the order
+ * `offeredFor` showed until the lists turned newest first, and it stays as it
+ * was on purpose: the lead asked for the lists to read latest first, and
+ * nobody asked for a meeting to start with what arrived last.
+ */
+export function agendaOrderFor(items: readonly LibraryCard[], circleId: string | null): LibraryCard[] {
+  return startCardItems(items, circleId, (a, b) => Date.parse(a.broughtAt) - Date.parse(b.broughtAt) || a.id - b.id);
 }
 
 // ── Words ────────────────────────────────────────────────────────────────────

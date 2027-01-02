@@ -24,8 +24,8 @@
  *     the Member stage and given the roles for the target season, which the
  *     season turn seats on its first day; the sign-up an invitation makes is
  *     too, through the door both sign-up routes share.
- *   - A CONFIRM LINK REPLAYED AFTER ADOPTION (coordinator, 2026-10-31): 410,
- *     and nothing moves.
+ *   - A CONFIRM LINK REPLAYED AFTER ADOPTION (coordinator, 2026-10-31): it
+ *     leads to the proposal's own page (23 Dec 2026), and nothing moves.
  *   - DECLINING sets decided_at, so the tidy job finds it, and sends a kind no.
  *   - The task board: an asked holder's consent row, a decider's adopt row.
  */
@@ -60,6 +60,11 @@ import { openProposalsWaitingOn } from "../lib/openProposalDecide";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { runSeasonTurn } from "../lib/seasonTurn";
 import { anonymiseOpenProposal, readOpenProposal } from "../repos/openProposals";
+import { loadModuleSettings } from "../lib/modules";
+import { adoptApplication } from "../lib/seatApplicationCloser";
+import { prepareApplication, writeApplicationOn } from "../lib/seatApplicationWrite";
+import { inApplicationTransaction } from "../repos/seatApplications";
+import { renewalQuestion } from "../../shared/renewalPay";
 import { OPEN_WORDS } from "../../shared/openProposals";
 import { usersRepo } from "../repos/users";
 import { badgeGate, giveBadge } from "../testkit/badgeGate";
@@ -199,7 +204,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       // "Write down the words" on a kept recording: a stand-in service, no limit hit, the log kept (openProposalVoiceWritten.ts).
       storedTranscribe: {
         providers: async () => [{ id: "local", local: { bin: "x", model: "x", threads: 1 } }],
-        transcribe: async () => ({ ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
+        // Asked for English (an "In English" press), it answers in English, as whisper's translate mode does.
+        transcribe: async (input: { english?: boolean }) => (input.english ? { ok: true, text: "I look after the gate every morning.", by: "local" } : { ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
         limitState: async () => "under",
         log: (line: string) => state.writtenLog.push(line),
       },
@@ -339,9 +345,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       // Nothing names the proposer's address.
       expect(JSON.stringify(state.notices)).not.toContain("rowan-has@example.test");
 
-      // The link was used: a second confirm is refused and asks nobody again.
+      // The link was used: a second press is told it is already with us, and asks nobody again.
       const count = state.notices.length;
-      expect((await call("POST", "/api/open-proposals/confirm", { token }, null)).status).toBe(410);
+      const again = await call("POST", "/api/open-proposals/confirm", { token }, null);
+      expect([again.status, again.body.already]).toEqual([200, true]);
       expect(state.notices.length).toBe(count);
       expect(await asksOf(id)).toHaveLength(2);
     });
@@ -512,6 +519,51 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await download(href, null)).status).toBe(401);
       expect((await download(href.replace(/pf-[0-9a-f]+$/, "pf-0000000000000000"), FOUNDER.id)).status).toBe(404);
       expect((await download(href.replace(/pf-[0-9a-f]+$/, "..%2F..%2Fsecret"), FOUNDER.id)).status).toBe(404);
+    });
+
+    it("THEIR PHOTO AND SOCIAL LINKS (the lead, 8 Dec 2026): a decider reads both and the photo door serves the picture; another member, the connector and a made-up proposal read nothing", async () => {
+      const before = state.sent.length;
+      const pic = Buffer.alloc(64, 7);
+      Buffer.from("RIFF").copy(pic, 0);
+      Buffer.from("WEBP").copy(pic, 8);
+      const part = new FormData();
+      part.append("kind", "photo");
+      part.append("part", new Blob([new Uint8Array(pic)]), "me.webp");
+      const staged = await fetch(`${base}/api/open-proposals/parts`, { method: "POST", body: part }); // module-review-ok: a test calling its own local server
+      expect(staged.status, await staged.clone().text()).toBe(200);
+      const res = await fetch(`${base}/api/open-proposals`, { // module-review-ok: a test calling its own local server
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Rowan Field", email: "photo1@example.test", roles: [{ roleId: gate, note: "I open gates for a living." }], why: "I live up the road and the gate is always shut.", aim: "The gate opens at dawn every day.", socials: ["https://www.instagram.com/rowan.test"], parts: { photo: [(await staged.json()).id] } }),
+      });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const mail = state.sent[before];
+      const id = mail.idempotencyKey.split(":")[1];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) }, null)).status).toBe(200);
+      const faces = (await page(id, FOUNDER.id)).body.proposal.faces;
+      expect(faces).toEqual({ photo: `/api/governance/open-proposals/${id}/photo`, socials: ["https://www.instagram.com/rowan.test"] });
+      const ok = await download(faces.photo, FOUNDER.id);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("content-type")).toBe("image/webp");
+      expect(ok.headers.get("cache-control")).toBe("private, no-store");
+      expect(ok.headers.get("content-security-policy")).toContain("sandbox");
+      expect(Buffer.from(await ok.arrayBuffer()).equals(pic)).toBe(true);
+      // Mo decides nothing: no faces, no photo.
+      const mo = await page(id, MO.id);
+      expect(mo.body.proposal.faces).toBeNull();
+      expect(JSON.stringify(mo.body)).not.toContain("instagram");
+      expect((await download(faces.photo, MO.id)).status).toBe(404);
+      // Through the connector, whoever's agent it is: as if there were no photo.
+      state.viewer = FOUNDER.id;
+      try {
+        expect((await fetch(`${base}${faces.photo}`, { headers: { "x-village-connector": "1" } })).status).toBe(404); // module-review-ok: a test calling its own local server
+      } finally {
+        state.viewer = null;
+      }
+      // A proposal with no photo: as if there were none; and with no socials the page says so with an empty list.
+      const plain = await withFiles("photo2@example.test");
+      expect((await page(plain, FOUNDER.id)).body.proposal.faces).toEqual({ photo: null, socials: [] });
+      expect((await download(`/api/governance/open-proposals/${plain}/photo`, FOUNDER.id)).status).toBe(404);
     });
 
     it("a holder of the power reads none of their own proposal's links or files", async () => {
@@ -867,6 +919,45 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(state.writtenLog[0]).toMatch(/^\[voice-written\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=written ms=\d+$/);
     });
 
+    /*
+     * IN ENGLISH, for the deciders (the lead, 11 Dec 2026: "need to be able to translate the spanish voice notes for me
+     * to be able to read them", on this page's answers). Only who may write a recording down may ask for its English.
+     */
+    it("a decider asks for a written-down recording in English; it is kept beside the Spanish; nobody else may, and no agent", async () => {
+      const id = await withVoice("voice-english@example.test");
+      const href = (await page(id, FOUNDER.id)).body.proposal.voice.notes[0].href as string;
+      const post = async (what: "transcribe" | "english", as: string | null, headers: Record<string, string> = {}) => {
+        state.viewer = as;
+        try {
+          return await fetch(`${base}${href}/${what}`, { method: "POST", headers }); // module-review-ok: a test calling its own local server
+        } finally {
+          state.viewer = null;
+        }
+      };
+      // Not written down yet: nothing to put into English, and said so.
+      const early = await post("english", FOUNDER.id);
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as any).why).toBe("notWritten");
+      expect((await post("transcribe", FOUNDER.id)).status).toBe(200);
+      state.writtenLog.length = 0;
+      expect((await post("english", MO.id)).status).toBe(404);
+      expect((await post("english", null)).status).toBe(401);
+      expect((await post("english", FOUNDER.id, { "x-village-connector": "1" })).status).toBe(403);
+      expect(state.writtenLog).toEqual([]);
+      // CONTROL: the decider who may write it down is answered.
+      const ok = await post("english", FOUNDER.id);
+      expect(ok.status).toBe(200);
+      expect(((await ok.json()) as any).english).toMatchObject({ text: "I look after the gate every morning.", by: "local" });
+      const kept = (await page(id, FOUNDER.id)).body.proposal.voice.written[(await readOpenProposal(pool, id))!.body.voice!.notes[0].id];
+      expect(kept).toMatchObject({ text: "Cuido la puerta cada mañana.", english: { text: "I look after the gate every morning." } });
+      expect(JSON.stringify((await page(id, MO.id)).body)).not.toContain("gate every morning");
+      // The language they applied in goes to the deciders alone: it is what offers their typed answers "In English",
+      // translated on the reader's own device (TypedEnglish.tsx).
+      expect((await page(id, FOUNDER.id)).body.proposal.writtenIn).toMatch(/^(es|en)$/);
+      expect((await page(id, MO.id)).body.proposal?.writtenIn ?? null).toBeNull();
+      expect(state.writtenLog[0]).toMatch(/^\[voice-english\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=english ms=\d+$/);
+    });
+
     it("a recording changed on disk since it was sent is not played", async () => {
       const id = await withVoice("voice3@example.test");
       const n = (await readOpenProposal(pool, id))!.body.voice!.notes[0];
@@ -963,6 +1054,16 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const form = await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`, undefined, null);
       expect(form.status).toBe(200);
       expect(form.body.open).toBe(true);
+      // Sent through that link and confirmed, the full answers are on the desk, and the conversation is as it was.
+      const from = state.sent.length;
+      const whole = await call("POST", "/api/open-proposals", { link: token, name: "Rowan Field", email: "talk@example.test", why: "The gate is always shut.", aim: "The gate opens at dawn.", roles: [{ roleId: gate, note: "" }] }, null);
+      expect(whole.status, JSON.stringify(whole.body)).toBe(200);
+      const confirmMail = state.sent[from];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(confirmMail) }, null)).status).toBe(200);
+      const wholeId = confirmMail.idempotencyKey.split(":")[1];
+      expect((await page(wholeId, FOUNDER.id)).body.proposal).toMatchObject({ kind: null, you: { mayAdopt: true } });
+      expect((await readOpenProposal(pool, wholeId))?.body.aim).toBe("The gate opens at dawn.");
+      expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
       // CONTROL: a full application makes no such link.
       const full = await confirmed("fullapp@example.test");
       expect((await call("POST", fullProposalLinkPath(full.id), {}, FOUNDER.id)).status).toBe(409);
@@ -976,8 +1077,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const r = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body).toMatchObject({ success: true, status: "adopted", account: false, invitation: { emailed: true } });
-      expect(r.body.decided).toMatch(/^Adopted on \d{1,2} \w{3} by the founder's power$/);
+      expect(r.body.decided).toMatch(/^Accepted on \d{1,2} [A-Z][a-z]+ by the founder$/);
       expect(r.body.message).toBe(DECIDE_WORDS.adoptedEmailed(14));
+      // The same by name, for a page to say in its reader's language (shared/said.ts).
+      expect(r.body.said).toEqual([{ says: "adoptedEmailed", days: 14 }]);
       // QA P4-3: the answer says the letter went, beside the fields it always had.
       expect(r.body.letter).toEqual({ state: "sent" });
       // The adopter never holds the link the email carried (audit, 15 Nov 2026): it proves the applicant's address.
@@ -998,6 +1101,11 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(mail?.text).toContain("Your roles start when Season of Roots begins");
       expect(mail?.idempotencyKey).toMatch(new RegExp(`^open-proposal:${id}:adopted:[0-9a-f]{16}$`));
 
+      // The page says it in its reader's language from the key, the day and the role, never the person.
+      const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+      expect(page.body.proposal).toMatchObject({ stands: "accepted", statusWords: r.body.decided });
+      expect(String(page.body.proposal.decidedBy).toLowerCase()).toBe("founder");
+
       // Decided: a second adopt and a decline are refused, and answers close.
       expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(409);
       expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id)).status).toBe(409);
@@ -1013,12 +1121,13 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(r.status).toBe(200);
       expect(r.body.invitation.emailed).toBe(false);
       expect(r.body.message).toBe(DECIDE_WORDS.adoptedNotEmailed("not_set_up"));
+      expect(r.body.said).toEqual([{ says: "adoptedNotEmailed", why: "not_set_up" }]);
       // QA P4-3: the answer says the letter did not go, and why.
       expect(r.body.letter).toEqual({ state: "not_sent", why: "not_set_up" });
       expect(linkOf(r.body)).toContain("/register?invite=");
     });
 
-    it("a confirm link replayed after adoption answers 410 and moves nothing", async () => {
+    it("a confirm link replayed after adoption leads to the proposal's page and moves nothing", async () => {
       const { id, token } = await send("replay@example.test");
       expect((await call("POST", "/api/open-proposals/confirm", { token }, null)).status).toBe(200);
       const adopted = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
@@ -1031,7 +1140,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
         invites: await q("SELECT id, token_hash, revoked_at FROM member_invites WHERE id = ?", [openInviteId(id)]),
       };
       const replay = await call("POST", "/api/open-proposals/confirm", { token }, null);
-      expect(replay.status).toBe(410);
+      expect([replay.status, replay.body.already]).toEqual([200, true]);
+      expect(String(replay.body.statusPath)).toContain(`/application-status/${id}?`);
+      // The invitation goes to their address by email, and never comes back through an old link.
+      expect(JSON.stringify(replay.body)).not.toMatch(/invite|register/i);
       expect(await readOpenProposal(pool, id)).toEqual(before.row);
       expect(await asksOf(id)).toEqual(before.asks);
       expect(state.notices.length).toBe(before.notices);
@@ -1307,12 +1419,78 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(state.notices.filter((n: any) => n.userId === KEPT.id)).toEqual([]);
     });
 
+    it("somebody who holds the role now on paid terms is asked about, on the page and at the door, before anything is written (23 Dec 2026)", async () => {
+      await q("INSERT INTO module_settings (module_id, lifecycle) VALUES ('moon-review', 'members')"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
+      await loadModuleSettings(pool);
+      try {
+        const spring = await createOrgRole(pool, { id: "opd-role-spring", name: "Spring Keeper", seats: 4, circleId: "c-land" });
+        // Rowan holds it now, on an agreement in force that the member door's own writer made.
+        const at = new Date();
+        const made = await prepareApplication({
+          candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Spring Keeper"], calendar: calendar(), now: at, supersedes: null,
+          input: { seatIds: [spring], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } } as any },
+        });
+        if (!made.ok) throw new Error(JSON.stringify(made.body));
+        await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
+        const held = await adoptApplication(pool, made.app.row.id, ["awaiting-holder"], { via: "holder", ref: FOUNDER.id, authority: "org.seat@founder" }, { now: at, lapse: { currentSeasonId: "s-now", cadence: "season_turn", now: at } as any, calendar: calendar() });
+        expect(held.outcome.kind).toBe("seated");
+        await q("UPDATE org_role_assignments SET started_at = started_at - INTERVAL 75 DAY WHERE application_id = ?", [made.app.row.id]);
+
+        const { id } = await confirmed(HAS.email, [spring]);
+        // The new agreement begins with the season to come, which is not the first day of a moon.
+        const shown = (await page(id, FOUNDER.id)).body.proposal.beforeAdopt.renewal;
+        expect(shown).toMatchObject({ name: "Rowan", roles: ["Spring Keeper"], today: false, endsOn: "2037-01-01" });
+        const asked = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect([asked.status, asked.body.error, asked.body.message], JSON.stringify(asked.body)).toEqual([409, "renewal_leaves_days_off", `${renewalQuestion(shown)} Reload this page to accept anyway.`]);
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        expect(await q("SELECT id FROM seat_applications WHERE candidate_user_id = ? AND id <> ?", [HAS.id, made.app.row.id])).toEqual([]);
+        const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, { confirmRenewal: true }, FOUNDER.id);
+        expect([on.status, on.body.status], JSON.stringify(on.body)).toEqual([200, "adopted"]);
+      } finally {
+        await q("DELETE FROM module_settings WHERE module_id = 'moon-review'"); // module-review-ok: switching End of Moon on and off in the scratch schema this suite provisioned
+        await loadModuleSettings(pool);
+        // The tests below count what Rowan has.
+        await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-spring'");
+        await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
+      }
+    });
+
+    it("an adoption whose place could not be made leaves no decision for the applicant's page to read, and a later one is the decision", async () => {
+      const field = await createOrgRole(pool, { id: "opd-role-field", name: "Field Keeper", seats: 4, circleId: "c-land" });
+      // An application of theirs for the same role already waits, so the place cannot be made.
+      const at = new Date();
+      const made = await prepareApplication({
+        candidateUserId: HAS.id, proposedBy: HAS.id, startsAt: null, startsNoEarlierThan: at, seatNames: ["Field Keeper"], calendar: calendar(), now: at, supersedes: null,
+        input: { seatIds: [field], note: null, deliverables: null, supersedesId: null, answers: null, settings: { v: 1, pay: { kind: "fixed", currency: "XTS", amountMinor: 4321000, per: "moon" } } as any },
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.body));
+      await inApplicationTransaction(pool, (conn) => writeApplicationOn(conn, made.app, "awaiting-holder", { candidateAligns: true }));
+      const decidedSteps = (ref: string) => q("SELECT JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.how')) AS how FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [ref]);
+      try {
+        const { id } = await confirmed(HAS.email, [field]);
+        const tried = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect([tried.status, tried.body.error]).toEqual([409, DECIDE_WORDS.pending]);
+        expect((await readOpenProposal(pool, id))?.status).toBe("confirmed");
+        expect(await decidedSteps(id)).toEqual([]);
+        // CONTROL: once nothing waits, the same press decides, and the step says so.
+        await q("DELETE FROM seat_applications WHERE id = ?", [made.app.row.id]);
+        const on = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+        expect(on.status, JSON.stringify(on.body)).toBe(200);
+        expect(await decidedSteps(id)).toEqual([{ how: "adopted" }]);
+      } finally {
+        // The tests below count what Rowan has.
+        await q("DELETE FROM org_role_assignments WHERE org_role_id = 'opd-role-field'");
+        await q("DELETE FROM seat_applications WHERE candidate_user_id = ?", [HAS.id]);
+      }
+    });
+
     it("gives it the roles for the target season, with no invitation, and admits nobody before the Love Letter", async () => {
       const { id } = await confirmed(HAS.email, [well]);
       const r = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body).toMatchObject({ success: true, status: "adopted", account: true, invitation: null });
       expect(r.body.message).toBe(`${DECIDE_WORDS.adoptedAccount} ${DECIDE_WORDS.accountTold}`);
+      expect(r.body.said).toEqual([{ says: "adoptedAccount" }, { says: "accountTold" }]);
       expect(await q("SELECT id FROM member_invites WHERE id = ?", [openInviteId(id)])).toEqual([]);
       expect((await usersRepo(pool).byId(HAS.id))?.stageGranted ?? null).not.toBe("member");
       expect(state.stageEvents).toEqual([]);
@@ -1468,13 +1646,13 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const { id } = await confirmed("nothanks@example.test");
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
       expect(r.status).toBe(200);
-      expect(r.body).toMatchObject({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed, letter: { state: "sent" } });
+      expect(r.body).toMatchObject({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed, said: [{ says: "declinedEmailed" }], letter: { state: "sent" } });
       const stored = await readOpenProposal(pool, id);
       expect(stored?.status).toBe("declined");
       expect(stored?.decidedAt).toBeInstanceOf(Date);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
       expect(mail).toMatchObject({ kind: "essential", idempotencyKey: `open-proposal:${id}:declined`, to: { email: "nothanks@example.test" } });
-      expect(mail?.text).toContain("We can't say yes this time.");
+      expect(mail?.text).toContain("We're not offering you this role this time.");
       expect(await q("SELECT id FROM member_invites WHERE id = ?", [openInviteId(id)])).toEqual([]);
       expect((await call("POST", `/api/governance/open-proposals/${id}/consent`, { answer: "consent" }, ANA.id)).status).toBe(409);
       expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(409);
@@ -1484,15 +1662,24 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
     });
 
-    it("the kind no offers next steps as links from data: the waitlist, quests and the seeder path, still sent by the person who declined", async () => {
+    // THE THREE LINES WIN (the lead, 11 Dec 2026, over the 20 Nov ruling, idea 20). Control: let the extra lines replace
+    // the three again in declinedLetter, and "Come and meet us" below fails.
+    it("the kind no always says the three ways to stay connected, then only the village's next steps they do not name: quests and the seeder path", async () => {
       const { id } = await confirmed("nextsteps@example.test");
       // Nothing goes until a person declines.
       expect(state.sent.filter((m) => m.origin === "open_proposal.declined")).toEqual([]);
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined")!;
-      expect(mail.text).toContain("Other roles are coming soon. Ask to hear when one opens:");
-      expect(mail.text).toContain(`${ORIGIN}/roles`);
+      expect(mail.text).toContain("We'd truly love to stay connected:");
+      expect(mail.text).toContain("- Come and meet us.");
+      expect(mail.text).toContain("- Keep an eye on new roles.");
+      expect(mail.text).toContain("- Explore our ventures.");
+      // The waitlist line and its intro would repeat the roles line: left out.
+      expect(mail.text).not.toContain("Other roles are coming soon");
+      expect(mail.text).not.toContain("here are three ways in");
+      // The extra lines come after the three, in the same list.
+      expect(mail.text.indexOf("Become a Founding Seeder")).toBeGreaterThan(mail.text.indexOf("- Explore our ventures."));
       expect(mail.text).toContain(`${ORIGIN}/quests`);
       expect(mail.text).toContain("Become a Founding Seeder");
       expect(mail.text).toContain(`${ORIGIN}/resident`);
@@ -1513,8 +1700,9 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const off = await confirmed("blockoff@example.test");
       await call("POST", `/api/governance/open-proposals/${off.id}/decline`, {}, FOUNDER.id);
       const without = state.sent.find((m) => m.idempotencyKey === `open-proposal:${off.id}:declined`)!;
-      expect(without.text).not.toContain("Other roles are coming soon");
-      expect(without.text).toContain("We can't say yes this time.");
+      expect(without.text).not.toContain("Become a Founding Seeder");
+      expect(without.text).toContain("- Come and meet us.");
+      expect(without.text).toContain("We're not offering you this role this time.");
       await q("DELETE FROM game_variables WHERE config_key IN ('org.decline_next_steps_quests', 'org.decline_next_steps_on')");
       await loadVariables(pool);
     });
@@ -1523,7 +1711,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const { id } = await confirmed("quietno@example.test");
       state.answer = { status: "skipped", messageId: null, reason: "not_configured" };
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
-      expect(r.body).toMatchObject({ emailed: false, message: DECIDE_WORDS.declinedNotEmailed("not_set_up"), letter: { state: "not_sent", why: "not_set_up" } });
+      expect(r.body).toMatchObject({ emailed: false, message: DECIDE_WORDS.declinedNotEmailed("not_set_up"), said: [{ says: "declinedNotEmailed", why: "not_set_up" }], letter: { state: "not_sent", why: "not_set_up" } });
     });
   });
 
@@ -1569,7 +1757,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(no[0].text).toContain("Thank you for proposing");
       expect(no[0].text).toContain(`${ORIGIN}/quests`);
       expect(no[0].text).toContain(`${ORIGIN}/roles`);
-      expect(no[0].text).toContain("propose again next season");
+      expect(no[0].text).toMatch(/welcome to propose again/);
       // The retention rule still holds: the address is gone 90 days on.
       await tidyOpenProposals(pool, new Date(Date.now() + 91 * 24 * 60 * 60_000));
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
@@ -1622,7 +1810,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(await readOpenProposal(pool, account)).toMatchObject({ name: "Rowan Field", email: MO.email });
       expect(await readOpenProposal(pool, recent)).toMatchObject({ name: "Rowan Field", email: "recent-yes@example.test" });
       // The decision record stays: it names a role, never a person.
-      expect((await readOpenProposal(pool, never))?.decision.words).toMatch(/^Adopted on /);
+      expect((await readOpenProposal(pool, never))?.decision.words).toMatch(/^Accepted on /);
     });
   });
 
@@ -1706,7 +1894,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const r = await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note }, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
-      expect(mail?.subject).toBe("Su propuesta a Test Village");
+      expect(mail?.subject).toBe("Gracias por su propuesta a Test Village");
       expect(mail?.text).toContain("Gracias por proponerse");
       expect(mail?.text).toContain(note);
       expect(mail?.html).toContain(escapeHtml(note));
@@ -1751,7 +1939,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const p = await proposeIn("ana-cap@example.test", { locale: "en" });
       await confirmIt(p.token);
       await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note: "x".repeat(5000) }, FOUNDER.id);
-      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(600);
+      // 2000 since 11 Dec 2026 (600 cut the lead's Spanish note mid-word).
+      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(2000);
     });
   });
 
@@ -2087,6 +2276,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { expectedRevision: 0 }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `${voiceHref}/transcribe`, {}, GUIDE.id)).status).toBe(404);
+      expect((await call("POST", `${voiceHref}/english`, {}, GUIDE.id)).status).toBe(404);
       expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/applications/${id}/first-reply`, {}, GUIDE.id)).status).toBe(403);

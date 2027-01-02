@@ -153,7 +153,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
       const res = await fetch(`/api/events/${g.id}/waitlist`, {
         method: "POST",
         headers: jsonHeaders(),
-        body: JSON.stringify({ occurrenceKey: g.occurrenceKey || undefined }),
+        body: JSON.stringify({ occurrenceKey: g.occurrenceKey || undefined, seatPrice: g.seatPrice, seatToken: g.seatToken }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) say(d?.error ?? t({ message: "That did not work", context: "community calendar card, an action did not work" }));

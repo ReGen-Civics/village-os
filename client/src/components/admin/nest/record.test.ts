@@ -72,6 +72,30 @@ describe("the record's rows", () => {
     expect(kindOf({ state: "undone", method: null, tool: "suggest_task" })).toBe("undone");
   });
 
+  it("reads an admin_read row as a read, GET or HEAD, and its refusal as a refusal", () => {
+    expect(kindOf({ state: "done", method: "GET", tool: "admin_read" })).toBe("read");
+    expect(kindOf({ state: "done", method: "HEAD", tool: "admin_read" })).toBe("read");
+    expect(kindOf({ state: "refused", method: "PUT", tool: "admin_read" })).toBe("refused");
+    // Another tool's row is never a read by its method alone.
+    expect(kindOf({ state: "done", method: "GET", tool: "suggest_task" })).toBe("pressed");
+  });
+
+  it("gives an admin_read row the path's own words, as it does for admin_request", () => {
+    const rows = buildRecord({
+      actions: [act({ id: "r1", tool: "admin_read", path: "/api/sessions", createdAt: "2026-11-20T10:00:02Z" }), act({ id: "r2", tool: "admin_request", path: "/api/sessions", createdAt: "2026-11-20T10:00:01Z" })],
+      approvals: [],
+      agentIds: [],
+      players,
+      paths: [],
+    });
+    const label = rows.find((r) => r.tool === "admin_request")!.pathLabel;
+    expect(label).toBeTruthy();
+    expect(rows.map((r) => [r.tool, r.kind, r.pathLabel])).toEqual([
+      ["admin_read", "read", label],
+      ["admin_request", "read", label],
+    ]);
+  });
+
   it("filters by agent, by person and by kind", () => {
     const rows = buildRecord({
       actions: [

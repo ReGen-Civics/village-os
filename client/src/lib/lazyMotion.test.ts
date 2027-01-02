@@ -5,16 +5,19 @@ import { describe, expect, it } from "vitest";
 /**
  * The animation engine stays off the first page.
  *
- * framer-motion's features (about 130 KB minified with layout projection, 15 KB
+ * framer-motion's features (about 130 KB minified with layout projection, 74 KB
  * as `domAnimation`) used to ride in the shared chunk index.html preloads,
  * because the shell rendered `motion.*`. Now every component renders the slim
  * `m.*` inside `<LazyMotion>` (App.tsx), and lib/motionFeatures.ts is reached
- * only by a dynamic import. Two ways that quietly comes undone, one test each:
+ * only by a dynamic import. Three ways that quietly comes undone:
  *
  *  - a file imports `motion` again. Its `motion.div` carries every feature
  *    with it, statically, into whichever chunk that file lands in.
  *  - something imports lib/motionFeatures statically. Rollup then folds it
  *    into the eager graph and the first page pays for the engine again.
+ *  - a chunking rule names the package the engine lives in (motion-dom) into a
+ *    first-page chunk, as "shell-libs" did until framer-motion 15. The features
+ *    chunk still exists and still loads late, with almost nothing in it.
  *
  * IT READS THE BUILT ARTIFACT for the second, like server/trackerPrivacy.test.ts:
  * `pnpm build` runs before the tests in CI, and a missing dist fails here
@@ -78,6 +81,16 @@ describe("the built first page", () => {
   it("does not load that chunk with the first page", () => {
     expect(firstPage.size).toBeGreaterThan(1);
     expect([...firstPage]).not.toContain(featureChunk);
+  });
+
+  it("keeps the engine's own modules in it, and off the first page", () => {
+    const graph = JSON.parse(fs.readFileSync(path.join(ROOT, "dist/chunk-graph.json"), "utf8")) as {
+      chunks: Array<{ file: string; modules: Record<string, number> }>;
+    };
+    const engine = /motion-dom\/dist\/es\/(?:animation\/(?:generators\/|keyframes\/|MultiValueAnimation\.mjs)|gestures\/|render\/VisualElement\.mjs)/;
+    const holding = graph.chunks.filter((c) => Object.keys(c.modules).some((m) => engine.test(m))).map((c) => path.basename(c.file));
+    expect(holding).toContain(featureChunk);
+    expect(holding.filter((f) => firstPage.has(f))).toEqual([]);
   });
 
   it("reaches it by a dynamic import from the first page", () => {

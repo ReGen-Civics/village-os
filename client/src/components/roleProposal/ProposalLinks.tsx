@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { authToken } from "@/lib/gameApi";
+import { NEXT_SEASON_HREF } from "@shared/roleProposals";
 import { fetchMine, type ProposalOut } from "./proposalApi";
 import { consentHeadings } from "./consentWords";
 import { proposalWords, useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
@@ -21,6 +22,7 @@ export default function ProposalLinks() {
   const RW = useProposalWords();
   const [list, setList] = useState<ProposalOut[] | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
+  const [begun, setBegun] = useState(false);
   useEffect(() => {
     if (!authToken()) return;
     let alive = true;
@@ -28,6 +30,7 @@ export default function ProposalLinks() {
       if (alive && r.ok && Array.isArray(r.data.proposals)) {
         setList(r.data.proposals);
         setDraftOpen(!!r.data.draftId);
+        setBegun(!!r.data.nextSeason?.begun);
       }
     });
     return () => {
@@ -46,7 +49,7 @@ export default function ProposalLinks() {
                 href={`/role-proposals/${encodeURIComponent(p.id)}`}
                 className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg border border-border/60 px-3 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <span className="font-semibold">{p.target ? RW.proposalFor(p.target.name) : RW.proposalNoSeason}</span>
+                <span className="font-semibold">{RW.proposalFor(p.target?.name ?? "")}</span>
                 <span className="text-sm text-notice">{stateOf(p)}</span>
               </Link>
             </li>
@@ -54,8 +57,8 @@ export default function ProposalLinks() {
         </ul>
       )}
       {!draftOpen && (
-        <Link href="/role-proposals/new" className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
-          {RW.propose}
+        <Link href={NEXT_SEASON_HREF} className="inline-flex min-h-11 items-center text-sm font-medium text-notice underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+          {begun ? RW.titleNow : RW.title}
         </Link>
       )}
     </div>

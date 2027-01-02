@@ -54,9 +54,12 @@ comment says a reader that cannot tell them apart must say it cannot rather than
 render "appointed by X" meets all three.
 
 **Neither writer of `role_holders` ever reaches the unique key.** `POST /api/admin/roles/:id/holders` and
-the `role_seat` executor both check membership in the snapshot before they push, so a repeat appointment
-through the API answers 200 with the existing holder count and changes nothing. The unique key is the
-backstop that would catch a fork's own writer, never a refusal a caller sees.
+the `role_seat` executor both look for the person's row in the snapshot before they write. A repeat appointment
+answers 409 while the place runs, with the day it ends on, and writes nothing; an admin may then move that end by
+sending the day back as `insteadOf`. A vote that carries for somebody who sits there gives them the later end the
+village decided, and never a sooner one. A place that has ended gives way to a new one in the same write, so there is
+one row for each person and group all the while (`server/lib/appointToGroup.ts`). The unique key is the backstop that would catch a fork's own writer, never a
+refusal a caller sees.
 
 **Four permanent starter roles arrive at first boot.** `ensureDataFiles()` seeds
 `server/seeds/roles-seed.json` into an empty `roles` table: Founders Circle, Steward Circle, Treasury and
@@ -204,9 +207,20 @@ which is `proposal.open`.
 - `POST /api/governance/role-seats` (`server/index.ts`) opens a seating ballot. Its `role_seat` executor
   writes the `role_holders` row under `withRoleHolderLock` and re-checks `min_stage` at close. The route
   refuses a role carrying `ballot.vote` or `member.vouch`, because seating into one of those would be a few
-  members choosing who else gets a say.
+  members choosing who else gets a say. Somebody who sits there, or did until their place ended, can be asked
+  for again: the vote is then about the time after the place they have, or from the day it takes effect when
+  that is later, and a steward can be asked for one season ahead and no further. The form reads the same days
+  before the vote is opened (`GET /api/governance/role-seats/asked`), and the ballot carries them while it runs
+  (`server/lib/seatDays.ts`).
 - `POST /api/governance/role-unseats` (`server/index.ts`) opens the ballot to unseat a holder. Its
   `role_unseat` executor filters the holder row out, again under the lock.
+
+**The warning before a place ends names a day.** Where only a vote can carry a place on, which is the steward's
+always, and any other once nobody else is left who may seat people (`server/lib/seatVoteWatch.ts`), the daily
+`term-watch` job tells its holder the last day to open that vote so that nobody is missing in between, and once
+that day has passed, when a vote opened now would take effect. The day is found by asking `seatVoteLandsAt`,
+which stamps a real vote, about each day before the end (`server/lib/seatVoteWarning.ts`). A place the village
+has already been asked to give again is not warned about.
 
 The vote takes effect the instant the row lands. `roleCapabilitiesFor` reads the holder rows and the role's
 capability list on every request and there is no cache between that and the gate, which is the property R90
@@ -323,7 +337,7 @@ contributor in `server/routes/vouches.ts`. The `membership` rung is crossed when
 set: by `PUT /api/admin/submissions/:id/status` when an accepted Love Letter names its signer (gated on
 `intake.moderate`), by the vouch routes in `server/routes/vouches.ts` when the bar is met or a steward vouches,
 by the inviter's `arrival` vouch in `server/lib/inviteDoor.ts` in a village whose bar is one, and once each,
-at boot, by `freezeEmailMatchedMemberships` and `freezeStandingAboveTheDoor`. The
+at boot, by `freezeSignedMemberships` (a signing's own account, or an account that proved the address it names) and `freezeStandingAboveTheDoor`. The
 `training-complete` rung is crossed by `POST /api/game/journey/sync`. None of those calls `recordStageEvent`. So the crossing into `member`,
 which opens nine of the thirteen stage unlocks, writes no `stage_events` row, no pulse line and no
 notification. The member is never told, and their profile history skips the rung entirely.

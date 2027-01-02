@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { authToken } from "@/lib/gameApi";
+import { copyText, startSecretCopy, useShownSecret } from "@/lib/secretCopy";
 import { CalendarPlus, Copy, RefreshCw } from "lucide-react";
 import CommunityCalendarCard from "./CommunityCalendarCard";
 import WeeklyBrief from "./WeeklyBrief";
@@ -27,6 +28,8 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
   const { t } = useLingui();
   const [state, setState] = useState<FeedState | null>(null);
   const [minted, setMinted] = useState<string | null>(null);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const mintedBox = useShownSecret<HTMLDivElement>(minted);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -43,19 +46,20 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
   useEffect(() => { if (open && eventsOn) load(); }, [open, eventsOn, load]);
 
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); setNote(t({ message: "Copied", context: "calendar feed card, after copying an address" })); }
-    catch { setNote(t({ message: "Select the address and copy it", context: "calendar feed card, the browser would not copy" })); }
+    if (await copyText(text)) setNote(t({ message: "Copied", context: "calendar feed card, after copying an address" }));
+    else setNote(t({ message: "Select the address and copy it", context: "calendar feed card, the browser would not copy" }));
     setTimeout(() => setNote(null), 2000);
   };
 
   const mint = async () => {
+    const clip = startSecretCopy();
     setBusy(true);
     try {
       const res = await fetch("/api/events/feed/token", { method: "POST", headers: headers() });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setNote(d?.error ?? t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
-      else { setMinted(d.url); load(); }
-    } catch { setNote(t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
+      if (!res.ok) { clip.drop(); setNote(d?.error ?? t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
+      else { setMinted(d.url); setCopied(null); void clip.give(d.url, { kind: "address" }).then(setCopied); load(); }
+    } catch { clip.drop(); setNote(t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
     setBusy(false);
   };
 
@@ -113,16 +117,23 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
                 It is shown once; anyone holding it reads your feed, so revoke it if it leaks. A new password ends it too, so make a new one after a reset.
               </Trans></p>
               {minted && (
-                <div className="flex items-center gap-2 mb-2">
+                <div ref={mintedBox} tabIndex={-1} className="flex flex-wrap items-center gap-2 mb-2 scroll-mt-24 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <code className="flex-1 min-w-0 truncate text-xs bg-muted rounded px-2 py-1.5">{minted}</code>
-                  <button type="button" onClick={() => copy(minted)} className="p-1.5 rounded-lg border border-border hover:bg-muted" aria-label={t({ message: "Copy your private feed address", context: "CalendarFeedCard, aria-label" })}>
+                  <button type="button" onClick={() => copy(minted)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border hover:bg-muted" aria-label={t({ message: "Copy your private feed address", context: "CalendarFeedCard, aria-label" })}>
                     <Copy className="h-4 w-4" aria-hidden="true" />
                   </button>
+                  {copied !== null && (
+                    <p className="w-full text-xs text-foreground">
+                      {copied
+                        ? t({ message: "Already copied to your clipboard.", context: "calendar feed card, a new private address was copied" })
+                        : t({ message: "This browser would not copy it for you. Press the copy button.", context: "calendar feed card, a new private address was not copied" })}
+                    </p>
+                  )}
                 </div>
               )}
               <div className="flex items-center gap-2 flex-wrap">
                 <button type="button" onClick={mint} disabled={busy}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-notice text-background disabled:opacity-50 inline-flex items-center gap-1.5">
+                  className="min-h-11 px-3 py-1.5 text-xs font-medium rounded-lg bg-notice text-background disabled:opacity-50 inline-flex items-center gap-1.5">
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   {state?.hasToken ? t({ message: "Make a new address", context: "calendar feed card, button to replace the private address" }) : t({ message: "Make my address", context: "calendar feed card, button to make the private address" })}
                 </button>

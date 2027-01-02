@@ -25,6 +25,33 @@ export interface PlaceFind {
   door: string;
   /** Its pages, hidden ones left out, each with its address. */
   views: ReadonlyArray<{ key: string; label: string; href: string }>;
+  /**
+   * Every other page behind its door, in the order its row draws them: its old rooms, then the pages beside Admin. Search
+   * already finds these by name (the menu's rows, the registry's outside pages), so they are listed and never indexed twice.
+   */
+  rooms?: ReadonlyArray<{ key: string; label: string; href: string }>;
+}
+
+/** One place and every page of it, for the list Find shows before a word is typed. */
+export interface PlaceGroup {
+  key: string;
+  name: string;
+  pages: ReadonlyArray<{ id: string; title: string; href: string }>;
+}
+
+/** Every page, grouped by its place. A page listed once is not listed again under the same address. Pure. */
+export function placeGroups(places: readonly PlaceFind[]): PlaceGroup[] {
+  const seen = new Set<string>();
+  return places
+    .map((p) => ({
+      key: p.key,
+      name: p.name,
+      pages: [
+        ...p.views.map((v) => ({ id: `place.${p.key}.${v.key}`, title: v.label, href: v.href })),
+        ...(p.rooms ?? []).map((r) => ({ id: `room.${r.key}`, title: r.label, href: r.href })),
+      ].filter((page) => !seen.has(page.href) && !!seen.add(page.href)),
+    }))
+    .filter((g) => g.pages.length > 0);
 }
 
 /** One entry per place and per page of a place. Pure. */
@@ -54,23 +81,27 @@ export function placeEntries(places: readonly PlaceFind[]): AdminSearchEntry[] {
 }
 
 let held: readonly AdminSearchEntry[] = [];
+let heldGroups: readonly PlaceGroup[] = [];
 const listeners = new Set<() => void>();
 
-/** The shell hands over the places it draws. An empty list takes them back. */
-export function setPlaceEntries(next: readonly AdminSearchEntry[]): void {
-  if (next.length === held.length && next.every((e, i) => e.id === held[i].id && e.title === held[i].title && e.path === held[i].path && e.help === held[i].help)) return;
-  held = next;
+/** The shell hands over the places it draws, when they change. An empty list takes them back. */
+export function setPlaces(next: readonly PlaceFind[]): void {
+  held = placeEntries(next);
+  heldGroups = placeGroups(next);
   listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+};
+
+/** Every page by its place, for the list before a word is typed. Empty while the garden is not drawn. */
+export function usePlaceGroups(): readonly PlaceGroup[] {
+  return useSyncExternalStore(subscribe, () => heldGroups, () => heldGroups);
 }
 
 /** The places search can find now. Empty while the garden is not drawn. */
 export function usePlaceEntries(): readonly AdminSearchEntry[] {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => held,
-    () => held,
-  );
+  return useSyncExternalStore(subscribe, () => held, () => held);
 }

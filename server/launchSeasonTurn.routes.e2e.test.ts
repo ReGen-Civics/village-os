@@ -246,6 +246,13 @@ describe.skipIf(!DB_CONFIGURED)("a village in the first village's shape, before 
     expect(tam).toMatchObject({ userId: tamId, seasonId: "foundations", follows: true });
     expect(tam.endsAt).toBe((civilDateInstant(foundationsFirstEnd, zone) as Date).getTime());
 
+    // And a seat on the org chart, given for the same season: the plane the launch document counts.
+    const chart = await call("POST", "/api/admin/org/roles", { body: { name: "Seed keeper", seats: 1 } });
+    expect(chart.status, JSON.stringify(chart.json)).toBe(200);
+    // Given a date of its own, well past a moon: a term of a moon or so is left running by a season turn (D34).
+    const onChart = await call("POST", `/api/admin/org/roles/${String(chart.json?.id)}/holders`, { body: { userId: tamId, termEndsOn: bloomEnd } });
+    expect(onChart.status, JSON.stringify(onChart.json)).toBe(200);
+
     // Then the founding season becomes open-ended, the shape the first village is in.
     // A season that lost its end moves nothing: the role keeps the last date it had.
     const open = await call("PUT", "/api/admin/seasons", { body: { seasons: calendar(""), cadence, timezone: zone } });
@@ -278,6 +285,7 @@ describe.skipIf(!DB_CONFIGURED)("the launch vote on that calendar", () => {
     expect(doc).toContain("The day this carries is the turn of the season. Season of Rooting begins that day, taking over from Season of Foundations.");
     expect(doc).toContain(`Whoever is seated as a steward by this vote holds the role for the whole of Season of Rooting, until ${rootingEnd}.`);
     expect(doc).toContain("Nothing else on the calendar moves, and every role anybody holds keeps the end date it was given.");
+    expect(doc).toContain("From that day 1 role on the org chart reads ready to be re-chosen");
     expect(doc).toContain("Moon 1 is the moon that day falls in. Pay periods follow the moons as they always have, and none of them moves.");
     // Opening the vote turned nothing.
     const season = (await call("GET", "/api/season", { token: null })).json;

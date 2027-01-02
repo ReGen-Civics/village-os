@@ -77,9 +77,28 @@ export interface OpenDecision {
   authority: string | null;
 }
 
-/** "Declined on 4 Nov". The day is the caller's, in the village's zone. */
+/** "Declined on 4 November". The day is the caller's, in the village's zone. */
 export const declinedWords = (shortDay: string): string => `Declined on ${shortDay}`;
-/** "Not invited, on 4 Nov": our review's answer, kept as the decision's words. */
+/**
+ * WHERE A PROPOSAL STANDS, by key, for a page to say in its reader's own language: the row's status and our review's answer.
+ * `statusWords` beside it stays the server's English, with the power that decided it, for the record.
+ */
+export type Stands = "in_review" | "invited" | "with_circle" | "waiting" | "accepted" | "not_invited" | "declined" | "withdrawn";
+/** `withCircle`: our yes was the send, on a role that names no conversations (`sentToCircleOf`). */
+export function standsOf(status: string, stage: "review" | "invited" | "not_invited" | null, withCircle = false): Stands {
+  if (status === "adopted") return "accepted";
+  if (status === "withdrawn") return "withdrawn";
+  if (status === "declined") return stage === "not_invited" ? "not_invited" : "declined";
+  return stage === "review" ? "in_review" : stage === "invited" ? (withCircle ? "with_circle" : "invited") : "waiting";
+}
+
+/** The role a decision was made through, out of its recorded authority ("org.seat@<role>"), or null for a badge or none. PURE. */
+export function decidingRoleId(authority: string | null | undefined): string | null {
+  const id = String(authority ?? "").split("@")[1] ?? "";
+  return id && id !== "badge" ? id : null;
+}
+
+/** "Not invited, on 4 November": our review's answer, kept as the decision's words. */
 export const notInvitedWords = (shortDay: string): string => `Not invited, on ${shortDay}`;
 
 /** Why an email did not go out, in the decider's words. */
@@ -115,6 +134,15 @@ export const DOOR = {
 export const SKIPPABLE_STEPS = ["review", "conversations", "anchor_circle"] as const;
 export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 
+/**
+ * The steps an acceptance would skip now, named for its deliberate tick. None when the proposal was moved to Agreement
+ * offline (the lead, 11 Dec 2026): those steps were done offline and are recorded as such. PURE.
+ */
+export function stepsSkippedNow(f: { reviewWaits: boolean; talksIn: boolean; waitsForSend: boolean; offline: boolean }): SkippableStep[] {
+  if (f.offline) return [];
+  return [...(f.reviewWaits ? (["review"] as const) : []), ...(!f.talksIn ? (["conversations"] as const) : []), ...(f.waitsForSend ? (["anchor_circle"] as const) : [])];
+}
+
 export const DECIDE_WORDS = {
   moonEnded: "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so.",
   // The page.
@@ -145,7 +173,9 @@ export const DECIDE_WORDS = {
   },
 
   // The decider's card.
-  deciderHeading: "For the village",
+  deciderHeading: "Your decision",
+  /** The same card for a reader who may not decide, and once it is decided. */
+  decisionHeading: "The decision",
   deciderLine: "You hold the power to place people in roles. Accept the proposal for the village, or decline it.",
   adopt: "Accept the proposal",
   /** Above Accept once the circle has consented (the lead, 30 Nov 2026: "Accept the proposal" wherever it shows). */
@@ -194,7 +224,7 @@ export const DECIDE_WORDS = {
   newInvitationAsked: "Their invitation expired, and they asked for a new one.",
   /** The bell's line to the holders who make invitations, by role names only. */
   newInvitationAskedNotice: (roles: string) => `An applicant for ${roles} asked for a new invitation. Their first one expired.`,
-  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email on ${when}.` : `The invitation was made on ${when}, and the email did not go. Send it again, or hand them the link.`),
+  invitationSent: (when: string, emailed: boolean) => (emailed ? `The invitation went to them by email ${when}.` : `The invitation was made ${when}, and the email did not go. Send it again, or hand them the link.`),
   copy: "Copy invitation",
   copied: "Copied",
 
@@ -235,7 +265,7 @@ export const DECIDE_WORDS = {
     heading: "Our review",
     line: "Read it through, then answer.",
     conversations: "The conversations, in order",
-    noConversations: "This role names no conversations, so an invitation takes the proposal straight to the circle's decision.",
+    noConversations: "This role names no conversations, so your yes sends the proposal straight to the circle.",
     invite: "Invite to the conversations",
     notInvite: "Send the not-invited letter",
     notInviteAsk: "Send the not-invited letter? It thanks them, says we found someone more closely matched to this role, and points to open ways to stay close. It names no reason of its own, and your note rides with it only if you write one.",
@@ -356,8 +386,13 @@ export interface AdoptLetterIn {
   note?: string | null;
   /** Every seat of a role is taken: adopted for when a seat opens (audit B3). The letter promises no day. */
   waitsForSeat?: boolean;
-  /** Our review came first (Phase A): the yes is said as the circle's welcome, with the first cycle. */
+  /** Our review came first (Phase A): the yes is said as a welcome, with the first cycle. */
   reviewed?: boolean;
+  /**
+   * The circle's round read consented when this was accepted (shared/roleProposalConsent.ts `consentState`), the same test the
+   * decision's own record makes. Outside the flow the letter says "the circle has consented" only then. Left out: it does not.
+   */
+  consented?: boolean;
   /** The day they start, in words with its weekday ("Monday 1 December 2026"; shared/startDay.ts). */
   startDay?: string | null;
   /** The role that may start them sooner (the welcoming role, by name), or null for the team. */
@@ -395,10 +430,16 @@ const startLines = (i: AdoptLetterIn): string[] => {
 };
 
 /** The headline, and the first cycle's line for a reviewed application. */
-const yesLines = (i: AdoptLetterIn, w: ReturnType<typeof wordsIn>): string[] =>
-  i.reviewed && !i.waitsForSeat
-    ? [i.flow ? w.adopt.headlineReviewed(i.village, w.list(i.roleNames) || w.aRole, i.anchorCircle ?? null) : w.adopt.headlineReviewedPlain(i.village, w.list(i.roleNames) || w.aRole), "", w.adopt.firstCycle]
-    : [w.adopt.headline(i.village, w.list(i.roleNames) || w.aRole, forWhen(i), anchorOf(i))];
+const yesLines = (i: AdoptLetterIn, w: ReturnType<typeof wordsIn>): string[] => {
+  const roles = w.list(i.roleNames) || w.aRole;
+  if (!i.reviewed || i.waitsForSeat) return [w.adopt.headline(i.village, roles, forWhen(i), anchorOf(i))];
+  const welcome = i.flow
+    ? w.adopt.headlineReviewed(i.village, roles, i.anchorCircle ?? null)
+    : i.consented
+      ? w.adopt.headlineReviewedPlain(i.village, roles)
+      : (ADOPT_MORE[i.lang ?? "en"] ?? ADOPT_MORE.en).ownYes(i.village, roles);
+  return [welcome, "", w.adopt.firstCycle];
+};
 
 /** The circle the letter names: the anchor circle in the conversation flow, and none outside it. */
 const anchorOf = (i: AdoptLetterIn): string | null => (i.flow ? (i.anchorCircle ?? null) : null);
@@ -416,6 +457,8 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
   seatOpens(roles: string): string;
   /** The headline's "for when", when every place is taken: never "this moon" or "next season", which would promise a day. */
   forAPlace: string;
+  /** The welcome when the people who accept proposals said yes by their own power: it claims no consent the circle did not give. */
+  ownYes(village: string, roles: string): string;
 }> = {
   en: {
     nextHeading: "What comes next:",
@@ -425,6 +468,7 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
     stepFirstDays: "3. Once your role starts, your profile shows your first days with us, step by step.",
     seatOpens: (roles) => `Every place in ${roles} is filled right now, so your role starts when a place opens. We will tell you the day it does.`,
     forAPlace: "for when a place opens",
+    ownYes: (v, roles) => `${v} said yes to your proposal: we would love you to hold ${roles}. Welcome.`,
   },
   es: {
     nextHeading: "Lo que sigue:",
@@ -434,7 +478,30 @@ export const ADOPT_MORE: Record<ApplicantLanguage, {
     stepFirstDays: "3. Cuando empiece su rol, su perfil muestra sus primeros días con nosotros, paso a paso.",
     seatOpens: (roles) => `Todos los lugares de ${roles} están ocupados ahora, así que su rol empieza cuando se abra un lugar. Le avisaremos el día que eso pase.`, // check: "lugar" for a place in a role
     forAPlace: "para cuando se abra un lugar",
+    ownYes: (v, roles) => `${v} aceptó su propuesta: nos encantaría que ocupe ${roles}. Bienvenida, bienvenido.`, // needs-native-review: 23 Dec 2026
   },
+};
+
+/**
+ * OUR REVIEW'S YES TO A ROLE THAT NAMES NO CONVERSATIONS sends the proposal straight to the circle, so one letter goes,
+ * the Agreement stage's own (shared/applicantStageLetters.ts `stageLetter`, `reviewed`). These are the team's lines for
+ * that press, and the bell a new account reads later about the same moment.
+ */
+export const TO_CIRCLE_WORDS = {
+  /** The page's status line. */
+  status: "With the circle",
+  emailed: "Sent to the circle. One letter went by email: we read their proposal with care, and the circle has it now.",
+  notEmailed: (why: NotSentWhy) => `Sent to the circle. ${NOT_SENT[why]} Tell them yourself that the circle has their proposal now.`,
+} as const;
+
+/** The same press for somebody who asked only to talk ("Start a conversation"): there is no proposal for a circle yet. */
+export const TALK_FIRST_WORDS = {
+  emailed: "Invited to talk. The letter went by email and says we write to them with times. Once you have talked, make them the link to the full proposal on this page.",
+  notEmailed: (why: NotSentWhy) => `Invited to talk. ${NOT_SENT[why]} Write to them yourself with times.`,
+} as const;
+const WITH_CIRCLE: Record<ApplicantLanguage, (roles: string) => string> = {
+  en: (roles) => `Your proposal to hold ${roles} is now with the circle. Watch your email or your page for what comes next.`,
+  es: (roles) => `Su propuesta para ocupar ${roles} ahora está con el círculo. Revise su correo o su página para lo que sigue.`, // needs-native-review: 23 Dec 2026
 };
 
 /**
@@ -562,9 +629,34 @@ export function adoptedAccountLetter(i: AdoptLetterIn & { signIn: string }): { s
 }
 
 /**
- * The kind no. It thanks, gives no reasons of its own (a decider's note is the
- * only reason, and only when they write one), and points to three ways to stay
- * close: a quest, the other open roles, the next season.
+ * WHERE THE TWO GOODBYES POINT (the lead, 11 Dec 2026): come and meet us, keep an eye on new roles, explore the
+ * ventures. All village data or the village's own pages, so the words name no village.
+ */
+export interface StayConnected {
+  /** `org.letter_gathering`, such as "our weekly potluck", or null: the line then says "one of our events". */
+  gathering: string | null;
+  /** `org.letter_events_link` when set (https), else the village's own /events while that page is public, else null. */
+  eventsUrl: string | null;
+  /** The open ventures on the roles page. */
+  venturesUrl: string | null;
+}
+
+/** The three lines under "We'd truly love to stay connected:". */
+function stayConnectedLines(i: { village: string; site: string; lang?: ApplicantLanguage; nextSeason?: { name: string | null; startsOn: string } | null; connect?: StayConnected | null }): string[] {
+  const w = wordsIn(i.lang);
+  const c = i.connect ?? null;
+  return [
+    w.notInvited.stayClose,
+    w.notInvited.meet(c?.gathering?.trim() || null, i.village, c?.eventsUrl ?? null),
+    w.notInvited.roles(i.nextSeason ? { name: i.nextSeason.name, day: w.day(i.nextSeason.startsOn) } : null, letterHref(i.site, "/roles")),
+    ...(c?.venturesUrl ? [w.notInvited.ventures(i.village, c.venturesUrl)] : []),
+  ];
+}
+
+/**
+ * The kind no after the conversations, softened to match the not-invited letter (the lead, 11 Dec 2026): the thanks,
+ * the decider's note, a reason that is never personal, then the same three ways to stay connected, always, and after
+ * them only those of the village's own next steps the three do not name ("Let the three lines win", 11 Dec 2026).
  */
 export function declinedLetter(i: {
   firstName: string | null;
@@ -573,26 +665,37 @@ export function declinedLetter(i: {
   site: string;
   lang?: ApplicantLanguage;
   note?: string | null;
-  /** The ways in ride in the come-and-play block under the letter (shared/comms/comeAndPlay.ts), so the words leave them out. */
-  doorsInBlock?: boolean;
-  /** The next steps, as lines with their links (shared/declineNextSteps.ts). Given: they replace the pointers to quests and roles. */
-  nextSteps?: readonly string[];
+  /**
+   * The village's own next steps that the three lines do not name (shared/declineNextSteps.ts `declineExtraLines`),
+   * said after them in the same list. The three always show (the lead, 11 Dec 2026: "Let the three lines win", over
+   * the 20 Nov ruling, idea 20, that let the village's next steps replace them).
+   */
+  extraLines?: readonly string[];
   /** Ruling 12, in every mode (QA round 5): the next season, when they may apply again. */
   nextSeason?: { name: string | null; startsOn: string } | null;
+  /** Where the ways to stay connected point. */
+  connect?: StayConnected | null;
   /** Their page, shown as "See your page". */
   statusLink?: string | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
-  const season = i.nextSeason ? [w.notInvited.nextSeason(i.nextSeason.name, w.day(i.nextSeason.startsOn), `${i.site}/roles`), ""] : [];
-  const steps = [...season, ...(i.nextSteps?.length ? [...i.nextSteps, ""] : [])];
-  const doors = i.doorsInBlock
-    ? [...steps, w.declined.againOwn]
-    : steps.length
-      ? [...steps, w.declined.again]
-      : [w.declined.stayClose, w.declined.quest(`${i.site}/quests`), w.declined.roles(`${i.site}/roles`), w.declined.again];
+  const doors = [...stayConnectedLines(i), ...(i.extraLines ?? [])];
   return {
     subject: w.declined.subject(i.village),
-    text: [w.hello(i.firstName), "", w.declined.thanks(w.list(i.roleNames) || w.aRole, i.village), ...noteLines(i.lang, i.note), "", ...doors, ...(i.statusLink ? ["", w.statusLinkLine(i.statusLink)] : []), ""].join("\n"),
+    text: [
+      w.hello(i.firstName),
+      "",
+      w.declined.thanks(w.list(i.roleNames) || w.aRole, i.village),
+      ...noteLines(i.lang, i.note),
+      "",
+      w.declined.notThisTime,
+      "",
+      ...doors,
+      ...(i.statusLink ? ["", w.statusLinkLine(i.statusLink)] : []),
+      "",
+      w.notInvited.closing,
+      "",
+    ].join("\n"),
   };
 }
 
@@ -621,11 +724,14 @@ export function invitedLetter(i: {
   village: string;
   roleNames: readonly string[];
   conversations: readonly InvitedConversation[];
+  /** With no conversations to list (somebody who asked only to talk): the role that writes to them with times, or null for the team. */
+  writer?: string | null;
   statusLink: string | null;
   lang?: ApplicantLanguage;
   note?: string | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
+  const roles = w.list(i.roleNames) || w.aRole;
   const total = i.conversations.reduce((n, c) => n + c.minutes, 0);
   const first = i.conversations[0];
   const firstBooking = first ? (bookingLinksText(first.bookingLinks ?? []) ?? first.bookingUrl ?? null) : null;
@@ -647,36 +753,27 @@ export function invitedLetter(i: {
         `- ${w.shape.refineAnyTime(i.anchorCircle ?? null)}`,
         "",
         w.shape.who,
-        w.shape.youBook(first.label || first.role),
+        // With no link to book, the role writes with times: the letter says so, never "You book the time" (rehearsal, 10 Dec 2026).
+        firstBooking ? w.shape.youBook(first.label || first.role) : w.shape.theyWrite(first.label || first.role),
+        "",
+        // The path after the conversations, in the six stages (no longer "the circle decides by consent").
+        w.shape.inviteAfter(i.anchorCircle ?? null),
       ]
-    : [];
+    : // Nothing to book and nobody named: the letter still says what happens next, and who does it.
+      ["", w.shape.next, `- ${i.writer ? w.invite.writeFirst(i.writer) : w.update.conversation(roles, null, null, null)}`, ...(i.writer ? ["", w.shape.who, w.shape.theyWrite(i.writer)] : [])];
   return {
     subject: w.invite.subject(i.village),
     text: [
       w.hello(i.firstName),
       "",
-      w.invite.headline(w.list(i.roleNames) || w.aRole),
+      w.invite.headline(roles),
       ...noteLines(i.lang, i.note),
       ...talks,
-      "",
-      // The path after the conversations, in the six stages (no longer "the circle decides by consent").
-      w.shape.inviteAfter(i.anchorCircle ?? null),
       "",
       i.statusLink ? w.statusLinkLine(i.statusLink) : w.keepStatusLink,
       "",
     ].join("\n"),
   };
-}
-
-/**
- * Where the not-invited letter points: the village's own way to stay close (its
- * name and link are village data, `org.stay_close_name` and `org.stay_close_link`),
- * then quests and events where the village runs them.
- */
-export interface StayClose {
-  program: { name: string; href: string } | null;
-  quests: boolean;
-  events: boolean;
 }
 
 /** A link a letter can carry: a path is made the site's own; an https address stands as it is. */
@@ -687,41 +784,34 @@ export function letterHref(site: string, href: string): string {
 }
 
 /**
- * THE NOT-INVITED LETTER (build list 6.6): thanks them, says we found someone
- * more closely matched to this role, invites them to stay in touch, and points
- * to the village's own way to stay close, quests and events. Never personal: it
- * gives no reason of its own, and a decider's note is the only other line.
+ * THE NOT-INVITED LETTER (build list 6.6; rewritten with the lead, 11 Dec 2026). In order: the thanks ("We read every
+ * word"), the decider's note when they wrote one, why (more strong proposals than places, never personal), the three
+ * ways to stay connected, and the thanks again. The frame signs it ("With love", the team).
  */
 export function notInvitedLetter(i: {
   firstName: string | null;
   village: string;
   roleNames: readonly string[];
   site: string;
-  stayClose: StayClose;
   lang?: ApplicantLanguage;
   note?: string | null;
-  /** The ways in ride in the come-and-play block under the letter (shared/comms/comeAndPlay.ts), so the words leave them out. */
-  doorsInBlock?: boolean;
   /** Ruling 12: the next season, so they can apply again then. */
   nextSeason?: { name: string | null; startsOn: string } | null;
+  /** Where the ways to stay connected point. */
+  connect?: StayConnected | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
-  const doors = i.doorsInBlock ? [] : [
-    ...(i.stayClose.program ? [w.notInvited.program(i.stayClose.program.name, letterHref(i.site, i.stayClose.program.href))] : []),
-    ...(i.stayClose.quests ? [w.notInvited.quest(letterHref(i.site, "/quests"))] : []),
-    ...(i.stayClose.events ? [w.notInvited.events(letterHref(i.site, "/events"))] : []),
-  ];
   return {
     subject: w.notInvited.subject(i.village),
     text: [
       w.hello(i.firstName),
       "",
       w.notInvited.thanks(w.list(i.roleNames) || w.aRole, i.village),
+      ...noteLines(i.lang, i.note),
       "",
       w.notInvited.matched,
-      ...noteLines(i.lang, i.note),
-      ...(i.nextSeason ? ["", w.notInvited.nextSeason(i.nextSeason.name, w.day(i.nextSeason.startsOn), letterHref(i.site, "/roles"))] : []),
-      ...(doors.length ? ["", w.notInvited.stayClose, ...doors] : []),
+      "",
+      ...stayConnectedLines(i),
       "",
       w.notInvited.closing,
       "",
@@ -812,6 +902,8 @@ export function applicantUpdate(
     firstName: string | null; village: string; roleNames: readonly string[]; replyMoons: number | null; withRole?: string | null; minutes?: number | null; bookingUrl?: string | null; bookingLinks?: readonly BookingLink[]; lang?: ApplicantLanguage; note?: string | null; statusLink?: string | null;
     /** The anchor circle that accepted it, in the conversation flow only, as the adoption letter names it (`anchorOf`). */
     anchorCircle?: string | null;
+    /** `consent`: they had conversations, so "your conversations are written up" is true. Left out, they had. */
+    talked?: boolean;
   },
 ): { title: string; text: string } {
   const w = wordsIn(i.lang);
@@ -827,7 +919,7 @@ export function applicantUpdate(
     case "conversation":
       return { title: u.conversationTitle, text: body([u.conversation(roles, i.withRole ?? null, i.minutes ?? null, bookingLinksText(i.bookingLinks ?? []) ?? i.bookingUrl ?? null)]) };
     case "consent":
-      return { title: u.consentTitle, text: body([u.consent(roles)]) };
+      return { title: u.consentTitle, text: body([i.talked === false ? WITH_CIRCLE[i.lang ?? "en"](roles) : u.consent(roles)]) };
     case "terms":
       return { title: u.termsTitle, text: body([u.terms(roles)]) };
     case "adopted":

@@ -70,7 +70,7 @@ export default function RootTags({ roots, size = "sm", className = "" }: RootTag
             {root?.blurb ? (
               // The drawing and the name are one trigger, so a tap on the drawing opens the meaning too; only the name is
               // underlined (QA round 3, 27 Nov 2026: a tap on the icon opened nothing).
-              <InfoTip tip={root.blurb} className="info-word-group inline-flex items-center gap-1.5">
+              <InfoTip tip={root.blurb} className="info-word-group inline-flex min-h-11 items-center gap-1.5">
                 <RootGlyph rootKey={k} className={md ? "size-6" : "size-5"} />
                 <span className="info-word-label font-medium text-foreground">{name}</span>
               </InfoTip>

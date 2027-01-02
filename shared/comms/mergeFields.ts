@@ -31,6 +31,7 @@
  * same catalogue.
  */
 import type { EmailKind } from "./kinds";
+import { FALLBACKS_ES, LIST_OR, dayEs, isSpanishLocale, whenEs } from "./frameWords";
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
@@ -71,9 +72,28 @@ export interface MergeLink {
  *   string                 text, a link, or markdown, by the field's type
  *   { markdown }           words a person wrote, rendered with the email
  *   { links }              a list of links, one per line in a block
+ *   { localized }          the same words in English and in Spanish (a date, a clock time): the render decides ONE language for
+ *                          the whole email (server/lib/comms/translatedWords.ts) and `resolveLocalized` picks that side before
+ *                          anything else reads the values, so a date never follows the recipient's preference on its own
  */
-export type MergeValue = string | { markdown: string } | { links: MergeLink[] } | null | undefined;
+export interface LocalizedValue {
+  localized: { en: MergeValue; es: MergeValue };
+}
+export type MergeValue = string | { markdown: string } | { links: MergeLink[] } | LocalizedValue | null | undefined;
 export type MergeValues = Record<string, MergeValue>;
+
+/** One value in both languages, or just the text when the two read the same (an empty line, a number). */
+export const localizedValue = (en: MergeValue, es: MergeValue): MergeValue => (typeof en === "string" && en === es ? en : { localized: { en, es } });
+
+/** The values with every `{ localized }` replaced by its side for `lang`. English for anything but `es`. Pure; the input is not changed. */
+export function resolveLocalized(values: MergeValues, lang: "en" | "es" | null | undefined): MergeValues {
+  const side = lang === "es" ? "es" : "en";
+  const out: MergeValues = {};
+  for (const [k, v] of Object.entries(values)) {
+    out[k] = v && typeof v === "object" && "localized" in v ? v.localized[side] : v;
+  }
+  return out;
+}
 
 // ── The catalogue ───────────────────────────────────────────────────────────
 
@@ -349,9 +369,14 @@ export interface FillTracker {
   omitted: Set<string>;
   /** Tokens that name no field at all. */
   unknown: Set<string>;
+  /**
+   * The language the render DECIDED (server/lib/comms/translatedWords.ts): a fallback and the "or" of a list are written in it. Absent
+   * is English, exactly as before.
+   */
+  lang?: "en" | "es";
 }
 
-export const newTracker = (): FillTracker => ({ missing: new Set(), omitted: new Set(), unknown: new Set() });
+export const newTracker = (lang?: "en" | "es" | null): FillTracker => ({ missing: new Set(), omitted: new Set(), unknown: new Set(), ...(lang === "es" ? { lang: "es" as const } : {}) });
 
 /** True when a field has no usable value in `values`. */
 export function isMissing(key: string, values: MergeValues): boolean {
@@ -377,8 +402,9 @@ function resolve(key: string, values: MergeValues, tracker: FillTracker, depth =
   if (field.optional) tracker.omitted.add(key);
   else tracker.missing.add(key);
   if (depth >= MAX_FALLBACK_DEPTH) return { kind: "text", value: "" };
-  const fallback = field.fallback.replace(mergeTokenPattern(), (_m, inner: string) =>
-    plainOf(resolve(inner, values, tracker, depth + 1)),
+  const fallbackWords = tracker.lang === "es" ? FALLBACKS_ES[key] ?? field.fallback : field.fallback;
+  const fallback = fallbackWords.replace(mergeTokenPattern(), (_m, inner: string) =>
+    plainOf(resolve(inner, values, tracker, depth + 1), tracker.lang),
   );
   if (field.type === "url") {
     const url = safeUrl(fallback);
@@ -388,9 +414,9 @@ function resolve(key: string, values: MergeValues, tracker: FillTracker, depth =
 }
 
 /** Items joined the way a sentence would join them: "a, b or c". */
-function sentenceList(items: string[]): string {
+function sentenceList(items: string[], lang?: "en" | "es"): string {
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${LIST_OR[lang === "es" ? "es" : "en"]} ${items[items.length - 1]}`;
 }
 
 /**
@@ -418,8 +444,8 @@ export function plainFromMarkdown(md: string): string {
     .trim();
 }
 
-function plainOf(r: Resolved): string {
-  if (r.kind === "links") return sentenceList(r.value.map((l) => l.label));
+function plainOf(r: Resolved, lang?: "en" | "es"): string {
+  if (r.kind === "links") return sentenceList(r.value.map((l) => l.label), lang);
   if (r.kind === "markdown") return plainFromMarkdown(r.value);
   return r.value;
 }
@@ -444,18 +470,18 @@ export interface FillResult {
   unknown: string[];
 }
 
-function inlineHtml(r: Resolved, linkStyle: string): string {
+function inlineHtml(r: Resolved, linkStyle: string, lang?: "en" | "es"): string {
   const style = linkStyle ? ` style="${escapeHtml(linkStyle)}"` : "";
   if (r.kind === "url") return `<a href="${escapeHtml(r.value)}"${style}>${escapeHtml(r.value)}</a>`;
   if (r.kind === "links") {
-    return sentenceList(r.value.map((l) => `<a href="${escapeHtml(l.href)}"${style}>${escapeHtml(l.label)}</a>`));
+    return sentenceList(r.value.map((l) => `<a href="${escapeHtml(l.href)}"${style}>${escapeHtml(l.label)}</a>`), lang);
   }
-  return escapeHtml(plainOf(r));
+  return escapeHtml(plainOf(r, lang));
 }
 
-function inlineText(r: Resolved): string {
-  if (r.kind === "links") return sentenceList(r.value.map((l) => `${l.label} (${l.href})`));
-  return plainOf(r);
+function inlineText(r: Resolved, lang?: "en" | "es"): string {
+  if (r.kind === "links") return sentenceList(r.value.map((l) => `${l.label} (${l.href})`), lang);
+  return plainOf(r, lang);
 }
 
 /**
@@ -471,7 +497,7 @@ export function fill(template: string, values: MergeValues, opts: FillOptions): 
   const tracker = opts.tracker ?? newTracker();
   const out = String(template ?? "").replace(mergeTokenPattern(), (_m, key: string) => {
     const r = resolve(key, values, tracker);
-    return opts.mode === "html" ? inlineHtml(r, opts.linkStyle ?? "") : inlineText(r);
+    return opts.mode === "html" ? inlineHtml(r, opts.linkStyle ?? "", tracker.lang) : inlineText(r, tracker.lang);
   });
   return { out, missing: Array.from(tracker.missing), omitted: Array.from(tracker.omitted), unknown: Array.from(tracker.unknown) };
 }
@@ -488,7 +514,7 @@ export function resolveLink(raw: string, values: MergeValues, base: string | nul
   const s = String(raw ?? "").trim();
   const mailto = /^mailto:/i.test(s);
   const filled = s.replace(mergeTokenPattern(), (_m, key: string, offset: number) => {
-    const plain = plainOf(resolve(key, values, tracker));
+    const plain = plainOf(resolve(key, values, tracker), tracker.lang);
     return offset === 0 || mailto ? plain.trim() : encodeURIComponent(plain);
   });
   return safeUrl(filled, base);
@@ -496,7 +522,7 @@ export function resolveLink(raw: string, values: MergeValues, base: string | nul
 
 /** One field's value as plain words, its fallback when it has none. For attributes and subject lines. */
 export function plainValue(key: string, values: MergeValues, tracker: FillTracker): string {
-  return plainOf(resolve(key, values, tracker));
+  return plainOf(resolve(key, values, tracker), tracker.lang);
 }
 
 /**
@@ -630,6 +656,10 @@ export function sampleValues(input: {
  *
  * For the lanes that fill `gathering.when` and `gathering.whenLocal`; a zone the
  * runtime does not know reads as unknown.
+ *
+ * `locale` is `en-US` unless a Spanish recipient is being written to (`es`): then the same instant in the same zones is
+ * written in Spanish by `whenEs` (shared/comms/frameWords.ts), whose words are a table and not `Intl`'s, so it reads the same
+ * on any server. English, which is every other locale, is exactly what it was.
  */
 export function gatheringWhen(
   start: Date,
@@ -641,8 +671,10 @@ export function gatheringWhen(
   // better with an ordinary one. Built from code points, so this file carries
   // no invisible characters.
   const oddSpaces = new RegExp(`[${String.fromCharCode(0x202f, 0x00a0)}]`, "g");
+  const spanish = isSpanishLocale(locale);
   const phrase = (zone: string): string | null => {
     try {
+      if (spanish) return whenEs(start, zone);
       const day = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(start);
       const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone }).format(start);
       return `${day} at ${time}`.replace(oddSpaces, " ");
@@ -654,4 +686,30 @@ export function gatheringWhen(
   if (!readerZone || readerZone === villageZone) return { when, whenLocal: "" };
   const local = phrase(readerZone);
   return { when, whenLocal: local && local !== when ? local : "" };
+}
+
+/**
+ * A gathering's time in both languages, for a value a render will resolve to the ONE language it decides (`resolveLocalized`): what
+ * `gatheringWhen` writes in English, and in Spanish, for the same instant in the same zones.
+ */
+export function gatheringWhenBoth(start: Date, villageZone: string, readerZone?: string | null): { when: MergeValue; whenLocal: MergeValue } {
+  const en = gatheringWhen(start, villageZone, readerZone, "en-US");
+  const es = gatheringWhen(start, villageZone, readerZone, "es");
+  return { when: localizedValue(en.when, es.when), whenLocal: localizedValue(en.whenLocal, es.whenLocal) };
+}
+
+/**
+ * The day alone, for a gathering that lasts all day ("Saturday, October 4"), in the village's zone: what `gatheringWhen` writes
+ * before " at ". Spanish when `locale` reads Spanish ("sábado, 4 de octubre"). A caller that used to cut `when` at " at " asks
+ * for this instead, because a Spanish phrase has no " at " to cut at.
+ */
+export function gatheringDay(start: Date, villageZone: string, locale = "en-US"): string {
+  const day = (zone: string): string | null => {
+    try {
+      return isSpanishLocale(locale) ? dayEs(start, zone) : new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(start);
+    } catch {
+      return null;
+    }
+  };
+  return day(villageZone) ?? day("UTC") ?? "";
 }

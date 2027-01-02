@@ -17,9 +17,11 @@ import { HOME_PAGE } from "@shared/pageContent/home";
 import { useStoryPageOffAlone } from "@/lib/brochure";
 import { artFocusOr } from "@shared/pathCardArt";
 import { pathCardHref, useFoundingOn, visiblePathCards } from "@/lib/pathCards";
+import { usePhoneModal } from "./phoneModal";
 
 export default function PathsSheet({ onClose }: { onClose: () => void }) {
   const { t } = useLingui();
+  const modal = usePhoneModal();
   const [location] = useLocation();
   const page = usePageContent(HOME_PAGE);
   const pageOff = useStoryPageOffAlone();
@@ -58,7 +60,7 @@ export default function PathsSheet({ onClose }: { onClose: () => void }) {
       <div
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal}
         aria-labelledby="paths-sheet-h"
         data-scene=""
         className="fixed inset-x-0 z-[70] max-h-[calc(100svh-var(--tabbar-h,4rem)-4rem)] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-4 pt-2 text-card-foreground shadow-sm"

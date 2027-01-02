@@ -39,7 +39,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { StateNote } from "@/components/ComingSoon";
 import ClosedRoleNote, { OpenRolesDoor } from "./ClosedRoleNote";
 import { useCardHeadings } from "@/components/playerCard/cardHeadings";
-import { cardPay, NO_VILLAGE_PAY, SECTION_WORDS, type PayShare, type RoleCardSections, type VillagePay } from "@shared/roleCardSections";
+import { cardPay, NO_VILLAGE_PAY, type PayShare, type RoleCardSections, type VillagePay } from "@shared/roleCardSections";
 import { roleCardView } from "@shared/roleCardView";
 import { heldButRecruiting } from "@shared/roleListing";
 import { commitmentLine, perPeriod, rewardWords, splitNotRestated } from "./rewardWords";
@@ -56,6 +56,9 @@ import { EarlyWords } from "@/components/fireflyPath/EarlyWords";
 import { Fireflies } from "@/components/journey/nature";
 import RoleCardParams from "@/components/power/RoleCardParams";
 import EditRoleButton from "@/components/roleEdit/EditRoleButton";
+import { ApplyByPassedNote } from "@/components/roleEdit/NoCeilingNote";
+import { ApplyByRibbon } from "./ApplyByStamp";
+import { applyByParts, applyByPassed } from "./frontWords";
 import FoundingRoleCard from "./FoundingRoleCard";
 import RootsSlot from "./RootsSlot";
 import { useWide } from "./useWide";
@@ -73,6 +76,7 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { NO_SHARED, onboardingFor } from "@shared/roleCardShared";
 import { LabelledBullets, VillageGoalBanner } from "./FoundingRoleCard";
 import { cardViewWords } from "@/components/power/cardViewWords";
+import { useSectionReaderWords } from "./sectionWords";
 
 const todayIso = () => {
   const d = new Date();
@@ -192,10 +196,13 @@ export interface FullRoleCardProps {
    * footer. The role's own page is the live-card host since /roles became an index (20 Nov 2026).
    */
   settings?: ReactNode;
+  /** The row this card opened in already says its last day to apply, to come or gone by, so the card does not say it again. */
+  dayNoted?: boolean;
 }
 
-export default function FullRoleCard({ seat: givenSeat, circleName = null, register = "game", sections: given, labelledBy, showTitle = true, villagePay: givenPay = null, lifted = false, after, noAct = false, allPieces = false, marks, commitmentChosen = null, sharePath, settings }: FullRoleCardProps) {
+export default function FullRoleCard({ seat: givenSeat, circleName = null, register = "game", sections: given, labelledBy, showTitle = true, villagePay: givenPay = null, lifted = false, after, noAct = false, allPieces = false, marks, commitmentChosen = null, sharePath, settings, dayNoted = false }: FullRoleCardProps) {
   const W = useCardHeadings();
+  const SW = useSectionReaderWords(); // the section headings in the reader's language (./sectionWords.ts)
   const H3 = lifted ? "h2" : "h3";
   const H4 = lifted ? "h3" : "h4";
   const { t, i18n } = useLingui();
@@ -280,6 +287,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
 
   // A coming-soon role leads to its waitlist (the lead, 19 Nov 2026): the notice and "Join the waitlist", never Apply.
   const soon = !noAct && seat?.comingSoon === true && seat?.futureVenture !== true && seat?.state !== "filled";
+  const lastDay = apply && !soon && !dayNoted ? applyByParts(i18n, sections?.applyBy) : null;
   const act = soon ? (
     <div className="flex flex-col gap-3" data-card-waitlist={id}>
       {/* On a phone the note follows the button, so the act stays on the first screen (the lead, 20 Nov 2026). */}
@@ -311,6 +319,8 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </Fireflies>
+      {/* The last day to apply, right under the act (23 Dec 2026): a reader who came by a shared link has no row to read it on. */}
+      {lastDay && <ApplyByRibbon parts={lastDay} />}
       {seat?.futureVenture !== true && <ProposalTip className="mt-2" />}
       {/* A venture's pitch note is long: on a phone it follows Apply, so Apply is on the first screen. */}
       {!wide && <StateNote role={seat} className="mt-3" />}
@@ -335,6 +345,10 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
   ) : (
     <OpenRolesDoor />
   );
+
+  // Still taking proposals after its last day to apply: said to the people who may edit the card, and to nobody else.
+  const passed = apply && !soon && !dayNoted ? applyByPassed(i18n, sections?.applyBy) : null;
+  const passedNote = passed && <ApplyByPassedNote roleId={id} day={passed} onSaved={() => window.location.reload()} className={founding ? "px-5 pt-4 sm:px-7" : ""} />;
 
   // THE POINT OF PAY, drawn once: in the founding card it is the "How rewards work" piece, whose
   // heading is the piece's own, so the block carries none. Only what the card holds is drawn: no
@@ -447,7 +461,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
   const companion =
     sections && (sections.aiSupport || sections.aiCompanion || sections.companionUrl) ? (
       <section data-testid="ai-support">
-        <CompanionH className={founding ? "mb-2 text-xs font-semibold uppercase tracking-widest text-notice" : "font-display text-lg font-bold text-card-foreground"}><TipText text={SECTION_WORDS.aiSupport} /></CompanionH>
+        <CompanionH className={founding ? "mb-2 text-xs font-semibold uppercase tracking-widest text-notice" : "font-display text-lg font-bold text-card-foreground"}><TipText text={SW.aiSupport} /></CompanionH>
         <div className="mt-2 flex items-start gap-3 text-card-foreground">
           <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-notice/50">
             <AnimalIcon name={sections.aiCompanion} />
@@ -463,7 +477,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
                 className="mt-2 inline-flex min-h-[44px] items-center text-sm underline underline-offset-2"
                 data-testid="companion-link"
               >
-                {SECTION_WORDS.companionLink}
+                {SW.companionLink}
               </a>
             )}
           </div>
@@ -474,7 +488,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
   const footer = (
     <footer className={`flex flex-wrap items-center justify-between gap-3 border-t border-border ${founding ? "px-5 py-4 sm:px-7" : "mt-6 pt-4"}`}>
       <p className={HINT} data-testid="last-edited">
-        {last ? SECTION_WORDS.lastEdited(last.by, civilDayWords(last.on)) : ""}
+        {last ? SW.lastEdited(last.by, civilDayWords(last.on, i18n.locale)) : ""}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {sharePath && !seat.isExample && (
@@ -531,6 +545,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
             <MachineTranslationMark />
           </div>
         )}
+        {passedNote}
         <FoundingRoleCard
           seat={seat}
           circleName={circleName}
@@ -569,7 +584,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
     <div className="flex flex-col gap-5">
       {pay && (
         <section className="rounded-xl border border-border bg-card p-4" data-testid="pay-shape">
-          <H4 className="font-display text-lg text-card-foreground">{SECTION_WORDS.payShape}</H4>
+          <H4 className="font-display text-lg text-card-foreground">{SW.payShape}</H4>
           {pay.ceiling && <p className="mt-2 font-display text-xl leading-snug text-notice" data-testid="pay-ceiling"><TokenText text={pay.ceiling} /></p>}
           {pay.split && <p className="mt-2 leading-relaxed text-card-foreground" data-testid="pay-split"><TokenText text={pay.split} /></p>}
           {pay.atRisk && <p className="mt-3 text-sm leading-relaxed text-card-foreground" data-testid="pay-at-risk"><TokenText text={pay.atRisk} /></p>}
@@ -606,6 +621,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
         {sections?.paid && (
           <p className="font-semibold text-notice" data-testid="paid-role-line">{paidRoleLine(i18n)}</p>
         )}
+        {passedNote}
       </header>
       {/* A phone's Apply, right after the title, above the one-minute panel (the lead, after 1.3.42). */}
       {phoneAct}
@@ -638,17 +654,17 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
             </Suspense>
           )}
           {sections && sections.idealBackground.length > 0 && (
-            <Block heading={SECTION_WORDS.idealBackground} register={register} lifted={lifted} testId="ideal-background">
+            <Block heading={SW.idealBackground} register={register} lifted={lifted} testId="ideal-background">
               <Lines lines={sections.idealBackground} />
             </Block>
           )}
           {sections && sections.qualities.length > 0 && (
-            <Block heading={SECTION_WORDS.qualities} register={register} lifted={lifted} testId="qualities">
+            <Block heading={SW.qualities} register={register} lifted={lifted} testId="qualities">
               <Lines lines={sections.qualities} />
             </Block>
           )}
           {sections && (sections.aiSupport || sections.aiCompanion || sections.companionUrl) && (
-            <Block heading={SECTION_WORDS.aiSupport} register={register} lifted={lifted} testId="ai-support">
+            <Block heading={SW.aiSupport} register={register} lifted={lifted} testId="ai-support">
               <div className="flex items-start gap-3">
                 <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-notice/50">
                   <AnimalIcon name={sections.aiCompanion} />
@@ -664,7 +680,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
                       className="mt-2 inline-flex min-h-[44px] items-center text-sm underline underline-offset-2"
                       data-testid="companion-link"
                     >
-                      {SECTION_WORDS.companionLink}
+                      {SW.companionLink}
                     </a>
                   )}
                 </div>
@@ -700,7 +716,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
       {settings ? <div className="mt-6" data-testid="card-settings">{settings}</div> : null}
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <p className={HINT} data-testid="last-edited">
-          {last ? SECTION_WORDS.lastEdited(last.by, civilDayWords(last.on)) : ""}
+          {last ? SW.lastEdited(last.by, civilDayWords(last.on, i18n.locale)) : ""}
         </p>
         {!seat.isExample && <EditRoleButton roleId={id} onSaved={() => window.location.reload()} />}
       </footer>

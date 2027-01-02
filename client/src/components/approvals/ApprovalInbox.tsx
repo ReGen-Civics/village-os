@@ -35,6 +35,8 @@ import { byArrival } from "@/components/governance/deciderOrder";
 import { draftPageHref } from "@shared/orgDraftView";
 import type { PlainChanges } from "@shared/approvalChanges";
 import ApprovalChanges from "./ApprovalChanges";
+import RoleIdsList from "@/components/RoleIdsList";
+import type { RoleIdsView } from "@shared/roleIdsValue";
 import { FILTERS, filterCounts, grouped, keeps, lapsesSoon, needsFix, tickable, type Filter, type GroupKey } from "./inboxGroups";
 
 interface Card {
@@ -62,6 +64,8 @@ interface Card {
   refiledAs?: string;
   /** A connector's role change that publishing would refuse as it is: why, in publishing's own words. */
   blocked?: string | null;
+  /** A setting that holds role ids: each id with its name on the chart, or null when no role has it (8 Dec 2026). */
+  roles?: { before: RoleIdsView; after: RoleIdsView };
 }
 
 const DRAFT_PREFIX = "draft:";
@@ -276,13 +280,17 @@ export default function ApprovalInbox({
               <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 <Trans context="approval inbox">Now</Trans>
               </dt>
-              <dd className="whitespace-pre-line break-words text-foreground">{c.words.before}</dd>
+              <dd className="whitespace-pre-line break-words text-foreground">
+                {c.roles ? <RoleIdsList view={c.roles.before} testId={`roles-before-${c.id}`} /> : c.words.before}
+              </dd>
             </div>
             <div className={`${INSET} border-notice/60`}>
               <dt className="text-xs font-semibold uppercase tracking-widest text-notice">
                 <Trans context="approval inbox">If you approve</Trans>
               </dt>
-              <dd className="whitespace-pre-line break-words text-foreground">{c.words.after}</dd>
+              <dd className="whitespace-pre-line break-words text-foreground">
+                {c.roles ? <RoleIdsList view={c.roles.after} testId={`roles-after-${c.id}`} /> : c.words.after}
+              </dd>
             </div>
           </dl>
         )}

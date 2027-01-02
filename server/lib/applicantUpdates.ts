@@ -31,6 +31,7 @@ import { numberVar } from "./variables";
 import { escapeHtml } from "./comms/mailer";
 import { plainLetterHtml } from "./letterHtml";
 import { languageOf } from "./applicantLanguage";
+import { applicationRoleNames } from "./roleWords";
 import { STATUS_LINK_STARTS, wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { dressLetter } from "./comms/villageLetter";
 import { comeAndPlayWords } from "../../shared/comms/comeAndPlay";
@@ -157,13 +158,18 @@ export interface UpdateFacts {
   bookingLinks?: readonly BookingLink[];
 }
 
+/** What the press that began a stage adds to that stage's letter: the note the person wrote beside it. */
+export interface StageSay {
+  note?: string | null;
+}
+
 /**
  * Tell the applicant one update. Its two companions send the next-step letters (server/lib/applicantStageLetters.ts):
  * `stage` the letter of the stage the application stands at, once per stage; `refined` the one letter after a first
  * refinement. Each answers true when a letter went now. A test's plain function carries neither, and tells no stage.
  */
 export type TellApplicant = ((ref: string, kind: ApplicantUpdateKind, facts?: UpdateFacts) => Promise<void>) & {
-  stage?: (ref: string) => Promise<boolean>;
+  stage?: (ref: string, say?: StageSay) => Promise<boolean>;
   refined?: (ref: string) => Promise<boolean>;
   /** The one reminder to book a conversation still open (server/lib/applicantNudges.ts). */
   nudge?: (ref: string, interviewId: number) => Promise<boolean>;
@@ -177,12 +183,11 @@ export type TellApplicant = ((ref: string, kind: ApplicantUpdateKind, facts?: Up
 const keyOf = (ref: string, kind: ApplicantUpdateKind, part?: string) => `${ref}:update:${kind}${part ? `:${part}` : ""}`;
 
 /**
- * A link to the applicant's own status page, signed for this proposal alone, working until the close's clock has run
- * (`statusLinkDays`). Null when the deployment cannot say its address.
+ * The applicant's own status page, as an address on this site: signed for this proposal alone, working until the close's
+ * clock has run (`statusLinkDays`). A page's button opens it as it is; a letter adds the deployment's address
+ * (`statusLinkFor`), so the page never gives more than the letter does.
  */
-export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?: TellDeps["getPool"] }, ref: string): Promise<string | null> {
-  const origin = deps.siteUrl?.().replace(/\/+$/, "");
-  if (!origin) return null;
+export async function statusPathFor(deps: { getPool?: TellDeps["getPool"] }, ref: string): Promise<string> {
   const now = new Date();
   // A link is never lost to a deadline that cannot be read: it then lives the plain days.
   let opens: Date | null = null;
@@ -191,15 +196,21 @@ export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?
   } catch {
     opens = null;
   }
-  return `${origin}/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, statusLinkDays(opens, now)))}`;
+  return `/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(signLink("application_status", { ref }, statusLinkDays(opens, now)))}`;
+}
+
+/** The same page as a whole link, for a letter. Null when the deployment cannot say its address. */
+export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?: TellDeps["getPool"] }, ref: string): Promise<string | null> {
+  const origin = deps.siteUrl?.().replace(/\/+$/, "");
+  return origin ? `${origin}${await statusPathFor(deps, ref)}` : null;
 }
 
 async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUrl">, p: proposals.StoredOpenProposal, kind: ApplicantUpdateKind, facts: UpdateFacts) {
-  const names = await review.roleNamesById(deps.getPool(), p.body.roles.map((r) => r.roleId));
   return applicantUpdate(kind, {
     firstName: greetingName(p.name),
     village: deps.projectName(),
-    roleNames: p.body.roles.map((r) => names.get(r.roleId) ?? "").filter(Boolean),
+    // In the applicant's language (rehearsal finding 5).
+    roleNames: await applicationRoleNames(deps.getPool(), p.body.roles.map((r) => r.roleId), languageOf(p)),
     // The "with us" letter tells an application for a role that opens after the founding team that the reply waits (Rye, 14 Nov 2026).
     replyMoons: kind === "confirmed" ? await replyMoonsFor(deps.getPool(), p.body.roles.map((r) => r.roleId)) : replyMoonsNow(),
     withRole: facts.withRole ?? null,
@@ -213,6 +224,8 @@ async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUr
     // The yes on the bell names the circle the email names (the review of 28 Nov 2026): in the conversation flow only,
     // the same test the start plan uses (server/lib/openProposalDecide.ts `startPlanOf`).
     anchorCircle: kind === "adopted" && (await review.interviewsOf(deps.getPool(), p.id)).length > 0 ? await review.anchorCircleName(deps.getPool()) : null,
+    // "Your conversations are written up" only to somebody who had any.
+    ...(kind === "consent" ? { talked: (await review.interviewsOf(deps.getPool(), p.id)).length > 0 } : {}),
   });
 }
 
@@ -249,7 +262,7 @@ export function makeApplicantTeller(deps: TellDeps): TellApplicant {
     }
   };
   // Loaded when first used: the stage letters read the review, which reads this file's type.
-  tell.stage = async (ref) => (await import("./applicantStageLetters")).tellStageLetter(deps, ref);
+  tell.stage = async (ref, say) => (await import("./applicantStageLetters")).tellStageLetter(deps, ref, 0, say);
   tell.refined = async (ref) => (await import("./applicantStageLetters")).tellRefinedLetter(deps, ref);
   tell.nudge = async (ref, interviewId) => (await import("./applicantStageLetters")).tellBookingNudge(deps, ref, interviewId);
   tell.retry = async (refs) => (await import("./applicantStageLetters")).retryStageLetters(deps, refs);

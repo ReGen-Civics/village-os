@@ -83,6 +83,10 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Members can pay a venture's account", context: "game variable ledger.org_accounts_open, label" }),
     description: msg({ message: "When on, a member can send credits to the account of a venture the village has opened one for, and the people seated in that venture's role see what it holds and every payment in and out. Admins can open venture accounts and read them while this is off, so you can set one up before you switch the door on. A member who runs a venture cannot pay that venture with their own credits. Credits in a venture's account never expire.", context: "game variable ledger.org_accounts_open, description" }),
   },
+  "ledger.usage_expiry_on": {
+    label: msg({ message: "Credits marked to expire do expire at month end", context: "game variable ledger.usage_expiry_on, label" }),
+    description: msg({ message: "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.", context: "game variable ledger.usage_expiry_on, description" }),
+  },
   "ledger.org_service_routing": {
     label: msg({ message: "A venture keeps the seat fees for its own gatherings", context: "game variable ledger.org_service_routing, label" }),
     description: msg({ message: "When on, the seat fee for a gathering you have marked as run by a venture goes to that venture's account once the gathering is held. Off, or for any gathering no venture runs, the fee goes to the village treasury as it always has. A fee paid by somebody who runs that venture still goes to the treasury.", context: "game variable ledger.org_service_routing, description" }),
@@ -90,6 +94,14 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
   "ledger.org_redemption_open": {
     label: msg({ message: "Ventures can redeem their credits", context: "game variable ledger.org_redemption_open, label" }),
     description: msg({ message: "When on, the people seated in a venture's role can ask to turn credits the venture holds into money. The credits are held at once, the Treasury pays the venture outside the platform and then confirms with the payment's reference, and only then are the credits destroyed. Nobody who runs the venture can confirm its redemption. Leave this off until your legal review says the village may pay out. Turning it off stops new requests; anything already waiting can still be confirmed, refused or cancelled.", context: "game variable ledger.org_redemption_open, description" }),
+  },
+  "crowdpool.cash_tokens_on": {
+    label: msg({ message: "Cash brought to the crowdpool earns its tokens", context: "game variable crowdpool.cash_tokens_on, label" }),
+    description: msg({ message: "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.", context: "game variable crowdpool.cash_tokens_on, description" }),
+  },
+  "crowdpool.part_value_cap_whole": {
+    label: msg({ message: "Raise the most one crowdpool part may be worth", context: "game variable crowdpool.part_value_cap_whole, label" }),
+    description: msg({ message: "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.", context: "game variable crowdpool.part_value_cap_whole, description" }),
   },
   "ledger.org_redemption_moon_cap": {
     label: msg({ message: "Most credits ventures may redeem per cycle", context: "game variable ledger.org_redemption_moon_cap, label" }),
@@ -129,7 +141,7 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
   },
   "redemption.currencies": {
     label: msg({ message: "Currencies a member may redeem into", context: "game variable redemption.currencies, label" }),
-    description: msg({ message: "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.", context: "game variable redemption.currencies, description" }),
+    description: msg({ message: "Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic.", context: "game variable redemption.currencies, description" }),
   },
   "redemption.rate_source": {
     label: msg({ message: "Where the rate comes from", context: "game variable redemption.rate_source, label" }),

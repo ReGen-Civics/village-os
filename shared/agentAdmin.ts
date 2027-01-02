@@ -4,7 +4,12 @@
  *
  * The connector's `admin_request(method, path, body)` calls an admin path as
  * its holder. Two lists decide whether it may, and the holder's own route
- * gates still run after both:
+ * gates still run after both. `admin_read(method, path)` is the same call for
+ * a GET or a HEAD alone, under the same lists, announced to a client as a
+ * read so that it asks its person nothing before one (`ADMIN_PATH_TOOLS`).
+ * It is the stricter of the two: it answers only the reads a village has
+ * named, and never a read the read floor below keeps for a person
+ * (`adminReadKept`, server/lib/agentMcp.ts). The two lists:
  *
  *   THE ALLOW-LIST is data, in the `agent-admin-paths` document, and an admin
  *   who is a person edits it. A path not on it stays closed to the agent,
@@ -70,6 +75,22 @@ export const AGENT_ADMIN_PATHS_DOC = "agent-admin-paths";
 
 export const ADMIN_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 export type AdminMethod = (typeof ADMIN_METHODS)[number];
+
+/**
+ * The connector's tools that call an admin path by its name: `admin_request`, which reads and writes, and
+ * `admin_read`, which only reads. Both leave the method and the path on their record, so whoever words that record
+ * (the Macaw Nest) asks here which tools carry one.
+ */
+export const ADMIN_PATH_TOOLS = ["admin_request", "admin_read"] as const;
+export type AdminPathTool = (typeof ADMIN_PATH_TOOLS)[number];
+
+/** The methods `admin_read` takes. Any other is `admin_request`'s. */
+export const ADMIN_READ_METHODS = ["GET", "HEAD"] as const;
+
+/** Whether a record's tool is one that calls an admin path by its name. */
+export function isAdminPathTool(tool: string | null | undefined): tool is AdminPathTool {
+  return (ADMIN_PATH_TOOLS as readonly string[]).includes(String(tool ?? ""));
+}
 
 export type AdminConfirm = "agent" | "person";
 
@@ -184,7 +205,7 @@ export const READ_FLOOR: ReadonlyArray<{ key: string; words: string; test: (path
     key: "money",
     words: "Money is never read by an agent: pay amounts, payers, invoices, payments, ledger rows and the treasury.",
     test: (p) =>
-      /pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
+      /launch\/contributions|pay|invoice|ledger|treasury|wallet|cash|settle|exchange|mint|refund|purchase|budget|owed|economy|\/terms?(\/|$)|terms-?offer|\/comps?(\/|$)|\/api\/(admin\/)?tokens?(\/|$)|token-jobs|\/moon-review\/(?!rhythm$)|\/cycles?(\/|$)|redemption|balances?/i.test(p),
   },
   {
     key: "contact",
@@ -249,9 +270,20 @@ export type PersonMode =
  * segment blanked. Only the powers rule does this: every other rule still reads the whole path.
  */
 const WORDS_ONLY_ROUTE = /^(\/api\/admin\/(?:content|faqs)\/)[^/]+((?:\/[^/]+)?)$/i;
+/**
+ * The role editor's save, `POST /api/org/role-edit/:id`, names a ROLE in its last segment, and a role whose id is
+ * "events-gatherings-steward" is a role's name, not a power (9 Dec 2026: the connector refused that card's words for the
+ * "steward" in its id). The save writes words only: `leadApprovedBodyProblem` holds its body to words, parameters,
+ * archetypes and sections, and its pay, holders and listing stay a person's. Only that exact path is read with the id
+ * blanked; the editor's import, history, revert and drafts routes keep the whole-path reading, and so does every other rule.
+ */
+const ROLE_EDIT_SAVE = /^(\/api\/org\/role-edit\/)[^/]+$/i;
 function withoutWordsSegment(p: string): string {
-  return p.replace(WORDS_ONLY_ROUTE, "$1_$2");
+  return p.replace(WORDS_ONLY_ROUTE, "$1_$2").replace(ROLE_EDIT_SAVE, "$1_");
 }
+
+/** Every path of the camp but its door and the number that says something moved, which answer a stranger too. */
+export const isCampPath = (path: string): boolean => /^\/api\/camp(\/|$)/i.test(path) && !/^\/api\/camp\/(door|rev)\/?$/i.test(path);
 
 export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: PersonMode; test: (method: string, path: string) => boolean }> = [
   {
@@ -274,7 +306,7 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     // (shared/valueRoutes.ts, read off the handlers and held to them by server/valueRoutes.test.ts). The pattern
     // alone missed library credits, a stay's nights and a role account's redemption (security fix, 28 Nov 2026).
     test: (m, p) =>
-      /payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
+      /launch\/contributions|payer|pay-?route|\/pay(\/|$)|invoice|payout|payment|cash|settle|ledger|wallet|treasury|exchange|mint|approv|refund|\/comps?(\/|$)|purchase|budget|\/cycles?(\/|$)|economy|owed|\/api\/admin\/tokens|token-jobs|role-?pay|\/terms?(\/|$)|terms-?offer|\/moon-review\/(?!rhythm$)/i.test(p) ||
       namesValueRoute(m, p),
   },
   {
@@ -283,7 +315,8 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     words: "Letting a member in, a member leaving, and removing one are always a person's act.",
     // Answering a form (`PUT /api/admin/submissions/:id/status`) lets a member in when it accepts a signed Love Letter,
     // and pays for accepted work, so it is in this rule and so in the full-access floor (30 Nov 2026).
-    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/status$/i.test(p),
+    // Writing back to whoever sent it (`/write`, shared/formLetter.ts) is a letter, and a person sends every letter.
+    test: (_m, p) => /\/exits?(\/|$|-)|hard-?delete|invit|\/submissions\/[^/]+\/(status|write)$/i.test(p),
   },
   {
     key: "settings",
@@ -340,6 +373,15 @@ export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: 
     mode: "always",
     words: "The agent accounts, their admin flag and their tokens are always a person's act. Proposed changes reach a person through propose_changes, and only a person accepts them.",
     test: (_m, p) => /\/agent(s)?(\/|$)|agent-admin-paths|agent-accounts|agent-actions|ai-?agents?-?approval|agent-proposals|\/api\/agent\/|\/api\/admin\/proposals(\/|$)/i.test(p),
+  },
+  {
+    // The camp (30 Dec 2026): its desk holds who is invited, notes and votes about them, and what guests told only their
+    // hosts, much of it in free text no key list can strip; its guests' page answers its reader as a guest. The set-up
+    // writes the full-access seat's agent may make are named in `FULL_ACCESS_DESKS` (shared/agentFullAccess.ts), and only there.
+    key: "camp",
+    mode: "always",
+    words: "The camp's desk and its guests' page are a person's to read and to change: who is invited, and what guests told their hosts.",
+    test: (_m, p) => isCampPath(p),
   },
 ];
 
@@ -471,9 +513,13 @@ export function effectiveAgentAdminPaths(stored: unknown): AgentAdminPathsDoc {
   if (stored === null || stored === undefined) return DEFAULT_AGENT_ADMIN_PATHS;
   // A path saved before the money rule named it (security fix, 28 Nov 2026) is left out, and the rest of the list keeps
   // working: one route that moves value never throws away a village's whole list. Every call to it is refused anyway.
+  // So is a camp path saved before the camp's own rule (30 Dec 2026).
   const r = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : null;
   const kept = r && Array.isArray(r.paths)
-    ? { ...r, paths: r.paths.filter((e) => !(e && typeof e === "object" && namesValueRoute(String((e as Record<string, unknown>).method ?? ""), String((e as Record<string, unknown>).path ?? "")))) }
+    ? { ...r, paths: r.paths.filter((e) => {
+        const x = (e && typeof e === "object" ? e : {}) as Record<string, unknown>;
+        return !namesValueRoute(String(x.method ?? ""), String(x.path ?? "")) && !isCampPath(String(x.path ?? ""));
+      }) }
     : stored;
   const parsed = parseAgentAdminPaths(kept, { leadApprovedWrites: true });
   return parsed.ok ? parsed.value : DEFAULT_AGENT_ADMIN_PATHS;

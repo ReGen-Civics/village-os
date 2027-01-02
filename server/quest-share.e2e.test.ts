@@ -23,6 +23,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { waitForHealth } from "./db/e2eBoot";
+import { mayFetch } from "./testkit/robotsRules";
 
 const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) {
@@ -355,5 +356,31 @@ describe.skipIf(!DB_CONFIGURED)("a crew gets its room when the village has rooms
     expect(home.image).not.toContain("page=");
     expect(home.red, "every other page keeps the Whole site picture").toBeGreaterThan(150);
     expect(home.blue).toBeLessThan(80);
+  });
+
+  it("names pictures a crawler may fetch under the village's own robots.txt, which opens nothing else under /api/", async () => {
+    // A village with a name of its own, so the file read below is the one it gives every crawler.
+    const named = await call("PUT", "/api/admin/brand", { project: { name: "Larksfield" } });
+    expect(named.status, JSON.stringify(named.json)).toBe(200);
+    const robots = await (await fetch(`${BASE}/robots.txt`)).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+    // The three pictures a page's head names from under /api/: the Whole site card, a page's own card (both set
+    // in the case above) and a quest's poster. Each address is read off the page the built server sends.
+    for (const page of ["/", "/roles", `/quests/${QUEST_ID}`]) {
+      const html = await (await fetch(`${BASE}${page}`)).text(); // module-review-ok: the test client dialling the built server on localhost, as every e2e suite does
+      const image = (html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "").replace(/&amp;/g, "&");
+      expect(image, `${page} names a picture under /api/`).toMatch(/^http:\/\/localhost:\d+\/api\//);
+      const address = new URL(image).pathname + new URL(image).search;
+      expect(mayFetch(robots, address, "*", "longest"), `${address}, by the longest rule`).toBe(true);
+      expect(mayFetch(robots, address, "*", "first"), `${address}, by the first rule`).toBe(true);
+      // The touch icon the shell names on every page is read off the same page.
+      const icon = html.match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1] ?? "";
+      expect(icon, `${page} names a touch icon under /api/`).toMatch(/^\/api\//);
+      expect(mayFetch(robots, icon, "*", "longest"), `${icon}, by the longest rule`).toBe(true);
+      expect(mayFetch(robots, icon, "*", "first"), `${icon}, by the first rule`).toBe(true);
+    }
+    for (const address of ["/api/made-up/thing", `/api/quests/${QUEST_ID}/crews`, "/api/uploads/site-card-e2e.webp"]) {
+      expect(mayFetch(robots, address, "*", "longest"), `${address}, by the longest rule`).toBe(false);
+      expect(mayFetch(robots, address, "*", "first"), `${address}, by the first rule`).toBe(false);
+    }
   });
 });

@@ -14,6 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "token.alreadyExistsTokenHistoryMust": msg({ message: "\"{cleanSlug}\" already exists. Token history must never be silently re-denominated", context: "server message: token" }),
   "token.displayNameRequired": msg({ message: "A display name is required", context: "server message: token" }),
+  "token.expiryPolicyUnknown": msg({ message: "That is not a way a token can expire here", context: "server message: token edit" }),
   "token.readOnlyHyphaMirrorIts": msg({ message: "{slug} is a read-only Hypha mirror. Its name is a fact about Base, not a setting", context: "server message: token edit" }),
   "token.sayWhatContributedCashOther": msg({ message: "Say what was contributed: \"cash\" or \"other\". Nothing was minted", context: "server message: token" }),
   "token.sendNameDescriptionActiveFlag": msg({ message: "Send a name, a description, an active flag, a sending flag, or any of them", context: "server message: token edit" }),

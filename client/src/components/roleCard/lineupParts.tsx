@@ -47,9 +47,11 @@ export function OpenPill({ kind = "open" }: { kind?: PillKind }) {
   const words: Record<PillKind, string> = {
     open: t({ message: "Open role", context: "founding team: nobody holds this role yet" }),
     openPaid: t({ message: "Open paid role", context: "role card status pill: an open role on a paid track" }),
+    upcoming: t({ message: "Upcoming role", context: "role card status pill: an upcoming role, not open yet" }),
     upcomingPaid: t({ message: "Upcoming paid role", context: "role card status pill: an upcoming role that will be paid" }),
+    filled: t({ message: "Role filled", context: "role card status pill: its holders cover the role and it asks for nobody more" }),
   };
-  const live = kind !== "upcomingPaid";
+  const live = kind === "open" || kind === "openPaid";
   return (
     <span className="inline-flex max-w-full items-start gap-1.5 rounded-xl border border-notice bg-background/80 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase leading-snug tracking-widest text-notice" data-status-pill={kind}>
       <span className={`mt-[0.45em] size-1.5 shrink-0 rounded-full bg-notice ${live ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />
@@ -103,6 +105,10 @@ export function ToBeAdded({ roles, onOpen }: { roles: ReadonlyArray<{ id: string
  * HOW FULL A ROLE IS (Rye, 14 Nov 2026, ruling 4): what its holders give against what it needs, as a bar
  * and in words, "50% held · 50% open" or "120% held · covered". A shared role stays open below its target.
  * It shows the role's need, never anyone's worth.
+ *
+ * TOLD APART FROM THE PAY SPLIT (22 Dec 2026): the two were the same thin bar over the same small words, and on the night
+ * ground both were gold. On the team sheet this one is a short gauge with an edge, on one line with its own words, so an
+ * empty one reads as empty and the wide bar above stays the pay's alone. No label over it (b3, not taken).
  */
 export function FillMeter({ f, center = false }: { f: RoleFill; center?: boolean }) {
   const { t, i18n } = useLingui();
@@ -110,10 +116,10 @@ export function FillMeter({ f, center = false }: { f: RoleFill; center?: boolean
   const target = f.targetPct !== 100 ? ` ${t({ message: `(of ${f.targetPct}%)`, context: "role fill, a target other than 100" })}` : "";
   const showBar = !f.coarse || f.covered;
   return (
-    <div className={`mt-2 grid gap-1 ${center ? "w-full max-w-40 justify-items-center" : "max-w-xs"}`} data-fill-meter="">
+    <div className={`mt-2 ${center ? "grid w-full max-w-40 justify-items-center gap-1" : "flex items-center gap-2"}`} data-fill-meter="">
       {/* Without the share (one named holder) there is no bar to draw short of covered. */}
       {showBar && (
-        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        <span className={`block overflow-hidden rounded-full bg-muted ${center ? "h-1.5 w-full" : "h-2 w-16 shrink-0 border border-border"}`} aria-hidden="true" data-fill-bar="">
           <span className={`block h-full rounded-full ${f.covered ? "bg-muted-foreground" : "bg-notice"}`} style={{ width: `${width}%` }} />
         </span>
       )}

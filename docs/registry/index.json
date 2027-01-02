@@ -14,49 +14,49 @@
    "file": "modules.json",
    "idForm": "module:<id>",
    "source": "MODULES in shared/modules.ts",
-   "count": 39,
+   "count": 40,
    "withoutWords": 0
   },
   "page": {
    "file": "pages.json",
    "idForm": "page:<pattern>",
    "source": "the Route patterns in client/src/App.tsx, named by shared/pageTitles.ts and described by shared/findPages.ts",
-   "count": 166,
+   "count": 177,
    "withoutWords": 0
   },
   "route": {
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1748,
-   "withoutWords": 969
+   "count": 1905,
+   "withoutWords": 968
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 496,
+   "count": 506,
    "withoutWords": 0
   },
   "power": {
    "file": "powers.json",
    "idForm": "power:<capability key>",
    "source": "ALL_CAPABILITIES in shared/capabilities.ts, with each power's consequence line (shared/draftKinds.ts)",
-   "count": 60,
+   "count": 63,
    "withoutWords": 0
   },
   "act": {
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 884,
+   "count": 897,
    "withoutWords": 0
   },
   "notice": {
    "file": "notices.json",
    "idForm": "notice:<type>",
    "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
-   "count": 142,
+   "count": 146,
    "withoutWords": 0
   },
   "vote": {
@@ -70,27 +70,27 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 85,
+   "count": 94,
    "withoutWords": 0
   },
   "tool": {
    "file": "tools.json",
    "idForm": "tool:<connector tool name>",
    "source": "MCP_TOOLS in server/lib/agentMcp.ts",
-   "count": 38,
+   "count": 45,
    "withoutWords": 0
   },
   "rule": {
    "file": "rules.json",
    "idForm": "rule:<id>",
    "source": "scripts/registry/words/rule.json (hand-written, each tied to code and a test)",
-   "count": 16,
+   "count": 18,
    "withoutWords": 0
   },
   "stone": {
    "file": "stones.json",
    "idForm": "stone:<id>",
-   "source": "the road lane's requirement view (not on main yet)",
+   "source": "shared/roadStones.ts, as launch.json walks it; a stone has no entry of its own yet",
    "count": 0,
    "withoutWords": 0
   },
@@ -105,7 +105,7 @@
    "file": "steps.json",
    "idForm": "step:<source>.<id>, source one of seed, need",
    "source": "setup seeds (shared/guilds.ts) and module needs (shared/setupNeeds.ts, through shared/modules.ts)",
-   "count": 68,
+   "count": 69,
    "withoutWords": 0
   }
  },
@@ -155,12 +155,8 @@
  },
  "notYetSources": [
   {
-   "source": "the road lane's requirement view",
-   "why": "it places every requirement, seed, module need and wizard field on one of the fourteen stones; until it is on main the launch file lists them by their own groups and there are no stone entries"
-  },
-  {
    "source": "the wizard's steps and fields",
-   "why": "they are read through the requirement view, which is not on main yet"
+   "why": "launch.json walks the fourteen stones with their requirements, setup seeds and module needs; the wizard's own steps and fields have no entries here yet"
   },
   {
    "source": "the garden scoreboard's inputs",
@@ -176,7 +172,7 @@
   }
  ],
  "warnings": [
-  "75 route(s) can move value (shared/valueRoutes.ts). 8 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 62 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 32 of those read \"prepares\" today. The registry describes and gates nothing.",
+  "82 route(s) can move value (shared/valueRoutes.ts). 14 are closed now: the connector's money rule names them, so each is a person's act. 5 were opened to an agent by a dated ruling, each with the founder's question where nothing keeps the value branch shut. 63 await the recorded-instruction check, which is not built: each is kept as the connector had it, and 33 of those read \"prepares\" today. The registry describes and gates nothing.",
   "0 read(s) (GET) also show a path to the ledger. A read that posts value would be a defect; each chain is in value.chain for a person to check."
  ]
 }

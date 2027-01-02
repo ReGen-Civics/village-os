@@ -93,6 +93,15 @@ async function deliver(svixId: string, payload: { type: string; data: Record<str
 }
 
 describe.skipIf(!configured)("delivery reports, applied", () => {
+  it("a stored report keeps no subject", async () => {
+    const id = await sentRow({ to: "code@example.test" });
+    await deliver("svix_subject", report("email.delivered", { email_id: `prov_${id}`, subject: "123 456 is your code" }));
+    expect(await row(id)).toMatchObject({ status: "delivered" });
+    const [kept]: any = await pool.query("SELECT CAST(payload AS CHAR) AS p FROM comms_provider_events WHERE id = 'svix_subject'"); // module-review-ok: reading back the scratch schema this suite provisioned
+    expect(kept[0].p).toContain(`prov_${id}`);
+    expect(kept[0].p).not.toContain("123 456");
+  });
+
   it("bounced and complained reports suppress", async () => {
     const bounced = await sentRow({ to: "Dead@Example.test" });
     await deliver("svix_bounce_1", report("email.bounced", { email_id: `prov_${bounced}`, bounce: { type: "Permanent", message: "No such user" } }));
@@ -116,6 +125,14 @@ describe.skipIf(!configured)("delivery reports, applied", () => {
     expect(out.outcome).toBe("bounced_temporary");
     expect(await row(soft)).toMatchObject({ status: "bounced" });
     expect(await isSuppressed(pool, "full-inbox@example.test")).toBe(false);
+
+    // And one after the email was delivered leaves it delivered, where a permanent one does not.
+    const away = await sentRow({ to: "away@example.test" });
+    await deliver("svix_away_1", report("email.delivered", { email_id: `prov_${away}` }));
+    expect((await deliver("svix_away_2", report("email.bounced", { email_id: `prov_${away}`, bounce: { type: "Transient" } }))).outcome).toBe("bounced_temporary");
+    expect(await row(away)).toMatchObject({ status: "delivered", bounced_at: null });
+    await deliver("svix_away_3", report("email.bounced", { email_id: `prov_${away}`, bounce: { type: "Permanent" } }));
+    expect(await row(away)).toMatchObject({ status: "bounced" });
 
     // The provider's own suppression list: failed here, and suppressed as bounced.
     const held = await sentRow({ to: "held@example.test" });

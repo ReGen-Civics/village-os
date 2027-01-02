@@ -152,7 +152,7 @@ export function CircleRow({ row, open = false, onPick }: { row: ServedRow; open?
             <ChevronDown className="size-5 shrink-0 text-notice motion-safe:transition-transform group-open:rotate-180 sm:hidden" aria-hidden="true" />
           </span>
           <span className="flex items-center gap-4">
-            <span className="grid flex-1 grid-cols-3 gap-2 sm:w-80 sm:flex-none sm:gap-4">
+            <span className="grid flex-1 grid-cols-3 items-end gap-2 sm:w-80 sm:flex-none sm:gap-4">
               <Headline label={t({ message: "Applied", context: "role measures, applying chain" })} value={String(row.applications.count)} />
               <Headline label={t({ message: "Answered", context: "role measures, applying chain" })} value={answered === null ? null : `${answered}%`} />
               <Headline label={t({ message: "Seated now (current holders)", context: "role measures, holding chain" })} value={String(row.holders.count)} />

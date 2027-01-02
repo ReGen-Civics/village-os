@@ -57,6 +57,8 @@ import { holdingFor, lockedShortfall, type TokenHolding } from "./holdings";
 import { fromLedgerUnits, toLedgerUnits } from "./economy";
 import { CURRENCY_DECIMALS } from "../../shared/tokenScale";
 import { numberVar } from "./variables";
+import { civilDateKey } from "../../shared/lunar";
+import { villageTimezone } from "./villageReaders";
 import { cycleIdFor, currentCycle } from "./gratitude-cycles";
 import { recordEvent } from "./events";
 import { DEPARTED_RECIPIENT, departedById } from "./departed";
@@ -473,6 +475,9 @@ export async function reserveItem(
   return { ok: true, loanId, escrow };
 }
 
+/** Today in the village. Due dates are village dates, so "due" and "overdue" are both read from this one. */
+export const libraryToday = (): string => civilDateKey(new Date(), villageTimezone());
+
 export async function markPickedUp(pool: Pool, loanId: string, actorId: string | null): Promise<{ ok: boolean; error?: string; dueOn?: string }> {
   const loan = await libraryLoanById(pool, loanId);
   if (!loan) return { ok: false, ...refusalWords("library.noSuchLoan", "No such loan") };
@@ -480,7 +485,8 @@ export async function markPickedUp(pool: Pool, loanId: string, actorId: string |
     return { ok: false, error: `This loan is ${loan.status}` };
   }
   const days = Math.max(1, numberVar("library.loan_days_default"));
-  const due = new Date();
+  // UTC noon of the village's date: counting days from it never crosses a boundary.
+  const due = new Date(`${libraryToday()}T12:00:00Z`);
   due.setUTCDate(due.getUTCDate() + days);
   const dueOn = due.toISOString().slice(0, 10);
   await pool.query("UPDATE library_loans SET status = 'active', due_on = ? WHERE id = ?", [dueOn, loanId]);
@@ -651,10 +657,12 @@ export interface OverdueLoan {
 
 /** L12: active loans past their due date — the digest's raw material. */
 export async function overdueLoans(pool: Pool): Promise<OverdueLoan[]> {
+  const today = libraryToday();
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT l.id, l.user_id, l.due_on, i.name, DATEDIFF(CURDATE(), l.due_on) AS days_over " +
+    "SELECT l.id, l.user_id, l.due_on, i.name, DATEDIFF(?, l.due_on) AS days_over " +
       "FROM library_loans l JOIN library_items i ON i.id = l.item_id " +
-      "WHERE l.status = 'active' AND l.due_on IS NOT NULL AND l.due_on < CURDATE() ORDER BY l.due_on",
+      "WHERE l.status = 'active' AND l.due_on IS NOT NULL AND l.due_on < ? ORDER BY l.due_on",
+    [today, today],
   );
   return rows.map((r) => ({
     loanId: String(r.id), userId: String(r.user_id), itemName: String(r.name),

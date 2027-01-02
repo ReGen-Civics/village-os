@@ -14,7 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "proposal.askAimGoalsStoryLine": msg({ message: "Ask for the aim, the goals or the story line.", context: "server message: proposal drafts" }),
   "proposal.askedGuideLotTodayRests": msg({ message: "You have asked the guide a lot today. It rests until tomorrow, and your form works without it.", context: "server message: proposal drafts" }),
-  "proposal.attachPdfWordDocxPng": msg({ message: "Attach PDF, Word (.docx), PNG or JPG files only. The file's contents have to match its name.", context: "server message: proposal files" }),
+  "proposal.fileKindNotTaken": msg({ message: "One of those files is a kind we can't take. Save it as a PDF and attach that. Its contents have to match its name.", context: "server message: proposal files" }),
   "proposal.attachUpFiles": msg({ message: "Attach up to 6 files.", context: "server message: proposal files" }),
   "proposal.draftDidNotSave": msg({ message: "The draft did not save", context: "server message: proposal drafts" }),
   "proposal.eachFileMbLess": msg({ message: "Each file has to be 30 MB or less.", context: "server message: proposal files" }),

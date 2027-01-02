@@ -82,6 +82,10 @@ describe("the approvals desk on the review page", () => {
     const group = await screen.findByTestId("desk-group-connector");
     await waitFor(() => expect(within(group).getByText("Held back, waiting on a person")).toBeTruthy());
     expect(within(group).getByTestId("desk-count-connector").textContent).toBe("1");
+    // It starts folded (the lead, 8 Dec 2026), opens on a press, and folds again.
+    expect(within(group).getByText("Held back, waiting on a person").closest("[hidden]")).not.toBeNull();
+    fireEvent.click(within(group).getByTestId("desk-toggle-connector"));
+    expect(within(group).getByText("Held back, waiting on a person").closest("[hidden]")).toBeNull();
     fireEvent.click(within(group).getByTestId("desk-toggle-connector"));
     expect(within(group).getByText("Held back, waiting on a person").closest("[hidden]")).not.toBeNull();
   });

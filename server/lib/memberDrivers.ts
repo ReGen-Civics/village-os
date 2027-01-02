@@ -44,6 +44,8 @@
  * a fact about an obligation and not only about an integration.
  */
 import type { Pool } from "mysql2/promise";
+import { addressProofWords } from "../../shared/addressProofWords";
+import type { MailLanguage } from "../../shared/mailLanguage";
 import { callVendor } from "./integrations";
 import { dropSubjectRef, markErasurePending, subjectRefFor } from "./subjectRefs";
 
@@ -98,6 +100,8 @@ export interface ErasureOutcome {
   asked: string[];
   confirmed: string[];
   unconfirmed: Array<{ module: string; detail: string }>;
+  /** Set when the account never proved its address, so what was sent from there signed out was left alone (server/lib/erasure.ts). */
+  addressKept?: true;
 }
 
 /** True when there is something the village still owes this member. */
@@ -110,7 +114,12 @@ export function erasureIncomplete(o: ErasureOutcome): boolean {
  * what is still outstanding and who is chasing it, and never uses the word
  * deleted about a store that has not answered.
  */
-export function erasureSentence(o: ErasureOutcome): string {
+export function erasureSentence(o: ErasureOutcome, lang: MailLanguage = "en"): string {
+  const said = outsideSentence(o);
+  return o.addressKept ? `${said} ${addressProofWords(lang).closed}` : said;
+}
+
+function outsideSentence(o: ErasureOutcome): string {
   if (o.asked.length === 0) return "Your data is removed from this village. Nothing outside it held a copy.";
   if (o.unconfirmed.length === 0) {
     return `Your data is removed from this village, and ${o.confirmed.length} connected service${o.confirmed.length === 1 ? "" : "s"} confirmed the same.`;

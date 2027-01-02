@@ -92,6 +92,28 @@ export interface LookStatus {
   lookPages: number;
   /** The address the code went to, for the step's sentence. */
   sentTo: string;
+  /**
+   * True once the server has closed the look: every read past the entrance now answers 401 `code_required` until the
+   * code comes, so the client asks none of them (lib/entranceStatus.ts, the lead, 10 Dec 2026). `entered` stays true,
+   * because the device did enter and the code step is its way back. Absent from a server older than this field.
+   */
+  over?: boolean;
+}
+
+/**
+ * THE PAGES A HIRING VISITOR READS FREE (the lead, 10 Dec 2026, on rehearsal finding 2). With the default look of three
+ * pages or three minutes, the code step met an applicant on their fourth page, between reading two role cards and
+ * pressing Apply. The roles list, each role's card and every step of the application (the form and the short
+ * conversation, both /propose-a-role) neither count toward the look nor start its clock. They are still recorded as
+ * the visitor's journey. Their data reads keep their own gate: once the look is closed by other pages or by its time,
+ * these pages ask for the code too.
+ */
+export const LOOK_FREE_PREFIXES = ["/roles", "/propose-a-role"] as const;
+
+/** Whether a path is one of the pages read free of the look. */
+export function lookFree(path: string): boolean {
+  const p = String(path ?? "").split(/[?#]/)[0];
+  return LOOK_FREE_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
 }
 
 /**
@@ -101,6 +123,15 @@ export interface LookStatus {
 export function lookOver(look: Pick<LookStatus, "needsCode" | "startedAt" | "lookMs" | "lookPages">, openedBefore: number, now: number): boolean {
   if (!look.needsCode) return false;
   return now - look.startedAt >= look.lookMs || openedBefore >= look.lookPages;
+}
+
+/**
+ * Whether the server has closed the look, so that every read past the entrance is refused until the code comes: the
+ * time has run and a minute more (`LOOK_GRACE_MS`), or a page past the pages allowed was opened. One rule, read on both
+ * sides: the server refuses by it, and the gate knows by it when the pages read free of the look need the code too.
+ */
+export function lookClosed(look: Pick<LookStatus, "startedAt" | "lookMs" | "lookPages">, opened: number, now: number): boolean {
+  return now - look.startedAt > look.lookMs + LOOK_GRACE_MS || opened > look.lookPages;
 }
 
 /**
@@ -125,6 +156,11 @@ export const OPEN_PAGES: readonly string[] = [
   // An applicant's own links: confirming an application, and its status.
   "/propose-a-role/confirm",
   "/application-status",
+  // A person named on a crowdpool offer confirming their address (K16): they may have no account.
+  "/crowdpool/holders/confirm",
+  // The camp (shared/camp.ts): an invited guest may have no account and never have entered. The page itself says nothing
+  // until their own link or code lets them in, and its desk asks the capability gate.
+  "/camp",
   // The legal pages.
   "/privacy",
   "/terms",
@@ -158,6 +194,8 @@ export const OPEN_APIS: readonly string[] = [
   "/api/application-status",
   "/api/governance/applications",
   "/api/open-proposals/confirm",
+  // The camp: every read past its door asks for a guest's own pass, or a power (server/routes/camp.ts).
+  "/api/camp",
   // The builders' desk: a builder carries the desk's own token and no session or entry cookie, and every desk route
   // answers 404 or 401 to anybody without it (server/routes/fixDeskOrders.ts).
   "/api/fix-desk",
@@ -171,9 +209,16 @@ export const OPEN_APIS: readonly string[] = [
  * under it is gated. `/api/share-card.jpg` is the picture every page's link preview names (og:image,
  * server/lib/shareCard.ts): a public, cache-shareable card made from the village's own share picture, read by
  * LinkedIn, WhatsApp and iMessage, which never carry an entry. Behind the entrance it answered them 401, and every
- * shared link drew a grey placeholder (1 Dec 2026).
+ * shared link drew a grey placeholder (1 Dec 2026). `/api/admin/backup/uploads-archive` is read by the village's
+ * backup job and checks that job's own token itself (`BACKUP_EXPORT_TOKEN`).
  */
-const OPEN_EXACT: readonly string[] = ["/api/modules", "/api/share-card.jpg"];
+const OPEN_EXACT: readonly string[] = ["/api/modules", "/api/share-card.jpg", "/api/admin/backup/uploads-archive"];
+
+/**
+ * A member's own calendar feeds, each with the query parameter that carries its key. A calendar app reads them with no
+ * cookie, and each route checks its key itself, so the feed is open with a key and behind the entrance without one.
+ */
+const KEYED_FEEDS: Readonly<Record<string, string>> = { "/api/events/calendar.ics": "token", "/api/calendar/circles.ics": "key" };
 
 /**
  * Paths that stay open by shape. The join link in a gathering's emails (`/api/events/<id>/join`)
@@ -202,6 +247,27 @@ function under(path: string, prefixes: readonly string[]): boolean {
   return prefixes.some((p) => path === p || path.startsWith(p + "/") || path.startsWith(p + "."));
 }
 
+/**
+ * THE PATH AS THE GATE READS IT. The router matches a route's words without regard to letter case, so the gate reads
+ * the leading `/api` the same way: it is folded to lower case here, once, and every check on an API path reads the
+ * folded text. Both sides of the gate use this one function (server/lib/entrance.ts and the checks below), so they
+ * cannot come to read a path differently.
+ *
+ * ONLY THAT FIRST SEGMENT IS FOLDED. Everything after it stays as it was sent. The open lists are compared in exact
+ * case, so a path that spells a later segment in another case is on no list and stays behind the entrance, which is
+ * the safe direction, and an id or a token in a path may be case sensitive. shared/entrance.test.ts pins both halves.
+ */
+export function entrancePath(path: string): string {
+  const p = String(path ?? "");
+  return /^\/api(?=\/|$)/i.test(p) ? `/api${p.slice(4)}` : p;
+}
+
+/** Whether a path is under the API, in any letter case. A bare `/api` counts: it is no page. */
+export function isApiPath(path: string): boolean {
+  const p = entrancePath(path);
+  return p === "/api" || p.startsWith("/api/");
+}
+
 /** Whether a page path is behind the entrance. Query and hash are ignored. */
 export function pageBehindEntrance(path: string): boolean {
   const bare = path.split(/[?#]/)[0] || "/";
@@ -209,24 +275,24 @@ export function pageBehindEntrance(path: string): boolean {
 }
 
 /**
- * Whether an API request path is behind the entrance. `query` matters for one path: a member's
- * own calendar feed (`/api/events/calendar.ics?token=`) is read by a calendar app that carries no
- * cookie, and the route checks its token strictly itself, so it passes; the tokenless public feed
- * does not.
+ * Whether an API request path is behind the entrance. The leading `/api` is read in any letter case (`entrancePath`),
+ * and a bare `/api` is behind it too. `query` matters for a member's own calendar feeds alone (`KEYED_FEEDS`).
  */
 export function apiBehindEntrance(path: string, query: Record<string, unknown> = {}): boolean {
-  if (!path.startsWith("/api/")) return false;
-  if (Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, path)) return true;
-  if (OPEN_EXACT.includes(path)) return false;
-  if (under(path, OPEN_APIS)) return false;
-  if (EXEMPT_SHAPES.some((re) => re.test(path))) return false;
-  if (path === "/api/events/calendar.ics" && typeof query.token === "string" && query.token !== "") return false;
-  return true;
+  if (!isApiPath(path)) return false;
+  const p = entrancePath(path);
+  if (Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, p)) return true;
+  if (OPEN_EXACT.includes(p)) return false;
+  if (under(p, OPEN_APIS)) return false;
+  if (EXEMPT_SHAPES.some((re) => re.test(p))) return false;
+  const key = Object.prototype.hasOwnProperty.call(KEYED_FEEDS, p) ? query[KEYED_FEEDS[p]] : "";
+  return !(typeof key === "string" && key !== "");
 }
 
 /** The keys a visitor who has not entered may read from this path, or null when the path is refused whole. */
 export function brochureKeysFor(path: string): readonly string[] | null {
-  return Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, path) ? ENTRANCE_BROCHURE_KEYS[path] : null;
+  const p = entrancePath(path);
+  return Object.prototype.hasOwnProperty.call(ENTRANCE_BROCHURE_KEYS, p) ? ENTRANCE_BROCHURE_KEYS[p] : null;
 }
 
 /**
@@ -417,6 +483,54 @@ export function safeMediaUrl(v: unknown): string {
   if (s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\")) return s;
   return /^https:\/\/[^\s]+$/i.test(s) ? s : "";
 }
+
+/**
+ * THE ENTRANCE STARTS WITH THE PAGE (page speed, 18 Dec 2026).
+ *
+ * A first-time visitor's page is the entrance, and the browser used to learn that late: the shell ran, asked
+ * `/api/entrance`, fetched the entrance's own script, drew it, and only then met the still image behind it, which is
+ * the largest thing on the screen. The server knows most of it while it writes the page: the village keeps an
+ * entrance, the path is behind it, and the request carries no entry. So it says so on `<html>`
+ * (never in script, so the shell's CSP hashes hold): `ENTRANCE_HINT_ATTR="outside"`. A small script in
+ * client/index.html reads it, and for a device with no stored sign-in it asks for the status, into
+ * `ENTRANCE_EARLY_READ`, and for the still image, at once.
+ *
+ * A PICTURE'S LINK IS WRITTEN BY THE SERVER AND ONLY WOKEN BY THE SCRIPT. The still image's link stands at the top of
+ * the head asleep: its `rel` is `ENTRANCE_POSTER_REL`, which no browser acts on. The script turns that into "preload"
+ * for the visit that will show it. No address ever passes through the script.
+ *
+ * A hint, like the cookie above: a member who never filled the form carries no entry either, and only the browser
+ * knows they are signed in, which is why the script and not the server decides. The gate itself is unchanged.
+ *
+ * NOT `data-entrance`: that is the mark on the entrance's own section, and our tools read `[data-entrance] form` as
+ * "the entrance is on the screen" (scripts/browser-smoke.mjs, scripts/applicant-journey.mjs). On `<html>` it would
+ * make any form on any page look like the entrance, for as long as a member's visit lasts.
+ */
+export const ENTRANCE_HINT_ATTR = "data-entrance-hint";
+export const ENTRANCE_HINT_OUTSIDE = "outside";
+export const ENTRANCE_POSTER_REL = "entrance-poster";
+/**
+ * THE PAGE BEHIND KEEPS ITS PICTURE FOR WHOEVER WILL SEE IT. The server names a page's own large picture in an image
+ * preload (the landing page's photograph, server/lib/pageMeta.ts). A visitor who stands outside is shown the
+ * entrance, so that download is spent on a picture they are not shown, at the entrance's own picture's expense.
+ * For a request that stands outside, the server puts that link to sleep too, beside the still image's, and the shell's
+ * script wakes it for a signed-in member, whose sign-in the server cannot see and who is shown the page.
+ */
+export const ENTRANCE_HELD_REL = "entrance-held";
+/** The window property the shell's script leaves the status read in: a promise of the status, or of null. */
+export const ENTRANCE_EARLY_READ = "__villageEntrance";
+/**
+ * Where the browser keeps a member's sign-in, as the shell's script and the route preload read it. Neither can import
+ * the client, so the name is repeated here; client/src/lib/entranceStatus.test.ts holds it to `TOKEN_KEY`.
+ */
+export const SIGN_IN_STORE_KEY = "village-auth-token";
+
+/**
+ * The tag in which a role's own address names the role (server/routes/roleShare.ts), `data-at` the address it is served
+ * for. The entrance stands in front of that page too, and a stranger who opened a role's link should read, before
+ * anything is asked of them, that the role is there. The page's title says it in a sentence; this says it as a name.
+ */
+export const OPENED_ROLE_META = "village-role";
 
 /** The backdrop from the three dials, or null when there is no video to play. */
 export function backdropOf(video: unknown, mobile: unknown, poster: unknown): EntranceBackdrop | null {

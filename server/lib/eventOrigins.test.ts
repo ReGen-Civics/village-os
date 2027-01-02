@@ -36,7 +36,6 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   "server/lib/agentTokens.ts|\"invites_withdrawn\"": { count: 1, why: "audience admin through the shared `line`" },
   "server/lib/agentTokens.ts|\"delegation_ended\"": { count: 1, why: "audience admin through the shared `line`" },
   "server/index.ts|?": { count: 1, why: "addActivity, the wrapper: its callers pass the kind, and its governance callers are kept from a visitor by kind" },
-  "server/lib/modules.ts|?": { count: 1, why: "moduleActivity, the wrapper: it stamps its module (#2376)" },
   "server/routes/moonRecaps.ts|?": { count: 1, why: "the wrapper for moon recap lines, every one audience admin (lib/moonRecap.ts)" },
   "server/routes/moonReview.ts|?": { count: 1, why: "the wrapper for moon review lines, typed audience admin (lib/moonReview.ts)" },
 };
