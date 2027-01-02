@@ -3598,6 +3598,12 @@ msgctxt "power transfer card, a power handed back, the chip, before the vote"
 msgid "The village asks to hand this back"
 msgstr "La aldea pide devolver esto"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /events"
+msgid "Event check-in"
+msgstr "Registro de llegada a eventos"
+
 # needs-native-review: Governance step 1, the lead's bullets rule, 26 Nov 2026
 #: client/src/pages/Governance.tsx
 msgctxt "governance page: who decides what"
@@ -4212,9 +4218,9 @@ msgstr "Buenas noches."
 
 # needs-native-review: the garden's band, its switches and its two voices, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
-msgctxt "garden map legend, places not built, brief"
-msgid "Scaffolding: not set up."
-msgstr "Andamios: sin preparar."
+#~ msgctxt "garden map legend, places not built, brief"
+#~ msgid "Scaffolding: not set up."
+#~ msgstr "Andamios: sin preparar."
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a heading"
@@ -5764,6 +5770,12 @@ msgctxt "SeatSettingsFields, label"
 msgid "Rated by"
 msgstr "Calificado por"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /season"
+msgid "Role renewals"
+msgstr "Renovaciones de roles"
+
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/HeldList.tsx
 msgctxt "review inbox: held"
@@ -7217,6 +7229,12 @@ msgstr "La plataforma"
 msgctxt "proposed changes: put back"
 msgid "What was live before could not be read when this was accepted, so there is nothing to put back."
 msgstr "Lo que estaba activo antes no se pudo leer cuando se aceptó esto, así que no hay nada que restaurar."
+
+# needs-native-review: the Macaw Nest's list of agent acts, the connector's admin_read tool, 27 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read an admin path"
+msgstr "leer una ruta de administración"
 
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/token.ts
@@ -9698,9 +9716,9 @@ msgstr "un miembro"
 
 # needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
 #: client/src/components/admin/AdminHeader.tsx
-msgctxt "admin header, the garden has no light look yet"
-msgid "The garden is night only for now. For the light look, see the old admin dashboard."
-msgstr "Por ahora el jardín es solo de noche. Para el aspecto claro, vea el panel de admin anterior."
+#~ msgctxt "admin header, the garden has no light look yet"
+#~ msgid "The garden is night only for now. For the light look, see the old admin dashboard."
+#~ msgstr "Por ahora el jardín es solo de noche. Para el aspecto claro, vea el panel de admin anterior."
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -14414,6 +14432,12 @@ msgctxt "module health, demoted module"
 msgid "serving OFF, needs {0}"
 msgstr "funcionando APAGADO, necesita {0}"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /season-places/circles"
+msgid "Season places"
+msgstr "Lugares de temporada"
+
 # needs-native-review: the review list's hall relief, 27 Nov 2026
 #: client/src/components/admin/NeedsYouNow.tsx
 msgctxt "Admin Today, needs you now: a queue that did not load has no number"
@@ -15979,6 +16003,12 @@ msgstr "Nadie respondió. Revise su conexión e inténtelo de nuevo"
 msgctxt "game variable unit"
 msgid "per whole token"
 msgstr "por ficha entera"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/drafts/:draftId"
+msgid "An org chart draft"
+msgstr "Un borrador del organigrama"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -17555,6 +17585,12 @@ msgstr "Carbono"
 msgctxt "camp desk"
 msgid "Add a person"
 msgstr "Agregar una persona"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /role-applications/:id"
+msgid "A role proposal"
+msgstr "Una propuesta para un rol"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/InvestorJourney.tsx
@@ -20257,9 +20293,9 @@ msgstr "Enviar la propuesta enmendada"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Mint.tsx
-msgctxt "Mint, p"
-msgid "Sign in with your admin account to open the Mint."
-msgstr "Inicie sesión con su cuenta de administración para abrir la Casa de Emisión."
+#~ msgctxt "Mint, p"
+#~ msgid "Sign in with your admin account to open the Mint."
+#~ msgstr "Inicie sesión con su cuenta de administración para abrir la Casa de Emisión."
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -21648,6 +21684,12 @@ msgstr "Líder: sostiene el centro"
 msgctxt "site menu: a folder"
 msgid "This season"
 msgstr "Esta temporada"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /project-history"
+msgid "Village board"
+msgstr "Tablón de la aldea"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/VillageHealth.tsx
@@ -23672,7 +23714,7 @@ msgctxt "server message: feedback"
 msgid "A sentence to the reporter goes with a decline. Choose Decline, or send it without the sentence."
 msgstr "Con un rechazo va una frase para quien reportó. Elija Rechazar, o envíelo sin la frase."
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "Search languages"
@@ -26119,6 +26161,12 @@ msgctxt "the notification bell, spoken name: no notice arrived since the panel w
 msgid "nothing new"
 msgstr "nada nuevo"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/:id"
+msgid "A decision"
+msgstr "Una decisión"
+
 # needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
 #: client/src/components/admin/fire/FixPictures.tsx
 msgctxt "the Fire, fixes board: the builder's pictures did not load"
@@ -28208,6 +28256,12 @@ msgstr "Declarar cómo decide este círculo les corresponde a su delegado, a qui
 msgctxt "the Macaw Nest: the guide for a member with no agent yet"
 msgid "Get your agent set up"
 msgstr "Configure su agente"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /network"
+msgid "Network"
+msgstr "Red"
 
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/ProjectHistory.tsx
@@ -31435,9 +31489,9 @@ msgstr "{who} aprobó su propio cambio en {line}, {units, number}, como la únic
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 #: client/src/components/admin/AdminWait.tsx
-msgctxt "admin, the page could not be read: the way to sign in"
-msgid "Sign in again"
-msgstr "Iniciar sesión de nuevo"
+#~ msgctxt "admin, the page could not be read: the way to sign in"
+#~ msgid "Sign in again"
+#~ msgstr "Iniciar sesión de nuevo"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -32278,6 +32332,11 @@ msgctxt "server message: companion maia"
 msgid "No member here has that handle, so nothing was drafted."
 msgstr "Ningún miembro de aquí tiene ese usuario, así que no se redactó nada."
 
+#: client/src/components/admin/HealthStrip.tsx
+msgctxt "HealthStrip, the strip when some connections need the admin"
+msgid "{broken, plural, one {# connection needs you.} other {# connections need you.}}"
+msgstr ""
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, paused"
@@ -33088,6 +33147,12 @@ msgstr "Vino de una llamada, para un rol que usted tiene."
 msgctxt "module badges, setup"
 msgid "Works from the start. Add your own badges when the defaults run thin."
 msgstr "Funciona desde el inicio. Agregue sus propias insignias cuando las de serie se queden cortas."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, switch for where Admin opens on this device"
+msgid "Open on the Fire instead of the grounds"
+msgstr "Abrir en el Fuego en lugar de los terrenos"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PhotoPicker.tsx
@@ -34578,6 +34643,12 @@ msgstr "Quitar la meta de temporada {n}"
 msgctxt "the Sun Watchtower, mail: the messages module is off"
 msgid "Off"
 msgstr "Apagado"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/treasury"
+msgid "Treasury"
+msgstr "Tesorería"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #. placeholder {0}: nameOf(token)
@@ -36847,9 +36918,9 @@ msgstr "Ese miembro ya está vinculado a una persona dueña de Sera. Eso lo deci
 
 # needs-native-review: the page reads "Hágala suya" wherever a sentence names it, as its own label does, 25 Dec 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
-msgctxt "game variable redemption.currencies, description"
-msgid "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic."
-msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta aldea, que usted configura en Hágala suya. Escriba una lista separada por comas de códigos de tres letras para ofrecer más de una, y el miembro elige cuál cuando hace la solicitud. Una moneda a la que esta aldea no puede convertir igual funciona: lo que no puede hacer es seguir el precio publicado del Intercambio, y entonces la solicitud lleva lo que el miembro pidió, sin cálculos."
+#~ msgctxt "game variable redemption.currencies, description"
+#~ msgid "Leave this empty and redemptions are counted in the currency this project counts in, which you set in Make This Yours. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic."
+#~ msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta aldea, que usted configura en Hágala suya. Escriba una lista separada por comas de códigos de tres letras para ofrecer más de una, y el miembro elige cuál cuando hace la solicitud. Una moneda a la que esta aldea no puede convertir igual funciona: lo que no puede hacer es seguir el precio publicado del Intercambio, y entonces la solicitud lleva lo que el miembro pidió, sin cálculos."
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/HeldList.tsx
@@ -37540,6 +37611,12 @@ msgstr "Mapas"
 msgctxt "sera outbox, status of an item"
 msgid "Waiting"
 msgstr "En espera"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /map/circles"
+msgid "How the village holds power"
+msgstr "Cómo la aldea reparte el poder"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SetupWizard.tsx
@@ -39105,6 +39182,12 @@ msgstr ""
 msgctxt "admin gate card status line, the latest step"
 msgid "Review started"
 msgstr "Revisión iniciada"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "everyone"
+msgstr "todo el mundo"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
@@ -41477,6 +41560,12 @@ msgctxt "server message: agent mcp tier b"
 msgid "AI agents may not read applicant data or draft letters in this village yet. The Anchor records its approval first."
 msgstr "Los agentes de IA todavía no pueden leer datos de solicitantes ni redactar cartas en esta aldea. Primero el Círculo Ancla registra su aprobación."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, some of its powers held by name and the rest by the founding roles"
+msgid "Held by {named}. The rest is with {rest} until it is handed on."
+msgstr "A cargo de {named}. El resto lo lleva {rest} hasta que se entregue."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, title"
@@ -41565,9 +41654,9 @@ msgstr "Lo que hago con regularidad"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminGate.tsx
-msgctxt "AdminGate, p"
-msgid "Sign in with your admin account"
-msgstr "Inicie sesión con su cuenta de administración"
+#~ msgctxt "AdminGate, p"
+#~ msgid "Sign in with your admin account"
+#~ msgstr "Inicie sesión con su cuenta de administración"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/valuation/PricingDesk.tsx
@@ -44751,6 +44840,12 @@ msgstr "Sus mensajes"
 msgctxt "housing tiers panel, label of the home description box"
 msgid "Description"
 msgstr "Descripción"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/review"
+msgid "Review"
+msgstr "Revisión"
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/LookPanel.tsx
@@ -48094,6 +48189,12 @@ msgctxt "server message: role waitlist letters"
 msgid "Choose to come off the waitlist or to stay on it."
 msgstr "Elija salir de la lista de espera o quedarse en ella."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /review/structure/:batchId"
+msgid "Structure review"
+msgstr "Revisión de la estructura"
+
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/RequestMembership.tsx
 msgctxt "request to join form, error when rate limited"
@@ -48414,6 +48515,12 @@ msgstr ""
 msgctxt "role application: link from the roles step to the role picker"
 msgid "Pick more roles"
 msgstr "Elegir más roles"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /roles"
+msgid "Roles and waiting lists"
+msgstr "Roles y listas de espera"
 
 # needs-native-review: role term presets, 26 Nov 2026
 #: client/src/components/governance/seatPresetWords.ts
@@ -52788,6 +52895,12 @@ msgctxt "Admin, button"
 msgid "Refund…"
 msgstr "Reembolsar…"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /wallet"
+msgid "Redemptions"
+msgstr "Canjes"
+
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/CarryAcross.tsx
 msgctxt "carry step, button while the retire preview loads"
@@ -54634,6 +54747,12 @@ msgstr "El resumen semanal"
 msgctxt "admin gate inbound, a form's step"
 msgid "New"
 msgstr "Nuevo"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/garden/placeNames.tsx
+msgctxt "admin garden, naming a building: one the person has named, its real name first"
+msgid "{real}: yours is {own}"
+msgstr "{real}: el suyo es {own}"
 
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
@@ -57895,6 +58014,12 @@ msgctxt "AdminGate, aria-label"
 msgid "Hide password"
 msgstr "Ocultar contraseña"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules"
+msgid "Starter sets and your plan"
+msgstr "Conjuntos para empezar y su plan"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, comms off"
@@ -60564,9 +60689,9 @@ msgstr "Cerrada el {date}"
 
 # needs-native-review: the garden's band, its switches and its two voices, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
-msgctxt "garden map legend"
-msgid "A lit lantern marks a place that needs you."
-msgstr "Un farol encendido marca un lugar que le necesita."
+#~ msgctxt "garden map legend"
+#~ msgid "A lit lantern marks a place that needs you."
+#~ msgstr "Un farol encendido marca un lugar que le necesita."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
@@ -64062,6 +64187,12 @@ msgctxt "profile import, a step: the whole-village figure"
 msgid "{0} percent of your people's human needs"
 msgstr "{0} por ciento de las necesidades humanas de su gente"
 
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+#: client/src/components/admin/gardenMount/MemberGarden.tsx
+msgctxt "member garden, the band's button to the light colours"
+msgid "Light look"
+msgstr "Aspecto claro"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/governance/VoteResult.tsx
 msgctxt "VoteResult, span"
@@ -65943,6 +66074,12 @@ msgctxt "server message: agent mcp letters"
 msgid "This village has switched off letters to applicants sent by a person's own agent."
 msgstr "Esta aldea desactivó las cartas a quienes postulan enviadas por el agente de una persona."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /profile"
+msgid "Moon review"
+msgstr "Revisión de la luna"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: sitStartedSay"
@@ -67433,7 +67570,7 @@ msgctxt "ResourcesAdminPanel, button"
 msgid "Remove"
 msgstr "Quitar"
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "Choose a language"
@@ -70482,6 +70619,12 @@ msgstr "Hecho"
 msgctxt "notice crowdpool, title"
 msgid "TEST: An offer was sent in {title}"
 msgstr "PRUEBA: Se envió una oferta en {title}"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+#: client/src/components/admin/tower/place.ts
+msgctxt "admin garden, a phone: the button that opens what waits in the Tower"
+msgid "Needs you"
+msgstr "Le necesita"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/FeedbackGive.tsx
@@ -75099,6 +75242,12 @@ msgctxt "calendar month grid, the date is outside the lunar table"
 msgid "Outside the lunar table"
 msgstr "Fuera de la tabla lunar"
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/goLivePlan.ts
+msgctxt "go live plan, step 9 (brand), point 1"
+msgid "Admin, the road to launch. The stone Name it holds the name, the place and the pictures."
+msgstr "Admin, el camino al lanzamiento. La piedra Pónganle nombre tiene el nombre, el lugar y las imágenes."
+
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/mobile/MobileTabBar.tsx
 msgctxt "bottom tab bar"
@@ -76179,6 +76328,12 @@ msgctxt "today's card: a member with no lines yet, the door"
 msgid "Find your lines"
 msgstr "Encuentre sus líneas"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/garden/placeNames.tsx
+msgctxt "admin garden, naming a building: which one"
+msgid "Building"
+msgstr "Edificio"
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, why the visitor view is a list"
@@ -76532,6 +76687,12 @@ msgstr "Intentado {when} por {name}. No salió ningún correo."
 msgctxt "notice crowdpool, body"
 msgid "It waits for a steward's answer. Read it in the Crowdpool room, under Offers."
 msgstr "Espera la respuesta de un custodio. Léala en la sala del fondo colectivo, en Ofertas."
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
+msgid "Document copied. This village has no Hypha configured yet. A founder sets it in Admin: the Greenhouse, Dials, under Hypha."
+msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin: el Invernadero, Diales, en Hypha."
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -77389,6 +77550,12 @@ msgstr "Se cerró tu sesión. Vuelve a entrar y envía. Tus palabras siguen aqu�
 msgctxt "talk it out: offline"
 msgid "That did not reach the village. Check your connection and try again."
 msgstr "Eso no llegó a la aldea. Revise su conexión e inténtelo de nuevo."
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+#: client/src/components/admin/gardenMount/MemberGarden.tsx
+msgctxt "member garden, the band's button to the night colours"
+msgid "Night look"
+msgstr "Aspecto nocturno"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/canvas/CanvasView.tsx
@@ -82471,6 +82638,12 @@ msgstr "Actualizar mi propuesta"
 msgctxt "powers climb, progress through the required lessons"
 msgid "{lessonsDone} of {lessonsRequired, plural, one {# required lesson} other {# required lessons}}"
 msgstr "{lessonsDone} de {lessonsRequired, plural, one {# lección obligatoria} other {# lecciones obligatorias}}"
+
+# needs-native-review: the Macaw Nest's list of agent acts, how a read ended, 27 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it was read"
+msgstr "se leyó"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -88867,6 +89040,12 @@ msgctxt "circle hearth, we meet"
 msgid "I'll be there"
 msgstr "Allí estaré"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /funding-rounds"
+msgid "Funding pots"
+msgstr "Fondos para repartir"
+
 # needs-native-review: the agent's yes in Your work, 2026-11-30
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind agent_confirm"
@@ -92463,6 +92642,12 @@ msgctxt "server message: several places"
 msgid "That would leave nobody able to open the admin panel. Give somebody else admin access first."
 msgstr "Eso dejaría a la aldea sin nadie que pueda abrir el panel de administración. Primero dé acceso de administración a otra persona."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /rites"
+msgid "Door requests"
+msgstr "Solicitudes en el Portal"
+
 # needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
 #: client/src/components/power/TermMarkers.tsx
 msgctxt "map, season ring, when the season rolls"
@@ -95143,6 +95328,12 @@ msgctxt "player card, count on me"
 msgid "What you can count on me for"
 msgstr "Para qué puede contar conmigo"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/mint"
+msgid "Mint"
+msgstr "Casa de la Moneda"
+
 #: client/src/pages/ProposeARole.tsx
 msgctxt "founding application terms"
 msgid "I would like a ramp-up"
@@ -96307,6 +96498,12 @@ msgctxt "Admin, feedback: the screenshot"
 msgid "The screenshot sent with this feedback"
 msgstr "La captura de pantalla enviada con este comentario"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /open-proposals/:id"
+msgid "A proposal"
+msgstr "Una propuesta"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/Quests.tsx
 msgctxt "open work: gated quests explained once"
@@ -97426,6 +97623,12 @@ msgstr "Círculo"
 msgctxt "canvas workbook, credit line: whose the rest is"
 msgid "The questions under \"Our questions to talk through\" and the notes on using this workbook are written by the platform this village runs on. The canvas's authors did not write them."
 msgstr "Las preguntas bajo \"Nuestras preguntas para conversar\" y las notas sobre cómo usar este cuaderno de trabajo las escribe la plataforma en la que corre esta aldea. Las personas autoras del lienzo no las escribieron."
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /sessions"
+msgid "Meeting templates"
+msgstr "Plantillas de reunión"
 
 # needs-native-review: Letters, cancelling a scheduled letter asks in the page, 28 Nov 2026
 #: client/src/components/admin/comms/CommsLetters.tsx
@@ -100499,7 +100702,7 @@ msgctxt "guide dock, a drafted change was sent to review"
 msgid "Sent to review. Nothing changes until a person accepts it there."
 msgstr "Enviado a revisión. Nada cambia hasta que una persona lo acepte ahí."
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "Translated automatically"
@@ -105158,6 +105361,12 @@ msgctxt "edit words: saves the village's own words, live at once"
 msgid "Save for everyone"
 msgstr "Guardar para todos"
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable redemption.currencies, description"
+msgid "Leave this empty and redemptions are counted in the currency this project counts in, which you set on the road to launch, at Set the money. Type a comma-separated list of three-letter codes to offer more than one, and a member chooses which one when they ask. A currency this village cannot convert into still works: what it cannot do is follow the exchange's posted price, and the request then carries what the member asked for and no arithmetic."
+msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta aldea, que usted configura en el camino al lanzamiento, en Definan el dinero. Escriba una lista separada por comas de códigos de tres letras para ofrecer más de una, y el miembro elige cuál cuando hace la solicitud. Una moneda a la que esta aldea no puede convertir igual funciona: lo que no puede hacer es seguir el precio publicado del Intercambio, y entonces la solicitud lleva lo que el miembro pidió, sin cálculos."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgAccountsPanel.tsx
 msgctxt "admin venture accounts"
@@ -105398,9 +105607,9 @@ msgstr "Listas de verificación con nombre que la aldea recorre en conjunto: abr
 
 # needs-native-review: the fix desk's live fixes, 4 Dec 2026
 #: client/src/components/admin/FeedbackMoved.tsx
-msgctxt "old admin, feedback tab: the notice that the fixes board lives in the garden"
-msgid "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it. This old list goes away on 12 December."
-msgstr "El tablero para estos ahora vive en el Jardín: El Fuego, Arreglos y funciones. Allí cada reporte se ordena, muestra en qué punto está y guarda su conversación con la persona que lo envió. Esta lista antigua desaparece el 12 de diciembre."
+#~ msgctxt "old admin, feedback tab: the notice that the fixes board lives in the garden"
+#~ msgid "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it. This old list goes away on 12 December."
+#~ msgstr "El tablero para estos ahora vive en el Jardín: El Fuego, Arreglos y funciones. Allí cada reporte se ordena, muestra en qué punto está y guarda su conversación con la persona que lo envió. Esta lista antigua desaparece el 12 de diciembre."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -105416,9 +105625,9 @@ msgstr "Todavía no hay salidas, y la política ya está publicada. Bien."
 
 # needs-native-review: the garden's band, its switches and its two voices, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
-msgctxt "garden map legend, places not built"
-msgid "A place under scaffolding is not set up yet."
-msgstr "Un lugar con andamios aún no está preparado."
+#~ msgctxt "garden map legend, places not built"
+#~ msgid "A place under scaffolding is not set up yet."
+#~ msgstr "Un lugar con andamios aún no está preparado."
 
 # needs-native-review: hard-coded English made translatable (m05), 7 Dec 2026
 #: client/src/components/governance/voteBars.ts
@@ -113776,9 +113985,9 @@ msgstr "Se muestra bajo el nombre de un miembro que está en esta etapa."
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 #: client/src/components/admin/AdminWait.tsx
-msgctxt "admin, the page could not be read"
-msgid "The village's settings didn't load, so Admin does not know what to show you. Nothing was changed. Check your connection and try again."
-msgstr "Los ajustes de la aldea no se cargaron, así que la administración no sabe qué mostrarle. No cambió nada. Revise su conexión e inténtelo de nuevo."
+#~ msgctxt "admin, the page could not be read"
+#~ msgid "The village's settings didn't load, so Admin does not know what to show you. Nothing was changed. Check your connection and try again."
+#~ msgstr "Los ajustes de la aldea no se cargaron, así que la administración no sabe qué mostrarle. No cambió nada. Revise su conexión e inténtelo de nuevo."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -115326,7 +115535,7 @@ msgctxt "the Store, Crowdpool: starting a campaign failed"
 msgid "The campaign was not started. Nothing changed."
 msgstr "La campaña no se inició. Nada cambió."
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "Close"
@@ -117631,9 +117840,9 @@ msgstr "No es mío"
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 #: client/src/components/admin/AdminWait.tsx
-msgctxt "admin, the page could not be read"
-msgid "Admin didn't open"
-msgstr "La administración no se abrió"
+#~ msgctxt "admin, the page could not be read"
+#~ msgid "Admin didn't open"
+#~ msgstr "La administración no se abrió"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #. placeholder {0}: d.session.words
@@ -117951,6 +118160,12 @@ msgstr "Listo. {first} está preseleccionado. {letter}"
 msgctxt "proposed changes"
 msgid "Proposed changes: review, edit and accept what agents propose"
 msgstr "Cambios propuestos: revise, edite y acepte lo que proponen los agentes"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /quests"
+msgid "Quests on the board"
+msgstr "Misiones en el tablero"
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -119198,6 +119413,12 @@ msgctxt "GameMechanics, shown when the Hypha handoff cannot be prepared"
 msgid "Couldn't prepare the handoff. Try again."
 msgstr "No se pudo preparar el traspaso. Intente de nuevo."
 
+# needs-native-review: whose account signs in, 23 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "AdminGate, p"
+msgid "Sign in with your own account."
+msgstr "Inicie sesión con su propia cuenta."
+
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/agent.ts
 msgctxt "server message: agent mcp tier b"
@@ -119392,6 +119613,12 @@ msgstr "Un documento es Markdown, texto sin formato o texto pegado, o un archivo
 msgctxt "close dialog, the button that closes the vote"
 msgid "Close it and record this"
 msgstr "Cerrarla y dejar constancia"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+#: client/src/components/admin/nest/place.ts
+msgctxt "admin garden, a phone: the button that opens the Nest's filters"
+msgid "Filters"
+msgstr "Filtros"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraInDraft.tsx
@@ -121547,6 +121774,12 @@ msgctxt "session card, pull a card panel: under a card the village guide wove, s
 msgid "Woven by {name} from today's sky and the lines of the people here."
 msgstr "Tejida por {name} a partir del cielo de hoy y las líneas de las personas que están aquí."
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/adminFeelState.ts
+msgctxt "admin tour, step 4"
+msgid "What is this room? explains the page you have open."
+msgstr "¿Qué es esta sala? explica la página que tiene abierta."
+
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/setupGame/springModel.ts
 msgctxt "Spring plot journal, the test letter was delivered"
@@ -123633,6 +123866,12 @@ msgctxt "profile journey, name of a section, listed when it fails to load"
 msgid "Where It Came From"
 msgstr "De dónde vino"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /powers"
+msgid "Powers"
+msgstr "Poderes"
+
 # needs-native-review: the camp, 2026-12-25
 #: client/src/lib/serverWords/families/camp.ts
 msgctxt "server message: camp"
@@ -124023,6 +124262,16 @@ msgstr "créditos"
 msgctxt "DecisionOutcome, span"
 msgid "of {0}"
 msgstr "de {0}"
+
+# needs-native-review: the garden on a phone, 23 Dec 2026
+#: client/src/components/admin/fire/place.ts
+#: client/src/components/admin/greenhouse/place.ts
+#: client/src/components/admin/hall/place.ts
+#: client/src/components/admin/library/place.ts
+#: client/src/components/admin/store/place.ts
+msgctxt "admin garden, a phone: the button that opens a place's own finder and side tools"
+msgid "Find"
+msgstr "Buscar"
 
 # needs-native-review: the side panel's way back to the guide once she was closed, 7 Dec 2026
 #: client/src/components/admin/dock/GardenGuide.tsx
@@ -124492,6 +124741,12 @@ msgstr "El rol dura hasta el final de la temporada en que empieza."
 #~ msgctxt "admin role characters"
 #~ msgid "Save characters"
 #~ msgstr ""
+
+# needs-native-review: whose account signs in, 23 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "Mint, p"
+msgid "Sign in with your own account to open the Mint."
+msgstr "Inicie sesión con su propia cuenta para abrir la Casa de Emisión."
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/steward.ts
@@ -125168,6 +125423,12 @@ msgstr "por medio de {group}"
 msgctxt "review panel: gutRead"
 msgid "Gut"
 msgstr "Intuición"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions/changes/:id"
+msgid "A change request"
+msgstr "Una solicitud de cambio"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
@@ -129084,9 +129345,9 @@ msgstr "Usted firmó {commitment}"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/GameMechanics.tsx
-msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
-msgid "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha."
-msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin → Mecánicas del juego → Hypha."
+#~ msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
+#~ msgid "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha."
+#~ msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin → Mecánicas del juego → Hypha."
 
 # needs-native-review: the side panel's resize handle (#1998, words from the lane), 2026-11-29
 #: client/src/components/kit/KitPage.tsx
@@ -129146,6 +129407,12 @@ msgstr "Elija hasta tres roles. El orden es su preferencia."
 #~ msgctxt "about you"
 #~ msgid "If you leave the three references blank, we'll run a background check instead. Its cost comes out of your first contractor pay."
 #~ msgstr ""
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/role-progress"
+msgid "Role progress"
+msgstr "Avance de los roles"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/map/VillageSettingsDoor.tsx
@@ -131398,6 +131665,12 @@ msgctxt "cash desk, a line's dates, after Owed"
 msgid ". Claimed {0}"
 msgstr ". Reclamado {0}"
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "members"
+msgstr "miembros"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/AdminFeel.tsx
 msgctxt "AdminFeel, switch for the tour card"
@@ -133065,6 +133338,12 @@ msgstr "Quedan unos 30 segundos de esta grabación."
 #~ msgid "Help, and a place to share feedback"
 #~ msgstr "Ayuda, y un lugar para compartir comentarios"
 
+# needs-native-review: the entrance names the role whose link was opened, 23 Dec 2026
+#: client/src/pages/Entrance.tsx
+msgctxt "portal entrance: the visitor opened the link of one role, naming the role"
+msgid "{role} is just inside."
+msgstr "El rol {role} le espera al entrar."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/map/VillageSettingsDoor.tsx
 msgctxt "VillageSettingsDoor, button"
@@ -133725,6 +134004,12 @@ msgctxt "admin gate board, the panel of proposal links"
 msgid "Links people propose through"
 msgstr "Enlaces por los que la gente propone"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/garden/speaking.tsx
+msgctxt "garden place holders, some of its powers held by name and the rest by the founding roles, brief"
+msgid "Holders: {named}. The rest: {rest}."
+msgstr "A cargo: {named}. El resto: {rest}."
+
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/fireflyPath/MoreRoles.tsx
 #~ msgctxt "founding application, roles added to one application"
@@ -133754,6 +134039,12 @@ msgstr "Desde el {fromDay}, {days} días según los términos"
 msgctxt "review panel: toTheVillage"
 msgid "Take it to the village's vote"
 msgstr "Llevarla a la votación de la aldea"
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, per-device light colours"
+msgid "Light look"
+msgstr "Aspecto claro"
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/TypographyPanel.tsx
@@ -134662,6 +134953,12 @@ msgstr "Todas las piedras previas a la votación están recorridas. Lea qué cam
 msgctxt "guide dock, an act only a person presses: she pressed nothing and the press is the person's"
 msgid "I have pressed nothing, and nothing has changed. When you are ready, you press it yourself."
 msgstr "No he pulsado nada, y nada ha cambiado. Cuando quiera, lo pulsa usted."
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /village-health"
+msgid "Village health"
+msgstr "Salud de la aldea"
 
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
@@ -141563,6 +141860,12 @@ msgctxt "camp desk"
 msgid "Coming. Days to confirm."
 msgstr "Viene. Días por confirmar."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/how"
+msgid "Rule changes"
+msgstr "Cambios de reglas"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgctxt "hidden map, logging a place"
@@ -142478,9 +142781,9 @@ msgstr "solo administradores"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
-msgctxt "go live plan, step 9 (brand), point 1"
-msgid "Admin, Make This Yours. Steps 1 through 5 of this same wizard."
-msgstr "Admin, Make This Yours. Los pasos 1 a 5 de este mismo asistente."
+#~ msgctxt "go live plan, step 9 (brand), point 1"
+#~ msgid "Admin, Make This Yours. Steps 1 through 5 of this same wizard."
+#~ msgstr "Admin, Make This Yours. Los pasos 1 a 5 de este mismo asistente."
 
 # needs-native-review: appointing somebody to a power group again, 23 Dec 2026
 #: client/src/lib/serverWords/families/role.ts
@@ -144080,8 +144383,8 @@ msgstr "Empieza"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/LookPanel.tsx
-msgid "Dark draws every member page on a dark ground, from your seed. Admin stays light. Needs a seed colour."
-msgstr "Oscuro dibuja cada página de miembros sobre un fondo oscuro, a partir de su color base. La administración sigue clara. Necesita un color base."
+#~ msgid "Dark draws every member page on a dark ground, from your seed. Admin stays light. Needs a seed colour."
+#~ msgstr "Oscuro dibuja cada página de miembros sobre un fondo oscuro, a partir de su color base. La administración sigue clara. Necesita un color base."
 
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/sera.ts
@@ -144824,6 +145127,12 @@ msgctxt "admin quests, field label"
 msgid "What they'll share"
 msgstr "Qué compartirán"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /forum"
+msgid "Forum proposals"
+msgstr "Propuestas del foro"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -145222,6 +145531,11 @@ msgstr "No se pudieron leer los rangos."
 msgctxt "applicant onboarding: referencesKicker"
 msgid "Who vouches for them"
 msgstr "Quién responde por esta persona"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/LookPanel.tsx
+msgid "Dark draws every member page on a dark ground, from your seed. Admin has its own look, night or light, in each person's settings there. Needs a seed colour."
+msgstr "Oscuro dibuja cada página de miembros sobre un fondo oscuro, a partir de su color base. Admin tiene su propio aspecto, de noche o claro, en los ajustes de cada persona. Necesita un color base."
 
 # needs-native-review: Compare's category chip, with no count of who applies, 28 Nov 2026
 #: client/src/components/admin/CompareTab.tsx
@@ -146030,6 +146344,12 @@ msgstr "Dejar de practicar"
 msgctxt "QuestActions, button"
 msgid "<0/> Turn in your work"
 msgstr "<0/> Entregar su trabajo"
+
+# needs-native-review: the launch vote asks once more, 1 Jan 2027
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "the launch vote, asked before an abstain replaces a no"
+msgid "Take back your no on starting the Game? If every yes it needs is in, the Game starts right away, and it can't be undone."
+msgstr "¿Retira su no a empezar el Juego? Si ya están todos los síes que se necesitan, el Juego empieza de inmediato y no se puede deshacer."
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/RoadFrame.tsx
@@ -154900,6 +155220,12 @@ msgctxt "server message: village export"
 msgid "export failed"
 msgstr "la exportación falló"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/consent/:id"
+msgid "A proposal sent for consent"
+msgstr "Una propuesta enviada para consentimiento"
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/contentSections.ts
 msgctxt "admin content section name, the money claims"
@@ -155315,6 +155641,12 @@ msgstr "Queda alrededor de un minuto en esta grabación."
 msgctxt "server message: confidentiality"
 msgid "The document could not be attached. Nothing was changed."
 msgstr "No se pudo adjuntar el documento. No se cambió nada."
+
+# needs-native-review: one sentence taken out, 1 Jan 2027
+#: client/src/components/admin/FeedbackMoved.tsx
+msgctxt "old admin, feedback tab: the notice that the fixes board lives in the garden"
+msgid "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it."
+msgstr "El tablero para estos ahora vive en el Jardín: El Fuego, Arreglos y funciones. Allí cada reporte se ordena, muestra en qué punto está y guarda su conversación con la persona que lo envió."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/SwapCard.tsx
@@ -156324,6 +156656,12 @@ msgstr "El equipo que firma las cartas a los solicitantes"
 #~ msgctxt "JourneyToLaunch, confirm before opening the launch vote"
 #~ msgid "Open the vote on starting the Game? It carries the moment enough of its roll have said yes, unless somebody on it has said no. It does not wait for its window to end."
 #~ msgstr "¿Abrir la votación para empezar el Juego? Se aprueba en el momento en que suficientes personas de su padrón hayan dicho que sí, salvo que alguna haya dicho que no. La votación se cierra entonces, antes de que termine su plazo."
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /map"
+msgid "Map editor"
+msgstr "Editor del mapa"
 
 # needs-native-review: a stop that holds, in the agents' place, 2026-11-30
 #: client/src/components/admin/nest/agentWords.ts
@@ -160995,6 +161333,12 @@ msgctxt "server message: comms words"
 msgid "There is no version {version} of these words."
 msgstr "No existe la versión {version} de estas palabras."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/decisions"
+msgid "Decisions"
+msgstr "Decisiones"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/modules/TurnOnAction.tsx
 msgctxt "TurnOnAction, send button while working"
@@ -161882,6 +162226,13 @@ msgctxt "Admin, moon close, confirm button while it settles"
 msgid "Settling..."
 msgstr "Liquidando..."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#. placeholder {0}: names.villageNameOf(ground)
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, under a building's own-name title: the name everybody else sees"
+msgid "{0} to everybody else"
+msgstr "{0} para los demás"
+
 # needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
 #: client/src/lib/noticeAreas/session.ts
 msgctxt "notice session, title"
@@ -162111,6 +162462,12 @@ msgstr "Lo que espera de usted ahora, primero los pasos más tempranos. Cada lí
 msgctxt "Google sign-in return, the account is linked to another Google account"
 msgid "This account is already connected to a different Google account. Sign in with your email and password, or ask {catalyst} for help."
 msgstr "Esta cuenta ya está conectada a una cuenta de Google distinta. Inicie sesión con su correo y su contraseña, o pida ayuda a {catalyst}."
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/road/:stone"
+msgid "A stone on the road"
+msgstr "Una piedra del camino"
 
 # needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
 #: client/src/components/YourAgentPanel.tsx
@@ -164928,9 +165285,9 @@ msgstr "<0/>Salir"
 
 # needs-native-review: the garden stands on its own, 22 Dec 2026
 #: client/src/components/admin/AdminWait.tsx
-msgctxt "admin, the page could not be read: the sign-in was refused"
-msgid "Your sign-in is no longer accepted here. Nothing was changed. Sign in again to go on."
-msgstr "Su sesión ya no se acepta aquí. No cambió nada. Inicie sesión de nuevo para continuar."
+#~ msgctxt "admin, the page could not be read: the sign-in was refused"
+#~ msgid "Your sign-in is no longer accepted here. Nothing was changed. Sign in again to go on."
+#~ msgstr "Su sesión ya no se acepta aquí. No cambió nada. Inicie sesión de nuevo para continuar."
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/setupGame/SpringPlot.tsx
@@ -167880,6 +168237,12 @@ msgctxt "Decisions, h1"
 msgid "Decisions"
 msgstr "Decisiones"
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search, no results"
+msgid "Nothing in Admin matches “{query}”. Try another word, or clear the words to see every page."
+msgstr "Nada en Admin coincide con “{query}”. Pruebe otra palabra, o borre las palabras para ver todas las páginas."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Protocols.tsx
 msgctxt "protocols page"
@@ -170176,6 +170539,12 @@ msgctxt "quest page, what you will share, when the quest names no deliverable"
 msgid "A link or a few words showing what you did. The circle reads it before consenting."
 msgstr "Un enlace o unas pocas palabras que muestren lo que hizo. El círculo lo lee antes de dar su consentimiento."
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/gardenMount/AdminGardenShell.tsx
+msgctxt "admin garden, beside a room: who may see its module"
+msgid "preview"
+msgstr "vista previa"
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, proposes to hold"
@@ -171972,6 +172341,12 @@ msgctxt "role terms: a settings check"
 msgid "Each group starts from one preset."
 msgstr "Cada grupo parte de un solo ajuste predefinido."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /open-proposals/:id/references"
+msgid "A proposal's references"
+msgstr "Las referencias de una propuesta"
+
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDescription.tsx
 msgctxt "the Store, Crowdpool: what saving a category's description does (K34)"
@@ -172002,6 +172377,12 @@ msgstr "Encuentra cosas. Prepara cambios."
 msgid "How it is decided (optional)"
 msgstr "Cómo se decide (opcional)"
 
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, button that shows the tour again from its first step"
+msgid "Replay the short tour"
+msgstr "Ver otra vez el recorrido corto"
+
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/launch.ts
 msgctxt "server message: launch"
@@ -172014,6 +172395,12 @@ msgstr "Esta aldea decide en Hypha, y no hay tramo de cadena para que una aldea 
 msgctxt "player card, of target"
 msgid "target {n}"
 msgstr "meta {n}"
+
+# needs-native-review: the second round on one admin, 24 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, the lowest and the highest number it takes"
+msgid "From {min} to {max}"
+msgstr "De {min} a {max}"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -174881,9 +175268,9 @@ msgstr "Abrir la página"
 
 # needs-native-review: the garden's band, its switches and its two voices, 28 Nov 2026
 #: client/src/components/admin/garden/speaking.tsx
-msgctxt "garden map legend, brief"
-msgid "Lit: needs you."
-msgstr "Encendido: le necesita."
+#~ msgctxt "garden map legend, brief"
+#~ msgid "Lit: needs you."
+#~ msgstr "Encendido: le necesita."
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/openProposal/CommitmentReview.tsx
@@ -176681,9 +177068,9 @@ msgstr "Acepta el añadido con su valor acordado. Cuenta para la oferta desde ah
 
 # needs-native-review: Admin search, 2026-11-25
 #: client/src/components/admin/search/AdminSearch.tsx
-msgctxt "admin search, no results"
-msgid "Nothing in Admin matches “{query}”. Try another word, or open the menu for every area."
-msgstr "Nada en Admin coincide con “{query}”. Pruebe otra palabra, o abra el menú para ver todas las áreas."
+#~ msgctxt "admin search, no results"
+#~ msgid "Nothing in Admin matches “{query}”. Try another word, or open the menu for every area."
+#~ msgstr "Nada en Admin coincide con “{query}”. Pruebe otra palabra, o abra el menú para ver todas las áreas."
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -181350,6 +181737,12 @@ msgctxt "the workbook's paper size choices"
 msgid "Paper size"
 msgstr "Tamaño de papel"
 
+# needs-native-review: the launch vote asks once more, 1 Jan 2027
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "the launch vote, asked before a yes is sent"
+msgid "Vote yes on starting the Game? If yours is the last yes it needs, the Game starts right away, and it can't be undone."
+msgstr "¿Vota sí a empezar el Juego? Si el suyo es el último sí que falta, el Juego empieza de inmediato y no se puede deshacer."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -184617,6 +185010,12 @@ msgctxt "letter composer, heading for a blank letter"
 msgid "A new letter"
 msgstr "Una carta nueva"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance"
+msgid "Agreements and public lines"
+msgstr "Acuerdos y líneas públicas"
+
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/ModuleSettingsSection.tsx
 msgctxt "module settings, confirm button while saving"
@@ -185781,7 +186180,7 @@ msgctxt "powers page, said once above the list for a member: the usual holder an
 msgid "Unless a power below names who holds it, the admin panel looks after it and the village can take it on. A suggested change to a power goes to a village vote, unless the power says its holders review it."
 msgstr "Salvo que un poder de abajo diga quién lo tiene, lo cuida el panel de administración y la aldea puede asumirlo. Un cambio sugerido a un poder va a votación de la aldea, salvo que el poder diga que lo revisan quienes lo tienen."
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "Use my browser's language"
@@ -187254,6 +187653,12 @@ msgctxt "rites"
 msgid "I have an account"
 msgstr "Ya tengo una cuenta"
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /governance/work"
+msgid "Approvals"
+msgstr "Aprobaciones"
+
 # needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
 #: client/src/components/openProposal/FacesAsk.tsx
 msgctxt "applicant status page, links and photo: nothing more to ask"
@@ -188157,6 +188562,12 @@ msgstr "{holderName} tiene esto."
 msgctxt "admin gate, my next steps: an applicant with no name given"
 msgid "An applicant"
 msgstr "Una persona solicitante"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/proposals"
+msgid "Proposed changes"
+msgstr "Cambios propuestos"
 
 # needs-native-review: letters to applicants and the proposal form's letters tick, 1 Dec 2026
 #: client/src/components/admin/comms/ApplicantAudience.tsx
@@ -189879,7 +190290,7 @@ msgstr "Trabaje con nosotros"
 #~ msgid "Too few means under three people, so the number stays hidden."
 #~ msgstr "Muy pocos significa menos de tres personas, así que el número queda oculto."
 
-#: client/src/i18n/LanguagePicker.tsx
+#: client/src/i18n/LanguageList.tsx
 #, fuzzy
 msgctxt "language picker"
 msgid "No language matches"
@@ -192867,6 +193278,12 @@ msgctxt "Journal, p"
 msgid "Remove this page from this device? It is not in your journal, so it cannot be brought back."
 msgstr "¿Quitar esta página de este dispositivo? No está en su diario, así que no se puede recuperar."
 
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /admin/road"
+msgid "The road to launch"
+msgstr "El camino al lanzamiento"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/fireflyPath/SaveLater.tsx
@@ -193063,6 +193480,12 @@ msgstr "El interruptor está en Cómo funciona el juego → platform.feedback_re
 #: client/src/pages/RoleProposal.tsx
 msgid "Propose a role for this moon without an account"
 msgstr "Propón un rol para esta luna sin una cuenta"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /places"
+msgid "Place photos"
+msgstr "Fotos de los lugares"
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/guide.ts
@@ -195135,6 +195558,12 @@ msgstr "Se muestra en el primer paso de la solicitud siempre que una forma todav
 msgctxt "photo reports queue"
 msgid "Taking a photo down closes every open report on it."
 msgstr "Retirar una foto cierra todos sus reportes abiertos."
+
+# needs-native-review: one admin, and its light look, 23 Dec 2026
+#: client/src/components/admin/AdminHeader.tsx
+msgctxt "admin header, under the light look's switch"
+msgid "Admin in daylight, on this device only. Off, it is night."
+msgstr "La administración de día, solo en este dispositivo. Apagado, es de noche."
 
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgctxt "applicant's application status, terms"
@@ -197609,6 +198038,12 @@ msgstr "Volver a recibir su correo"
 msgctxt "GameMechanics, fold summary"
 msgid "Nothing in play, {0} settled"
 msgstr "Nada en juego, {0} resueltas"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/gardenOutside/outsideWords.ts
+msgctxt "admin garden, a page beside Admin, named in its place's row and in Find: /modules/:id"
+msgid "A module"
+msgstr "Un módulo"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -200505,6 +200940,12 @@ msgstr "Propósito"
 msgctxt "work pay block, the start of the pay line"
 msgid "Paid as"
 msgstr "Pagado como"
+
+# needs-native-review: the finishing list of the Admin Garden, 23 Dec 2026
+#: client/src/components/admin/garden/placeNames.tsx
+msgctxt "admin garden, the You menu's fold where a person names the buildings for themselves"
+msgid "Your names for the buildings"
+msgstr "Sus nombres para los edificios"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/SeatApplication.tsx

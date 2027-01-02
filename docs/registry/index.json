@@ -28,7 +28,7 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1904,
+   "count": 1905,
    "withoutWords": 968
   },
   "setting": {
@@ -77,7 +77,7 @@
    "file": "tools.json",
    "idForm": "tool:<connector tool name>",
    "source": "MCP_TOOLS in server/lib/agentMcp.ts",
-   "count": 44,
+   "count": 45,
    "withoutWords": 0
   },
   "rule": {
@@ -90,7 +90,7 @@
   "stone": {
    "file": "stones.json",
    "idForm": "stone:<id>",
-   "source": "the road lane's requirement view (not on main yet)",
+   "source": "shared/roadStones.ts, as launch.json walks it; a stone has no entry of its own yet",
    "count": 0,
    "withoutWords": 0
   },
@@ -155,12 +155,8 @@
  },
  "notYetSources": [
   {
-   "source": "the road lane's requirement view",
-   "why": "it places every requirement, seed, module need and wizard field on one of the fourteen stones; until it is on main the launch file lists them by their own groups and there are no stone entries"
-  },
-  {
    "source": "the wizard's steps and fields",
-   "why": "they are read through the requirement view, which is not on main yet"
+   "why": "launch.json walks the fourteen stones with their requirements, setup seeds and module needs; the wizard's own steps and fields have no entries here yet"
   },
   {
    "source": "the garden scoreboard's inputs",
