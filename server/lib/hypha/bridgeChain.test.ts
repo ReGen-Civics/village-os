@@ -18,11 +18,11 @@ import { createBridgeChain } from "./bridgeChain";
 
 const PROPOSALS = "0x00000000000000000000000000000000000000c1";
 const FACTORY = "0x00000000000000000000000000000000000000c2";
-const TOKEN = "0x00000000000000000000000000000000000000aa";
+const CONTRACT = "0x00000000000000000000000000000000000000aa";
 const TREASURY = "0x00000000000000000000000000000000000000ee";
 const ANA = "0x00000000000000000000000000000000000000a1";
 const ZERO = `0x${"0".repeat(40)}`;
-const ABIS: Record<string, Abi> = { [PROPOSALS]: PROPOSALS_ABI, [FACTORY]: SPACE_FACTORY_ABI, [TOKEN]: SPACE_TOKEN_ABI };
+const ABIS: Record<string, Abi> = { [PROPOSALS]: PROPOSALS_ABI, [FACTORY]: SPACE_FACTORY_ABI, [CONTRACT]: SPACE_TOKEN_ABI };
 const hex = (n: number | bigint) => `0x${n.toString(16)}`;
 const word = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as `0x${string}`;
 const n = (x: number) => BigInt(x);
@@ -51,7 +51,7 @@ function answer(a: Asked): unknown {
   if (method === "eth_getLogs") {
     const [from, to] = [Number(params[0].fromBlock), Number(params[0].toBlock)];
     return node.logs.filter((l) => l.block >= from && l.block <= to).map((l) => ({
-      address: TOKEN,
+      address: CONTRACT,
       topics: encodeEventTopics({ abi: [TRANSFER_EVENT], args: { from: l.from as `0x${string}`, to: l.to as `0x${string}` } }),
       data: encodeAbiParameters([{ type: "uint256" }], [n(l.value)]),
       blockNumber: hex(l.block), logIndex: hex(l.index), transactionIndex: "0x0",
@@ -69,7 +69,7 @@ function answer(a: Asked): unknown {
     : fn === "getSpaceExecutor" ? (a.args![0] === n(7) ? TREASURY : ZERO)
     : fn === "getProposalCore"
       ? [n(p?.space ?? 0), n(p?.time ?? 0), n(0), !!p?.executed, !!p?.expired, n(0), n(0), n(0), ZERO,
-          p ? [{ target: TOKEN, value: n(0), data: "0xAB01" }, { target: TOKEN, value: n(2), data: "0xAB02" }] : []]
+          p ? [{ target: CONTRACT, value: n(0), data: "0xAB01" }, { target: CONTRACT, value: n(2), data: "0xAB02" }] : []]
     : node.facts[fn];
   return encodeFunctionResult({ abi, functionName: fn, result } as any);
 }
@@ -133,7 +133,7 @@ beforeEach(() => {
 
 describe("a token and its space", () => {
   it("reads the settings at the finalized block, and zero supply as a real zero", async () => {
-    expect(await reader().tokenFacts(TOKEN)).toEqual({
+    expect(await reader().tokenFacts(CONTRACT)).toEqual({
       name: "Bean", symbol: "BEAN", decimals: 18, totalSupply: n(0), transferable: true, autoMinting: false, executor: TREASURY, spaceId: "7",
     });
     const calls = asked.filter((a) => a.method === "eth_call");
@@ -143,12 +143,12 @@ describe("a token and its space", () => {
 
   it.each(["useTransferWhitelist", "archived"])("is not transferable while %s is on", async (key) => {
     node.facts[key] = true;
-    expect((await reader().tokenFacts(TOKEN))?.transferable).toBe(false);
+    expect((await reader().tokenFacts(CONTRACT))?.transferable).toBe(false);
   });
 
   it("answers nothing when one setting cannot be read", async () => {
     node.fail = (a) => a.fn === "autoMinting";
-    expect(await reader().tokenFacts(TOKEN)).toBeNull();
+    expect(await reader().tokenFacts(CONTRACT)).toBeNull();
   });
 
   it("knows a space's treasury, and has no answer for a space that is not there", async () => {
@@ -166,9 +166,9 @@ describe("a token and its space", () => {
 
 describe("amounts at a block", () => {
   it("asks for the named block and refuses one that is not final", async () => {
-    expect(await reader().balance(TOKEN, ANA, 1_500)).toBe(n(9));
+    expect(await reader().balance(CONTRACT, ANA, 1_500)).toBe(n(9));
     expect(asked.find((a) => a.fn === "balanceOf")!.params[1]).toBe(hex(1_500));
-    expect(await reader().supply(TOKEN, 2_001)).toBeNull();
+    expect(await reader().supply(CONTRACT, 2_001)).toBeNull();
     expect(reads("totalSupply")).toBe(0);
   });
 });
@@ -178,7 +178,7 @@ describe("transfers", () => {
 
   it("covers the whole range with no gap and no overlap, in chain order", async () => {
     node.logs = [mint(1_400, 2), mint(1_400, 1), mint(100, 0), mint(599, 0), mint(600, 0), mint(99, 0)];
-    const got = await reader().transfers(TOKEN, 100, 1_400);
+    const got = await reader().transfers(CONTRACT, 100, 1_400);
     expect(got!.map((t) => [t.block, t.logIndex])).toEqual([[100, 0], [599, 0], [600, 0], [1_400, 1], [1_400, 2]]);
     expect(got![0]).toMatchObject({ from: ZERO, to: ANA, wei: n(5) });
     const ranges = asked.filter((a) => a.method === "eth_getLogs").map((a) => [Number(a.params[0].fromBlock), Number(a.params[0].toBlock)]);
@@ -186,14 +186,14 @@ describe("transfers", () => {
   });
 
   it("tells no events apart from no answer", async () => {
-    expect(await reader().transfers(TOKEN, 1, 10)).toEqual([]);
+    expect(await reader().transfers(CONTRACT, 1, 10)).toEqual([]);
     node.fail = (a) => a.method === "eth_getLogs" && Number(a.params[0].fromBlock) > 500;
-    expect(await reader().transfers(TOKEN, 1, 900)).toBeNull();
+    expect(await reader().transfers(CONTRACT, 1, 900)).toBeNull();
   });
 
   it("refuses a node that has not reached the end of the range", async () => {
     node.finalized = 50;
-    expect(await reader().transfers(TOKEN, 1, 60)).toBeNull();
+    expect(await reader().transfers(CONTRACT, 1, 60)).toBeNull();
     expect(asked.some((a) => a.method === "eth_getLogs")).toBe(false);
   });
 
@@ -204,7 +204,7 @@ describe("transfers", () => {
     ["an event taken back by the chain", { removed: true }],
   ])("refuses the whole answer over %s", async (_what, over) => {
     node.logs = [mint(100, 0), mint(101, 0, over)];
-    expect(await reader().transfers(TOKEN, 1, 200)).toBeNull();
+    expect(await reader().transfers(CONTRACT, 1, 200)).toBeNull();
   });
 });
 
@@ -214,7 +214,7 @@ describe("proposals", () => {
     expect(got!.map((p) => [p.id, p.executed, p.expired, p.withdrawn])).toEqual([
       ["2", false, false, false], ["4", true, true, false], ["5", false, false, true],
     ]);
-    expect(got![0].calls).toEqual([{ target: TOKEN, value: n(0), data: "0xab01" }, { target: TOKEN, value: n(2), data: "0xab02" }]);
+    expect(got![0].calls).toEqual([{ target: CONTRACT, value: n(0), data: "0xab01" }, { target: CONTRACT, value: n(2), data: "0xab02" }]);
   });
 
   it("reads only new numbers the second time, and still sees a changed flag", async () => {
