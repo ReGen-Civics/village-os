@@ -6,14 +6,17 @@
  * language. It is `seatPriceInEcho` (server/lib/agentRsvpEcho.ts), the function an agent's echo uses, so the same answer names the same
  * price wherever it is asked. A draft whose yes takes nothing carries no `price` at all.
  *
- * The card shows the sentence and its yes sends `price` back as it was. `draftYesStands` works the price out again and compares.
+ * The card shows the sentence and its yes sends `price` back as it was. `draftYesStands` works the price out again and compares, and
+ * `confirmRsvpDraft` is the yes itself.
  */
 import type { Pool } from "mysql2/promise";
 import type { CompanionItemView } from "../../shared/companionItems";
+import type { RsvpStatus } from "../../shared/gatherings";
 import { seatPriceIfGoingSentence, type NamedSeatPrice } from "../../shared/seatPriceWords";
-import type { MemberDraftRow } from "./agentProfile";
+import { decideMemberDraft, type MemberDraftRow } from "./agentProfile";
 import { seatPriceInEcho } from "./agentRsvpEcho";
 import { sameSeatPrice, seatPriceFor, seatPriceShown } from "./eventSeats";
+import { rsvpInTurn, type RsvpOutcome } from "./gatherings";
 import { languageOfMember } from "./mailLanguage";
 
 type Member = { id: string | number } & object;
@@ -46,6 +49,20 @@ export async function draftYesStands(pool: Pool, draft: Waiting, member: Member,
   const now = await priceOfDraft(pool, draft, member);
   if (now) return sameSeatPrice(agreed, seatPriceShown(now));
   return !agreed || sameSeatPrice(agreed, await seatPriceFor(pool, String(draft.payload.eventId)));
+}
+
+/**
+ * The member's yes to an RSVP draft: the same answer the calendar page gives, for the price the card showed. The draft closes as confirmed
+ * once that answer stands, and waits on after any other outcome. Two yeses at once, from two devices, take turns (`rsvpInTurn`), so
+ * neither closes the draft on a seat whose fee is still being decided, and both hear why when there is no seat.
+ */
+export async function confirmRsvpDraft(pool: Pool, draft: Waiting & Pick<MemberDraftRow, "id">, member: Member, shown: unknown): Promise<RsvpOutcome> {
+  if (!(await draftYesStands(pool, draft, member, shown))) return { ok: false, reason: "price_changed" };
+  const eventId = String(draft.payload.eventId);
+  const evening = typeof draft.payload.occurrenceKey === "string" ? draft.payload.occurrenceKey : undefined;
+  const outcome = await rsvpInTurn(pool, eventId, String(member.id), String(draft.payload.status) as RsvpStatus, `member-draft:${draft.id}`, evening, seatPriceShown(shown));
+  if (outcome.ok) await decideMemberDraft(pool, String(member.id), draft.id, "confirmed", eventId);
+  return outcome;
 }
 
 /**

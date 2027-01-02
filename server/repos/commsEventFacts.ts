@@ -22,6 +22,15 @@ export async function rsvpStatusOf(pool: Pool, eventId: string, occurrenceKey: s
   return rows[0] ? String(rows[0].status) : null;
 }
 
+/** Whether the gathering is on and takes answers. False for one that is gone, removed, called off or a draft, which is how a removal leaves it while it runs. */
+export async function takesAnswers(pool: Pool, eventId: string): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: one gathering by its primary key
+    "SELECT id FROM events WHERE id = ? AND removed_at IS NULL AND status IN ('scheduled', 'postponed') LIMIT 1",
+    [eventId],
+  );
+  return rows.length > 0;
+}
+
 /** How many said they are going to one occurrence. */
 export async function goingCountOf(pool: Pool, eventId: string, occurrenceKey: string): Promise<number> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: one count over one occurrence's answers

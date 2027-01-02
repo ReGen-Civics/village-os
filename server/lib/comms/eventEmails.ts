@@ -27,10 +27,13 @@
  *                          to everyone going or waiting, then stop every
  *                          enrollment on the gathering and withdraw their
  *                          queued emails. A DELETED gathering's answers are
- *                          already gone, so its audience is its active
- *                          enrollments and their facts say what to write.
- *   gathering_published    put the host on `gathering.host` for the next
- *                          evening.
+ *                          already gone, so its audience is its enrollments
+ *                          (active, finished, or stopped because the
+ *                          gathering was gone) and their facts say what to
+ *                          write.
+ *   gathering_published    re-plan everybody still on its journeys
+ *                          (`touch`), and put the host on
+ *                          `gathering.host` for the next evening.
  *
  * ── EVERY POST HAS A STABLE KEY, SO A RETRIED TRIGGER SENDS ONCE ───────────
  *
@@ -89,6 +92,7 @@ import {
   activeEnrollmentsOn,
   bumpIcsSequence,
   enrollmentFor,
+  enrollmentsOfRemoved,
   goingAnswers,
   journeyIsOn,
   openTimePollMode,
@@ -96,9 +100,12 @@ import {
   raiseIcsSequence,
   readEventComms,
   rsvpStatusOf,
+  stopFinished,
   updateGatheringFacts,
   waitingPlaces,
   waitlistPlaceOf,
+  yesEnrollmentsOn,
+  type GatheringEnrollment,
 } from "../../repos/eventComms";
 import { ensureContact } from "./contacts";
 import {
@@ -233,7 +240,10 @@ export async function gatheringReminderFacts(deps: EventEmailDeps, eventId: stri
   return reminderPlan(effectiveReminders(setting, villageReminders(deps)), def);
 }
 
-/** What a person was last told about an evening: the facts a change is compared against. */
+/**
+ * What a person was last told about an evening: the facts a change is compared
+ * against. A time vote keeps the time in it current (`refreshToldTime`).
+ */
 export interface Told {
   title: string;
   startsAt: string;
@@ -432,15 +442,16 @@ export async function onGoing(run: Run, eventId: string, occurrenceKey: string, 
   return { enrollmentId: made.enrollmentId, confirmation, held: null };
 }
 
-/** Somebody gave their seat up, or never took one: they leave the journey. No email. */
+/** Somebody gave their seat up, or never took one: they leave the journey, also one that is finished. No email. */
 export async function onNotGoing(run: Run, eventId: string, occurrenceKey: string, personKey: string): Promise<number> {
   const person = await personFor(run.pool, personKey, false);
   if (!person) return 0;
   const subject = subjectRef.event(eventId, occurrenceKey);
   const enrollment = await enrollmentFor(run.pool, GATHERING_GOING_JOURNEY, person.contactId, subject);
   const stopped = await stop({ getPool: () => run.pool }, { journeyKey: GATHERING_GOING_JOURNEY, contactId: person.contactId, subjectRef: subject }, "withdrew");
-  if (enrollment) await withdrawQueued(run.pool, [enrollment.id]);
-  return stopped;
+  if (!enrollment) return stopped;
+  await withdrawQueued(run.pool, [enrollment.id]);
+  return stopped + (await stopFinished(run.pool, enrollment.id, "withdrew"));
 }
 
 // ── The waitlist ────────────────────────────────────────────────────────────
@@ -556,6 +567,9 @@ async function audienceOf(run: Run, row: CalendarRow, onlyOccurrence?: string): 
   return out;
 }
 
+/** Which evening of its gathering an enrollment is for: "" at a one-off. */
+const eveningOfEnrollment = (e: GatheringEnrollment): string => String(e.facts.occurrenceKey ?? e.subjectRef.split(":").slice(2).join(":"));
+
 /** An evening that no longer exists, as the person was last told it. */
 async function toldEvening(run: Run, eventId: string, occurrenceKey: string, personKey: string): Promise<GatheringSnapshot | null> {
   const person = await personFor(run.pool, personKey, false);
@@ -597,10 +611,12 @@ export async function onGatheringCancelled(run: Run, eventId: string): Promise<{
     const stopped = await stopAllOn(run, subjectRef.eventPrefix(eventId), "gathering_cancelled");
     return { notices, stopped };
   }
-  // Deleted: its answers went with it, and its enrollments are what is left of its audience.
+  // Deleted: its answers went with it, and its enrollments are what is left of its audience. The journeys' run may have looked at some of
+  // them since and stopped them, for that very reason, so those are read too. Each letter has its own key, so nobody hears twice.
   const notices: Notice[] = [];
-  for (const e of await activeEnrollmentsOn(run.pool, [GATHERING_GOING_JOURNEY], subjectRef.eventPrefix(eventId))) {
-    const occurrenceKey = String(e.facts.occurrenceKey ?? e.subjectRef.split(":").slice(2).join(":"));
+  const people = await enrollmentsOfRemoved(run.pool, GATHERING_GOING_JOURNEY, subjectRef.eventPrefix(eventId));
+  for (const e of people) {
+    const occurrenceKey = eveningOfEnrollment(e);
     const g = snapshotFromTold(eventId, occurrenceKey, e.facts.told);
     const personKey = typeof e.facts.personKey === "string" ? e.facts.personKey : null;
     if (!g || !personKey || !notEnded(g, run.now)) continue;
@@ -609,10 +625,31 @@ export async function onGatheringCancelled(run: Run, eventId: string): Promise<{
   }
   const posted = await postCancellations(run, eventId, notices);
   const stopped = await stopAllOn(run, subjectRef.eventPrefix(eventId), "gathering_removed");
+  await withdrawQueued(run.pool, people.map((e) => e.id));
   return { notices: posted, stopped };
 }
 
 // ── Changing ────────────────────────────────────────────────────────────────
+
+/**
+ * A time vote moved the gathering: the journey of everybody who said yes takes
+ * the time each evening has now, a finished one included, so a letter written
+ * later speaks of the time as it is. Sends nothing. The title and the place
+ * stay as the person was told them. An evening that is called off, or is no
+ * longer there, stays whole as it was told.
+ */
+async function refreshToldTime(run: Run, eventId: string): Promise<void> {
+  const row = await getCalendarRow(run.pool, eventId);
+  if (!row) return;
+  for (const e of await yesEnrollmentsOn(run.pool, GATHERING_GOING_JOURNEY, subjectRef.eventPrefix(eventId))) {
+    const occ = occurrenceOf(row, eveningOfEnrollment(e), run.tz);
+    if (!occ || occ.cancelled) continue;
+    const { startsAt, endsAt } = toldOf(snapshotOf(row, occ), 0);
+    const was = e.facts.told as Partial<Told> | null | undefined;
+    if (!was || (was.startsAt === startsAt && (was.endsAt ?? null) === endsAt)) continue;
+    await updateGatheringFacts(run.pool, e.id, (f) => (f.told ? { ...f, told: { ...(f.told as Told), startsAt, endsAt } } : f));
+  }
+}
 
 export async function onGatheringChanged(
   run: Run,
@@ -624,7 +661,10 @@ export async function onGatheringChanged(
   const result = { touched, changed: 0, cancelledEvenings: 0 };
   // A vote moved it: everybody is re-planned above, and the vote's own "the
   // time is set" email (server/lib/comms/timePolls.ts) is the one they get.
-  if (cause === "time_vote") return result;
+  if (cause === "time_vote") {
+    await refreshToldTime(run, eventId);
+    return result;
+  }
   const row = await getCalendarRow(run.pool, eventId);
   if (!row || (row.status !== "scheduled" && row.status !== "postponed")) return result;
   if (!fields.includes("time") && !fields.includes("place")) return result;
@@ -700,6 +740,8 @@ export async function onGatheringChanged(
 // ── Going live ──────────────────────────────────────────────────────────────
 
 export async function onGatheringPublished(run: Run, eventId: string): Promise<string | null> {
+  // Its time can have moved while it was off the calendar, so the next tick plans everybody still on its journeys.
+  await touch({ getPool: () => run.pool }, subjectRef.eventPrefix(eventId));
   const row = await getCalendarRow(run.pool, eventId);
   if (!row || row.status !== "scheduled") return null;
   const next = nextOccurrence(row, run.tz, run.now);

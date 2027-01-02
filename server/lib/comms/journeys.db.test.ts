@@ -235,6 +235,32 @@ describe.skipIf(!configured)("the journey engine", () => {
     expect(await keysPosted(g.enrollmentId)).toEqual(["confirm"]);
   });
 
+  it("waits while the gathering is a draft, and goes on from where it is once the gathering is back on", async () => {
+    const t0 = freshClock();
+    const g = await gatheringWithGuest(4 * DAY);
+    await tick(deps());
+    const standing = (status: string) => pool.query("UPDATE events SET status = ? WHERE id = ?", [status, g.eventId]); // module-review-ok: the scratch schema this suite provisioned
+    await standing("draft");
+    for (const at of [3 * DAY + 5 * MIN, 3 * DAY + 8 * HOUR]) {
+      clock = t0 + at;
+      await tick(deps());
+      expect(await keysPosted(g.enrollmentId)).toEqual(["confirm"]);
+      expect(await enrollmentById(pool, g.enrollmentId)).toMatchObject({ state: "active", nextCheckAt: Math.floor(clock / 1000) + 15 * 60 });
+    }
+    await standing("scheduled");
+    clock = g.starts.getTime() - 2 * HOUR + 2 * MIN;
+    await tick(deps());
+    // The day before is over, and the two hours before are now.
+    expect(await keysPosted(g.enrollmentId)).toEqual(["confirm", "soon"]);
+
+    const over = await gatheringWithGuest(4 * DAY);
+    await pool.query("UPDATE events SET status = 'draft' WHERE id = ?", [over.eventId]); // module-review-ok: the scratch schema this suite provisioned
+    clock = over.starts.getTime() + 3 * HOUR;
+    await tick(deps());
+    expect(await keysPosted(over.enrollmentId)).toEqual([]);
+    expect(await enrollmentById(pool, over.enrollmentId)).toMatchObject({ state: "finished" });
+  });
+
   it("Walk someone through it shows the same steps the tick then sends", async () => {
     const t0 = freshClock();
     const g = await gatheringWithGuest(4 * DAY);

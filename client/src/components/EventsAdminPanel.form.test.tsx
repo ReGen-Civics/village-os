@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+import { toast } from "sonner";
 import EventsAdminPanel from "./EventsAdminPanel";
 
 const GATHERING = {
@@ -122,5 +123,79 @@ describe("one evening of a repeating gathering", () => {
     ask.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(sentBody("PUT")).toEqual({ status: "cancelled" }));
+  });
+});
+
+describe("Delete, when the removal did not go through", () => {
+  const LIVE = { ...GATHERING, status: "scheduled" };
+  const DRAFT = '"Harvest work party" is not deleted yet. It is a draft now, and you can delete it again.';
+  const reads = () => vi.mocked(fetch).mock.calls.filter(([url, o]) => String(url) === "/api/admin/events" && !o?.method).length;
+  /** The list is `before` until Delete is pressed and `after` from then on, null when it cannot be read. Delete answers `removal`, or nothing at all. */
+  const pressDelete = async (after: Record<string, unknown> | null, removal: number | null, before: Record<string, unknown> = { events: [LIVE] }) => {
+    let pressed = false;
+    vi.stubGlobal("confirm", () => true);
+    vi.stubGlobal("fetch", vi.fn(async (url: string, o?: RequestInit) => {
+      if (o?.method === "DELETE") {
+        pressed = true;
+        if (removal === null) throw new TypeError("Failed to fetch");
+        return { ok: removal < 400, status: removal, json: async () => ({}) } as Response;
+      }
+      const list = String(url) === "/api/admin/events";
+      const body = list ? (pressed ? after : before) : {};
+      return { ok: body !== null, status: body === null ? 500 : 200, json: async () => body } as Response;
+    }));
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
+    render(<EventsAdminPanel password="pw" />);
+    await screen.findByText(/Harvest work party/);
+    expect(reads()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(reads()).toBe(2));
+    await waitFor(() => expect(vi.mocked(toast.error).mock.calls.length + vi.mocked(toast.success).mock.calls.length).toBeGreaterThan(0));
+  };
+  const said = () => vi.mocked(toast.error).mock.calls.map(([words]) => words);
+
+  it.each([["the server answered with an error", 500], ["no answer came", null]])("%s, and the row reads draft: the list shows it and the words say it can be deleted again", async (_how, removal) => {
+    await pressDelete({ events: [GATHERING] }, removal);
+    await waitFor(() => expect(said()).toEqual([DRAFT]));
+    expect(screen.getByRole("button", { name: "Publish" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+  });
+
+  it("a series is read by its own row, whatever one evening of it says", async () => {
+    const evening = { ...LIVE, occurrenceKey: "2026-12-20", status: "cancelled", recurrence: { freq: "weekly", byWeekday: [0] } };
+    const base = { title: LIVE.title, startsAt: LIVE.startsAt, endsAt: null };
+    await pressDelete({ events: [evening], seriesBases: { g1: { ...base, status: "draft" } } }, 500, { events: [evening], seriesBases: { g1: { ...base, status: "scheduled" } } });
+    await waitFor(() => expect(said()).toEqual([DRAFT]));
+  });
+
+  it("a gathering that is still on the calendar: the list is read again, and the words are the plain ones", async () => {
+    await pressDelete({ events: [LIVE] }, 500);
+    await waitFor(() => expect(said()).toEqual(["That did not work"]));
+  });
+
+  it.each([["the server answered with an error", 500], ["no answer came", null], ["somebody else deleted it first", 404]])("%s, and the gathering is gone from the list: it says Deleted", async (_how, removal) => {
+    await pressDelete({ events: [] }, removal);
+    expect(said()).toEqual([]);
+    expect(vi.mocked(toast.success).mock.calls).toEqual([["Deleted"]]);
+    await waitFor(() => expect(screen.queryByText(/Harvest work party/)).toBeNull());
+  });
+
+  it.each([403, 409])("a draft whose removal the server refused (%i): the words are the plain ones", async (refusal) => {
+    await pressDelete({ events: [GATHERING] }, refusal, { events: [GATHERING] });
+    await waitFor(() => expect(said()).toEqual(["That did not work"]));
+  });
+
+  it("when the list cannot be read either, it stays as it was", async () => {
+    await pressDelete(null, null);
+    await waitFor(() => expect(said()).toEqual(["Could not load the calendar", "That did not work"]));
+    expect(screen.getByText(/Harvest work party/)).toBeTruthy();
+  });
+
+  it("control: a removal that went through says so and reads the list again", async () => {
+    await pressDelete({ events: [] }, 200);
+    expect(said()).toEqual([]);
+    expect(vi.mocked(toast.success).mock.calls).toEqual([["Deleted"]]);
+    await waitFor(() => expect(screen.queryByText(/Harvest work party/)).toBeNull());
   });
 });

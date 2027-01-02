@@ -3385,13 +3385,28 @@ refused fee gives the seat or the position back and leaves an earlier answer as 
 stands and the place with it. If not, that fee goes back by its own key and amount.
 Giving a place up marks its charge `released` in the same transaction, so the next yes
 has a `<seq>` and a fee of its own. `event_seat_refund` and `event_seat_kept` are
-posted only for a charge whose `event_seat_fee` is in the ledger. A refund that stopped
-between the row and the leg is finished by the next press of the same thing.
+posted only for a charge whose `event_seat_fee` is in the ledger, and a charge whose
+`event_seat_kept` is there gets no refund (`refundPlace`). A refund that stopped
+between the row and the leg is finished by the next press of the same thing. Taking an
+answer back or leaving the line also ends a charge still held for somebody who has
+neither a seat nor a place in the line (`releaseChargeWithoutPlace`), and its fee goes
+back. The settlement does not ask that question, so it keeps the fee of a used place
+whose answer is gone.
 
 **Removing a gathering closes it first, then returns its fees, then drops its rows.** A
 charge still held keeps its row, and `settleFinishedSeats` ends any charge held at a
 gathering that is gone: a fee in the ledger goes back to its member.
 `server/lib/rsvpAgreedPrice.db.test.ts` holds these rules against the real ledger.
+
+**The settlement finishes a refund that stopped part way.** A charge that says
+`released`, whose `:pay` key is in the ledger and whose `:refund` and `:keep` keys
+are not, gets its `event_seat_refund` from the same six-hour job, by the key it always had, also
+when its gathering has been removed (`finishReleased`, `server/lib/eventSeats.ts`).
+A removal drops a charge row once its `:refund` or its `:keep` key is in the
+ledger, so the job still finds every other one and tries a refused refund again.
+A member who leaves the village gets their held fees back, except
+for a place that was used on an evening that is over (`placeWasUsed`), which the
+settlement keeps.
 
 **`spendSinkFor` has exactly one POSTING user, and it is no longer the only
 caller.** It had one when this was written and the line number has moved twice

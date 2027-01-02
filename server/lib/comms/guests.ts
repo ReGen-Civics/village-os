@@ -81,8 +81,8 @@ import {
 } from "../../repos/eventGuests";
 import { getCalendarRow } from "../calendar";
 import { ownsItsAddress } from "../applicantAccount";
-import { joinWaitlist, leaveWaitlist } from "../calendarCommunity";
-import { rsvp, withdrawRsvp } from "../gatherings";
+import { joinWaitlistInTurn, leaveWaitlistInTurn } from "../calendarCommunity";
+import { rsvpInTurn, withdrawRsvpInTurn } from "../gatherings";
 import { boolVar } from "../variables";
 import { villageTimezone } from "../villageReaders";
 import type { ActionDescription } from "../../../shared/comms/preferences";
@@ -278,11 +278,11 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
   const priced: SeatOutcome = { kind: "refused", status: 409, error: isGuestKey(personKey) ? pageWords(lang).priced : pageWords(lang).pricedMember };
   if (row && row.seatPrice > 0) return priced;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const answered = await rsvp(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined, null);
+    const answered = await rsvpInTurn(pool, eventId, personKey, "going", undefined, occurrenceKey || undefined, null);
     if (answered.ok) return { kind: "going" };
     if (answered.reason === "price_changed") return priced;
     if (answered.reason !== "full") return seatRefusal(answered.reason, answered.message, lang);
-    const queued = await joinWaitlist(pool, eventId, personKey, occurrenceKey || undefined, null);
+    const queued = await joinWaitlistInTurn(pool, eventId, personKey, occurrenceKey || undefined, null);
     if (queued.ok) return { kind: "waitlisted", position: queued.position };
     if (queued.reason === "price_changed") return priced;
     if (queued.reason === "already_going") return { kind: "going" };
@@ -293,8 +293,8 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
 
 /** Give a seat or a queue place back. The seat goes to whoever waited longest. */
 export async function giveSeatBack(pool: Pool, eventId: string, personKey: string, occurrenceKey: string): Promise<"released" | "left_queue" | "nothing"> {
-  if (await withdrawRsvp(pool, eventId, personKey, occurrenceKey)) return "released";
-  if (await leaveWaitlist(pool, eventId, personKey, occurrenceKey)) return "left_queue";
+  if (await withdrawRsvpInTurn(pool, eventId, personKey, occurrenceKey)) return "released";
+  if (await leaveWaitlistInTurn(pool, eventId, personKey, occurrenceKey)) return "left_queue";
   return "nothing";
 }
 

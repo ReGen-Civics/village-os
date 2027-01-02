@@ -18,9 +18,11 @@
  *   5. The live facts, from every facts provider registered for the journey's
  *      kind, then the condition and stop answers (./conditions.ts).
  *   6. A stop rule that holds ends the enrollment, with the rule as the reason.
- *   7. The planner (shared/comms/journeyPlan.ts) says what is due; each due
- *      step is rendered with the words' values from every vars builder
- *      (./journeyRegistry.ts) and posted under `j:<journey>:<step>:<enrollment>`.
+ *   7. The planner (shared/comms/journeyPlan.ts) says what is due. At a
+ *      gathering that is a draft nothing is sent and the person stays on the
+ *      journey (`waitsForDraft`). Otherwise each due step is rendered with
+ *      the words' values from every vars builder (./journeyRegistry.ts) and
+ *      posted under `j:<journey>:<step>:<enrollment>`.
  *   8. The next look is written, or the enrollment finishes.
  *
  * TWICE IS ONCE. The ledger key is the dedupe: a step posted by one tick is a
@@ -40,11 +42,13 @@ import { STOP_KEYS, type ConditionKey, type JourneyDefinition, type JourneyStep,
 import { defaultJourney } from "../../../shared/comms/defaults/journeys";
 import { templateLabel } from "../../../shared/comms/defaults/templates";
 import {
+  WAIT_RECHECK_MINUTES,
   effectiveSteps,
   planJourney,
   signedUpLate,
   walkJourney,
   type Attendance,
+  type Plan,
   type PlanInput,
   type StepSkipReason,
   type StepWaitReason,
@@ -366,6 +370,22 @@ interface TickCache {
   languages: RecipientLanguages;
 }
 
+/**
+ * A GATHERING THAT IS A DRAFT IS OFF THE CALENDAR, so its journeys send
+ * nothing and stay where they are: a removal leaves it as a draft while it
+ * runs, and the letter that says it is off is written to the people still on
+ * the journey (`onGatheringCancelled`, ./eventEmails.ts). A step whose moment
+ * passes meanwhile is the planner's to judge once the gathering is back on.
+ *
+ * It waits while the evening is ahead, or anything on the plan is. Once neither
+ * is, the journey is over, draft or not.
+ */
+export function waitsForDraft(facts: GatheredFacts, plan: Pick<Plan, "due" | "finished">, now: Date): boolean {
+  if (facts.event?.status !== "draft") return false;
+  const ends = facts.eventEnd ?? facts.eventStart ?? null;
+  return !ends || ends.getTime() > now.getTime() || plan.due.length > 0 || !plan.finished;
+}
+
 /** Look at one enrollment now: stop it, post what is due, and say when to look again. */
 async function advance(deps: TickDeps, row: EnrollmentRow, now: Date, cache: TickCache, summary: TickSummary): Promise<void> {
   const pool = deps.getPool();
@@ -394,6 +414,11 @@ async function advance(deps: TickDeps, row: EnrollmentRow, now: Date, cache: Tic
   }
   const posted = await postedSteps(pool, definition, facts, row.id);
   const plan = planJourney(planInputOf(deps, ctx, facts, posted));
+  if (waitsForDraft(facts, plan, now)) {
+    await setNextCheck(pool, row.id, seconds(new Date(now.getTime() + WAIT_RECHECK_MINUTES * MINUTE)));
+    summary.waiting += 1;
+    return;
+  }
 
   let fault = false;
   for (const due of plan.due) {
