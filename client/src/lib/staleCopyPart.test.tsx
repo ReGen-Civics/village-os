@@ -88,6 +88,15 @@ describe("a copy part the server no longer has", () => {
     expect(isChunkLoadError(err)).toBe(true);
   });
 
+  it("a part lost to the connection, or to a server that is starting, is a missing piece too", async () => {
+    for (const lost of [async () => { throw new TypeError("Load failed"); }, async () => new Response("", { status: 503 })]) {
+      vi.stubGlobal("fetch", vi.fn(lost));
+      const err = await copyReady(["kxi1ofHr6p0Q"]).then(() => null, (e: unknown) => e);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(isChunkLoadError(err)).toBe(true);
+    }
+  });
+
   it("any other status is not a stale build, and stays a crash", () => {
     expect(isChunkLoadError(new Error("copy part kxi1ofHr6p0P: 500"))).toBe(false);
     expect(isChunkLoadError(new Error("copy part kxi1ofHr6p0P was not loaded before its chunk ran"))).toBe(false);

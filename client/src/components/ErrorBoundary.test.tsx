@@ -5,11 +5,11 @@
  * ordinary error page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import ErrorBoundary from "./ErrorBoundary";
-import { RELOAD_MARKER, resetStaleChunkStateForTests } from "@/lib/staleChunk";
+import { LEAVING_MS, RELOAD_MARKER, resetStaleChunkStateForTests } from "@/lib/staleChunk";
 import { RELOAD_QUOTES } from "@shared/reloadQuotes";
 
 i18n.load("en", {});
@@ -62,6 +62,27 @@ describe("ErrorBoundary and a page that outlived a deploy", () => {
     await reloaded();
     expect(window.sessionStorage.getItem(RELOAD_MARKER)).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the card when the connection is lost while it waits, and leaves the next page alone when the person goes back", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    vi.useFakeTimers();
+    try {
+      mount(stale());
+      expect(screen.queryByRole("alert")).toBeNull();
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      await act(() => vi.advanceTimersByTimeAsync(LEAVING_MS));
+      expect(screen.getByRole("alert").textContent).toBe("You're offline");
+      cleanup();
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+      window.sessionStorage.clear();
+      resetStaleChunkStateForTests();
+      mount(stale()).unmount();
+      await vi.advanceTimersByTimeAsync(LEAVING_MS);
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the reload card when the chunk fails again right after that reload", () => {

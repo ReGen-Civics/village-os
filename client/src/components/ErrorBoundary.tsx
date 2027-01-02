@@ -1,5 +1,5 @@
 import { reportCrash } from "@/lib/crashReport";
-import { isChunkLoadError, isOnline, reloadOnceForStaleChunk } from "@/lib/staleChunk";
+import { brokenPageLeft, isChunkLoadError, isOnline, reloadOnceForStaleChunk } from "@/lib/staleChunk";
 import { useBrandImages } from "@/lib/gameApi";
 import { i18n } from "@lingui/core";
 import { Trans } from "@lingui/react/macro";
@@ -229,13 +229,20 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error, stale: isChunkLoadError(error) };
   }
 
+  /** The reload will not come after all (lib/staleChunk.ts): the card, with its button. */
+  showCard = () => this.setState({ reloading: false, offline: !isOnline() });
+
+  componentWillUnmount() {
+    brokenPageLeft(this.showCard);
+  }
+
   componentDidCatch(error: Error) {
     // One reload for a page that outlived a deploy; the card if that already happened.
     // Offline, a missing chunk is the connection, not the build: no reload, the offline card.
     if (isChunkLoadError(error)) {
       if (!isOnline()) this.setState({ reloading: false, offline: true });
       else {
-        const reloading = reloadOnceForStaleChunk();
+        const reloading = reloadOnceForStaleChunk(undefined, this.showCard);
         this.setState({ reloading });
         // A reload that brings the page back is a deploy, not a crash. One
         // that was not allowed leaves the member on the card: say so.

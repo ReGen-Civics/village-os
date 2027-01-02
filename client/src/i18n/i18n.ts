@@ -129,7 +129,8 @@ export function loadCopy(part: string, fetcher: PartFetcher = fetchPart): Promis
   let pending = parts.get(part);
   if (!pending) {
     pending = fetcher(part)
-      .catch(() => fetcher(part))
+      // Lost twice, for whatever reason: a piece of the page that did not arrive, which the boundary knows by this name.
+      .catch(() => fetcher(part).catch((e) => Promise.reject(Object.assign(e, { name: "ChunkLoadError" }))))
       .then((body) => {
         registerEnglish(body.messages ?? {});
         const texts = body.texts ?? [];

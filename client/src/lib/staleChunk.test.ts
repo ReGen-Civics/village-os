@@ -7,6 +7,7 @@ import {
   RELOAD_WINDOW_MS,
   installStaleChunkRecovery,
   LEAVING_MS,
+  brokenPageLeft,
   isChunkLoadError,
   pageOutlived,
   reloadOnceForStaleChunk,
@@ -102,6 +103,8 @@ describe("installStaleChunkRecovery", () => {
   });
 });
 
+let late = false;
+
 describe("never over somebody who is leaving: a file that did not arrive is asked about first", () => {
   const SHELL = (js: string) => `<!doctype html><html><head><script type="module" crossorigin src="/assets/${js}"></script></head><body></body></html>`;
   const fails = (e: RecoveryEnv) => {
@@ -136,6 +139,42 @@ describe("never over somebody who is leaving: a file that did not arrive is aske
         await vi.advanceTimersByTimeAsync(1);
         expect(e.reload, String(old)).toHaveBeenCalledTimes(1);
       }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up, and says so to every broken page, when somebody types or the connection is gone by then; later failures are not left waiting", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const now of [{ typing: () => late }, { online: () => !late }]) {
+        resetStaleChunkStateForTests();
+        late = false;
+        const e = { ...env(memoryStore()), outlived: () => new Promise<boolean>(() => {}), ...now };
+        const [first, second] = [vi.fn(), vi.fn()];
+        expect([reloadOnceForStaleChunk(e, first), reloadOnceForStaleChunk(e, second)]).toEqual([true, true]);
+        late = true;
+        await vi.advanceTimersByTimeAsync(LEAVING_MS);
+        expect(e.reload).not.toHaveBeenCalled();
+        expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
+        late = false;
+        // The marker stands, so the next one shows its card at once; never a quiet page that waits for nothing.
+        expect(reloadOnceForStaleChunk(e)).toBe(false);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not reload the page a person went back to", async () => {
+    vi.useFakeTimers();
+    try {
+      const e = { ...env(memoryStore()), outlived: async () => false };
+      const gone = vi.fn();
+      reloadOnceForStaleChunk(e, gone);
+      brokenPageLeft(gone);
+      await vi.advanceTimersByTimeAsync(LEAVING_MS);
+      expect([e.reload.mock.calls.length, gone.mock.calls.length]).toEqual([0, 0]);
     } finally {
       vi.useRealTimers();
     }

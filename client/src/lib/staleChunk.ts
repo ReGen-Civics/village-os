@@ -132,6 +132,8 @@ export function isOnline(): boolean {
 export const LEAVING_MS = 4000;
 
 let reloadPending = false;
+/** The broken pages that wait for the reload, by what tells them it will not come. */
+const waiting = new Set<() => void>();
 
 /** True once this page has asked for a reload, so the boundary can stay quiet while it happens. */
 export function isReloadPending(): boolean {
@@ -159,18 +161,38 @@ function claimReload(env: RecoveryEnv): boolean {
 /**
  * Reload once for a missing part of the page itself. Returns true when a reload
  * is on its way, false when the member should see the reload card.
+ *
+ * It comes `LEAVING_MS` after the failure, or as soon as the village says it serves another build. By then the person may
+ * have gone back (`brokenPageLeft`), lost the connection or begun to type: then there is no reload, and every broken page
+ * that still waits hears `giveUp` and shows its card. Nobody is left on an empty page.
  */
-export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv): boolean {
-  if (reloadPending) return true;
-  if (!claimReload(env)) return false;
-  if (env.outlived) void env.outlived().then((old) => setTimeout(() => env.typing?.() || env.reload(), old ? 0 : LEAVING_MS));
-  else env.reload();
+export function reloadOnceForStaleChunk(env: RecoveryEnv = browserEnv, giveUp: () => void = () => {}): boolean {
+  const coming = reloadPending;
+  if (!coming && !claimReload(env)) return false;
+  waiting.add(giveUp);
+  if (coming) return true;
+  const go = () => {
+    clearTimeout(timer);
+    if (waiting.size && env.online?.() !== false && !env.typing?.()) return env.reload();
+    reloadPending = false;
+    waiting.forEach((tell) => tell());
+    waiting.clear();
+  };
+  const timer = setTimeout(go, LEAVING_MS);
+  if (env.outlived) void env.outlived().then((old) => old && go());
+  else go();
   return true;
+}
+
+/** The broken page is no longer on the screen: it waits for no reload. */
+export function brokenPageLeft(giveUp: () => void): void {
+  waiting.delete(giveUp);
 }
 
 /** Test seam: forget that this page asked for a reload. */
 export function resetStaleChunkStateForTests(): void {
   reloadPending = false;
+  waiting.clear();
 }
 
 /**
