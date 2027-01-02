@@ -388,6 +388,21 @@ describe.skipIf(!configured)("event emails", () => {
     expect(states.every((s) => s.state === "stopped" && s.stop_reason === "gathering_removed")).toBe(true);
   });
 
+  it("writes to somebody whose journey is finished, and leaves out somebody who took the yes back after it was", async () => {
+    const doomed = await gathering({ title: "Cider press" });
+    const [fay, gus] = [await member("Fay Finished"), await member("Gus Gone")];
+    for (const m of [fay, gus]) await rsvp(pool, doomed, m.id, "going");
+    await deliver();
+    await pool.query("UPDATE comms_enrollments SET state = 'finished', next_check_at = NULL WHERE journey_key = 'gathering.going' AND subject_ref = ?", [`event:${doomed}:`]); // module-review-ok: every step has gone, in the scratch schema this suite provisioned
+    await withdrawRsvp(pool, doomed, gus.id);
+    await deliver();
+    await deleteGathering(pool, doomed);
+    expect((await deliver()).at(-1)).toMatchObject({ notices: 1 });
+    await drain(office());
+    expect(sentTo(fay.email, /Cancelled: Cider press/)).toHaveLength(1);
+    expect(sentTo(gus.email, /Cancelled: Cider press/)).toHaveLength(0);
+  });
+
   it("a removal that stops part way sends no reminder meanwhile, and its letter goes once it is deleted again", async () => {
     const doomed = await gathering({ title: "Stew evening" });
     const una = await member("Una Waits");

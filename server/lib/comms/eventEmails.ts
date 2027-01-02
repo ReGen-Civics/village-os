@@ -28,10 +28,12 @@
  *                          enrollment on the gathering and withdraw their
  *                          queued emails. A DELETED gathering's answers are
  *                          already gone, so its audience is its enrollments
- *                          (active, or stopped because the gathering was
- *                          gone) and their facts say what to write.
- *   gathering_published    put the host on `gathering.host` for the next
- *                          evening.
+ *                          (active, finished, or stopped because the
+ *                          gathering was gone) and their facts say what to
+ *                          write.
+ *   gathering_published    re-plan everybody still on its journeys
+ *                          (`touch`), and put the host on
+ *                          `gathering.host` for the next evening.
  *
  * ── EVERY POST HAS A STABLE KEY, SO A RETRIED TRIGGER SENDS ONCE ───────────
  *
@@ -98,6 +100,7 @@ import {
   raiseIcsSequence,
   readEventComms,
   rsvpStatusOf,
+  stopFinished,
   updateGatheringFacts,
   waitingPlaces,
   waitlistPlaceOf,
@@ -434,15 +437,16 @@ export async function onGoing(run: Run, eventId: string, occurrenceKey: string, 
   return { enrollmentId: made.enrollmentId, confirmation, held: null };
 }
 
-/** Somebody gave their seat up, or never took one: they leave the journey. No email. */
+/** Somebody gave their seat up, or never took one: they leave the journey, also one that is finished. No email. */
 export async function onNotGoing(run: Run, eventId: string, occurrenceKey: string, personKey: string): Promise<number> {
   const person = await personFor(run.pool, personKey, false);
   if (!person) return 0;
   const subject = subjectRef.event(eventId, occurrenceKey);
   const enrollment = await enrollmentFor(run.pool, GATHERING_GOING_JOURNEY, person.contactId, subject);
   const stopped = await stop({ getPool: () => run.pool }, { journeyKey: GATHERING_GOING_JOURNEY, contactId: person.contactId, subjectRef: subject }, "withdrew");
-  if (enrollment) await withdrawQueued(run.pool, [enrollment.id]);
-  return stopped;
+  if (!enrollment) return stopped;
+  await withdrawQueued(run.pool, [enrollment.id]);
+  return stopped + (await stopFinished(run.pool, enrollment.id, "withdrew"));
 }
 
 // ── The waitlist ────────────────────────────────────────────────────────────
@@ -705,6 +709,8 @@ export async function onGatheringChanged(
 // ── Going live ──────────────────────────────────────────────────────────────
 
 export async function onGatheringPublished(run: Run, eventId: string): Promise<string | null> {
+  // Its time can have moved while it was off the calendar, so the next tick plans everybody still on its journeys.
+  await touch({ getPool: () => run.pool }, subjectRef.eventPrefix(eventId));
   const row = await getCalendarRow(run.pool, eventId);
   if (!row || row.status !== "scheduled") return null;
   const next = nextOccurrence(row, run.tz, run.now);

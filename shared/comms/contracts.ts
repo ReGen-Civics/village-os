@@ -87,7 +87,8 @@ export interface PostResult {
  * `gathering_cancelled` also fires when a gathering is DELETED, after its
  * answers are gone. The journey enrollments on `event:<id>:*` are what is left
  * of its audience then, which is why they are where a handler looks: the active
- * ones, and those stopped as `gathering_removed` before it got there.
+ * and the finished ones, and those stopped as `gathering_removed` before it got
+ * there.
  */
 export type CommsTrigger =
   | { type: "rsvp_changed"; eventId: string; occurrenceKey: string; personKey: string; status: "going" | "maybe" | "declined" | "withdrawn" }

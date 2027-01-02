@@ -14,6 +14,7 @@ const world = vi.hoisted(() => ({
   posted: [] as string[],
   state: "active",
   next: null as number | null,
+  suppressed: false,
 }));
 const STARTS = new Date("2027-01-08T19:00:00Z");
 const ENDS = new Date("2027-01-08T21:00:00Z");
@@ -45,6 +46,7 @@ vi.mock("../../repos/commsJourneys", async (original) => ({
       : [],
   postedLedgerKeys: async (_pool: unknown, keys: string[]) => new Set(keys.filter((k) => world.posted.includes(k))),
   setNextCheck: async (_pool: unknown, _id: string, at: number | null) => void (world.next = at),
+  touchEnrollments: async (_pool: unknown, subject: string) => { if (subject === "event:ev-1") world.next = 0; return 1; },
   finishEnrollment: async () => { world.state = "finished"; return true; },
   stopEnrollmentById: async (_pool: unknown, _id: string, reason: string) => { world.state = reason; return true; },
 }));
@@ -59,9 +61,10 @@ vi.mock("../../repos/commsEventFacts", () => ({
   recapSentFor: async () => false,
   attendanceOf: async () => null,
 }));
-vi.mock("./suppressions", () => ({ isSuppressed: async () => false }));
+vi.mock("./suppressions", () => ({ isSuppressed: async () => world.suppressed }));
 vi.mock("./timePollSummary", () => ({ timeStillBeingVoted: async () => false }));
 
+import { handleGatheringTrigger, type EventEmailDeps } from "./eventEmails";
 import { tick, type TickDeps } from "./journeys";
 
 const run = (at: Date) =>
@@ -78,7 +81,7 @@ const QUARTER = 15 * 60;
 const steps = () => world.posted.map((k) => k.split(":")[2]);
 
 beforeEach(() => {
-  Object.assign(world, { journey: "gathering.going", status: "scheduled", answer: "going", posted: ["j:gathering.going:confirm:e1"], state: "active", next: null });
+  Object.assign(world, { journey: "gathering.going", status: "scheduled", answer: "going", posted: ["j:gathering.going:confirm:e1"], state: "active", next: null, suppressed: false });
 });
 
 describe("while a gathering is a draft", () => {
@@ -110,6 +113,24 @@ describe("while a gathering is a draft", () => {
     world.status = "scheduled";
     expect(await run(before(110))).toMatchObject({ posted: 1 });
     expect(steps()).toEqual(["confirm", "soon"]);
+  });
+
+  it("put back on the calendar, everybody on its journeys is looked at on the next run", async () => {
+    world.status = "draft";
+    const publish = () =>
+      handleGatheringTrigger({ getPool: () => ({ query: async () => [[]] }) as unknown as Pool, postOffice: { origin: () => "https://village.example.test" }, timezone: () => "UTC", now: () => before(115) } as unknown as EventEmailDeps, { type: "gathering_published", eventId: "ev-1" });
+    await run(before(120));
+    expect(world.next).toBe(before(105).getTime() / 1000);
+    world.status = "scheduled";
+    await publish();
+    expect(world.next).toBe(0);
+    expect(await run(before(115))).toMatchObject({ posted: 1 });
+  });
+
+  it("an address that takes no more mail ends the journey at a draft too", async () => {
+    Object.assign(world, { status: "draft", suppressed: true });
+    expect(await run(before(115))).toMatchObject({ posted: 0, stopped: 1, waiting: 0 });
+    expect(world.state).toBe("suppressed");
   });
 
   it("called off or gone, the journey ends as it does for any gathering", async () => {

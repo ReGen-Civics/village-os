@@ -26,7 +26,7 @@
  * Raw SQL lives here and nowhere else in this lane. No cache sits above any of
  * these tables.
  */
-import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 const VILLAGE = "local";
 
@@ -290,18 +290,31 @@ export async function activeEnrollmentsOn(
 }
 
 /**
- * The people a removed gathering's letter is for: everybody still on its journey, and everybody the journeys' own run stopped because it
- * found the gathering gone (`gathering_removed`) before the letter was written. A day is far longer than a letter waits, and it leaves out
- * an evening that was taken out of its series some time ago and had a letter of its own.
+ * The people a removed gathering's letter is for: everybody on its journey, everybody whose journey is finished because its last reminder
+ * has gone or there was none to send, and everybody the journeys' own run stopped because it found the gathering gone
+ * (`gathering_removed`) before the letter was written. A day is far longer than a letter waits, and it leaves out an evening that was
+ * taken out of its series some time ago and had a letter of its own.
  */
 export async function enrollmentsOfRemoved(pool: Pool, journeyKey: string, subjectRef: string): Promise<GatheringEnrollment[]> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: comms_enrollments, one removed gathering's people
     "SELECT id, journey_key, contact_id, subject_ref, state, facts FROM comms_enrollments " +
-      "WHERE village_id = ? AND journey_key = ? AND (state = 'active' OR (state = 'stopped' AND stop_reason = 'gathering_removed' AND updated_at > CURRENT_TIMESTAMP - INTERVAL 1 DAY)) " +
+      "WHERE village_id = ? AND journey_key = ? AND (state IN ('active', 'finished') OR (state = 'stopped' AND stop_reason = 'gathering_removed' AND updated_at > CURRENT_TIMESTAMP - INTERVAL 1 DAY)) " +
       "AND (subject_ref = ? OR subject_ref LIKE CONCAT(?, ':%') ESCAPE '\\\\') ORDER BY enrolled_at, id",
     [VILLAGE, journeyKey, subjectRef, likeEscape(subjectRef)],
   );
   return rows.map(toEnrollment);
+}
+
+/**
+ * Somebody took a yes back after their journey was finished: it reads as stopped from then on, so the letter of a removal leaves them out
+ * and a new yes starts it again.
+ */
+export async function stopFinished(pool: Pool, enrollmentId: string, reason: string): Promise<number> {
+  const [res] = await pool.query<ResultSetHeader>( // module-review-ok: comms_enrollments, one row by id, only while it is finished
+    "UPDATE comms_enrollments SET state = 'stopped', stop_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE village_id = ? AND id = ? AND state = 'finished'",
+    [reason, VILLAGE, enrollmentId],
+  );
+  return res.affectedRows;
 }
 
 /** One person's enrollment on one journey and subject, whatever its state, or null. */
