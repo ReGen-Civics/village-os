@@ -843,7 +843,7 @@ function validateLeg(input: TransferInput): { tokenType: string; amount: number 
  * the same way, against the same table, with no chance of a caller inventing
  * a looser test.
  */
-export async function ledgerEntryExists(pool: Pool, idempotencyKey: string): Promise<boolean> {
+export async function ledgerEntryExists(pool: Pool | PoolConnection, idempotencyKey: string): Promise<boolean> {
   const rows = await idempotencyKeyRows(pool, idempotencyKey);
   return rows.length > 0;
 }

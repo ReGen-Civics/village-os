@@ -127,11 +127,13 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
   const auth = { Authorization: `Bearer ${password}` };
 
-  const load = useCallback(async () => {
+  /** Reads the calendar, and answers how each gathering's own row stands by now, by id. Null when it could not be read: the list stays. */
+  const load = useCallback(async (): Promise<Map<string, string> | null> => {
+    const stands = new Map<string, string>();
     try {
       const res = await fetch("/api/admin/events", { headers: auth });
       // 404 is the module gate, not a missing route. Say which.
-      if (res.status === 404) { setModuleOff(true); setEvents([]); return; }
+      if (res.status === 404) { setModuleOff(true); setEvents([]); return null; }
       if (!res.ok) throw new Error();
       const data = await res.json();
       setModuleOff(false);
@@ -139,7 +141,9 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       setTimezone(data.timezone ?? "");
       setSeriesBases(data.seriesBases ?? {});
       setPayableTokens(Array.isArray(data.payableTokens) ? data.payableTokens : []);
-    } catch { toast.error(t({ message: "Could not load the calendar", context: "EventsAdminPanel, toast" })); setEvents([]); }
+      for (const g of (data.events ?? []) as CalendarItem[]) stands.set(g.id, data.seriesBases?.[g.id]?.status ?? g.status);
+    } catch { toast.error(t({ message: "Could not load the calendar", context: "EventsAdminPanel, toast" })); setEvents((was) => was ?? []); return null; }
+    return stands;
   }, [password]);
 
   const loadNames = useCallback(async () => {
@@ -348,8 +352,16 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       ? t({ message: `Delete every evening of "${gatheringTitle}", the whole series? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a repeating gathering" })
       : t({ message: `Delete "${gatheringTitle}"? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a gathering" });
     if (!window.confirm(ask)) return;
-    const res = await fetch(`/api/admin/events/${g.id}`, { method: "DELETE", headers: auth });
-    if (res.ok) { toast.success(t({ message: "Deleted", context: "EventsAdminPanel, toast" })); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
+    const res = await fetch(`/api/admin/events/${g.id}`, { method: "DELETE", headers: auth }).catch(() => null);
+    if (res?.ok) { toast.success(t({ message: "Deleted", context: "EventsAdminPanel, toast" })); load(); return; }
+    // The list is read again and says how the gathering stands. Gone from it means deleted, whoever did it.
+    const stands = await load();
+    if (stands && !stands.has(g.id)) { toast.success(t({ message: "Deleted", context: "EventsAdminPanel, toast" })); return; }
+    // A removal closes the gathering first, as a draft. A press the server refused changed nothing.
+    const stopped = !res || res.status >= 500;
+    toast.error(stopped && stands?.get(g.id) === "draft"
+      ? t({ message: `"${gatheringTitle}" is not deleted yet. It is a draft now, and you can delete it again.`, context: "EventsAdminPanel, toast after deleting a gathering stopped part way" })
+      : t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
 
   const toggleRsvps = async (g: CalendarItem) => {

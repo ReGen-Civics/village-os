@@ -5,10 +5,11 @@
  * THE WAITLIST RULE, the one that keeps the cap true: promotion runs INSIDE
  * the transaction that freed the seat, after the `SELECT ... FOR UPDATE` on
  * the events row that `rsvp()` already takes. Every path that frees or adds a
- * seat (an answer moving off `going`, a withdrawn answer, a raised capacity)
- * holds that same row lock first, so a promoted person and a walk-up can
- * never both land the last seat. Reading a count and then inserting without
- * the lock is the check-then-act race this codebase has now met three times.
+ * seat (an answer moving off `going`, a withdrawn answer, a raised capacity, a
+ * gathering put on the calendar from a draft or from cancelled) holds that same
+ * row lock first, so a promoted person and a walk-up can never both land the
+ * last seat. Reading a count and then inserting without the lock is the
+ * check-then-act race this codebase has now met three times.
  *
  * Promotions NOTIFY through a sink the server sets at boot (`setPromotionSink`).
  * The sink fires after the owning transaction commits, never inside it: a
@@ -23,12 +24,13 @@ import {
   type SlotKind,
 } from "../../shared/gatherings";
 import { cleanRecurrence, iso } from "./calendar";
-import { chargeForPlace, finishRefund, keysFor, refundPlace, releaseCharge, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
+import { chargeForPlace, finishRefund, keysFor, placeWasUsed, refundPlace, releaseChargeWithoutPlace, seatChargeFor, type ChargeResult, type SeatChargeRow, type SeatPrice } from "./eventSeats";
 import { ledgerEntryExists } from "./ledger";
 import { civilDateKey } from "../../shared/lunar";
 import { villageTimezone } from "./villageReaders";
 import { retryLostRace } from "../db/concurrency";
-import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
+import { answerTurn } from "./inTurn";
+import { answersOf, dropAnswer, dropQueuePlacesOf, dropSlotSignupsOf, leaveQueue, leaveQueuePlace, leftQueuePlace, lockGathering, openChargesOf, placeStands, type QueuePlace } from "../repos/eventPlaces";
 import { waitlistPlaceOf } from "../repos/eventGuests";
 import { CLOSED_WINDOW_SUBJECT, forgetWindowMail, ownsMeetMeWindow } from "../repos/meetMeWindows";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
@@ -79,12 +81,16 @@ export async function firePromotionSink(promoted: PromotedEntry[]): Promise<void
 
 // ── Promotion ────────────────────────────────────────────────────────────────
 
+/** The key of an answer the queue writes, which tells it from one the person gave. */
+export const queueAnswerKey = (eventId: string, userId: string, occurrenceKey: string): string =>
+  `waitlist:${eventId}:${userId}${occurrenceKey ? `:${occurrenceKey}` : ""}`;
+
 /**
  * Seat everyone the freed capacity allows, oldest first, one at a time.
  *
  * MUST be called inside a transaction that already holds `FOR UPDATE` on the
  * events row: that lock is the whole concurrency story. Writes the `going`
- * answer with idempotency key `waitlist:<eventId>:<userId>:<occ>`, stamps
+ * answer with idempotency key `waitlist:<eventId>:<userId>:<occ>` (`queueAnswerKey`), stamps
  * `promoted_at` once, and returns who was seated so the caller can notify
  * after commit.
  *
@@ -140,7 +146,7 @@ export async function promoteWaitlist(
     if (!next) break;
     const userId = String(next.user_id);
 
-    const key = `waitlist:${eventId}:${userId}${occurrenceKey ? `:${occurrenceKey}` : ""}`;
+    const key = queueAnswerKey(eventId, userId, occurrenceKey);
     const [[prior]] = await conn.query<any[]>(
       "SELECT id, status FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ?",
       [eventId, userId, occurrenceKey],
@@ -165,24 +171,42 @@ export async function promoteWaitlist(
 }
 
 /**
- * The capacity was raised (or removed) on the admin edit path, which runs no
+ * Whether an edit of a gathering seats the line of this evening: one still
+ * ahead does. An evening with a time of its own goes by that time, and one that
+ * is called off seats nobody. A one-off that is postponed has its new date to
+ * come, so it serves its line whatever date its row carries.
+ */
+function servesItsLine(gathering: NonNullable<Awaited<ReturnType<typeof lockGathering>>>, occurrenceKey: string, now: Date): boolean {
+  const recurrence = cleanRecurrence(gathering.recurrence);
+  if (!recurrence && gathering.status === "postponed") return true;
+  const own = recurrence?.overrides?.[occurrenceKey];
+  if (own?.cancelled) return false;
+  if (own?.startsAt) return new Date(own.endsAt ?? own.startsAt) > now;
+  return eveningAhead(gathering, occurrenceKey, now, villageTimezone());
+}
+
+/**
+ * The capacity was raised (or removed) on the admin edit path, or the gathering
+ * went on the calendar there, from a draft or from cancelled. That path runs no
  * transaction of its own. Take the same events-row lock every seat path
- * takes, seat whoever now fits on every evening with a queue, and hand back
- * who was seated. The caller notifies after this returns (the commit is in
- * here).
+ * takes, seat whoever now fits on every evening with a queue that is still
+ * ahead (`servesItsLine`), and hand back who was seated. The caller notifies
+ * after this returns (the commit is in here).
  */
 export async function promoteForCapacityChange(pool: Pool, eventId: string): Promise<PromotedEntry[]> {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    await conn.query("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
+    const gathering = await lockGathering(conn, eventId);
+    const now = new Date();
     const [occs] = await conn.query<RowDataPacket[]>(
       "SELECT DISTINCT occurrence_key FROM event_waitlist WHERE event_id = ? AND promoted_at IS NULL AND left_at IS NULL",
       [eventId],
     );
     const promoted: PromotedEntry[] = [];
     for (const o of occs) {
-      promoted.push(...(await promoteWaitlist(conn, eventId, String(o.occurrence_key ?? ""))));
+      const evening = String(o.occurrence_key ?? "");
+      if (gathering && servesItsLine(gathering, evening, now)) promoted.push(...(await promoteWaitlist(conn, eventId, evening)));
     }
     await conn.commit();
     return promoted;
@@ -228,17 +252,28 @@ export type JoinWaitlistOutcome =
   | { ok: false; reason: "not_found" | "not_open" | "not_full" | "already_going" | "unpaid" | "price_changed"; message?: string };
 
 /**
- * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place whose charge is
- * held has been paid for by another call since, and stands.
+ * A refused fee gives back the position this call took, under the same events-row lock as every other seat path. A place that another
+ * call has paid for since stands: its charge is held, and its fee is in the ledger.
+ *
+ * A charge that is held with no fee in the ledger belongs to a call whose fee is still to be decided, in a second process during a
+ * release. It ends here with the position, in one transaction. That fee is then refused, or it arrives and goes back: by the call that
+ * posted it, which finds its charge ended (`keepFee`), or by the look after the commit here. The ledger key lets one of the two through.
+ *
+ * Somebody who has a seat by then, taken in the other process, keeps the charge with it (`releaseChargeWithoutPlace`).
+ *
+ * The ledger is asked on this connection, as the transaction's first plain read, so it answers as of the locks.
  */
 async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, occurrenceKey: string, place: QueuePlace): Promise<void> {
-  await retryLostRace(async () => {
+  const ended = await retryLostRace(async () => {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
       await lockGathering(conn, eventId);
-      if ((await seatChargeFor(conn, eventId, userId, occurrenceKey))?.status !== "held") await leaveQueuePlace(conn, place);
+      const charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
+      const paidFor = charge?.status === "held" && (await ledgerEntryExists(conn, keysFor(charge).pay));
+      const ended = !paidFor && (await leaveQueuePlace(conn, place)) ? await releaseChargeWithoutPlace(conn, charge) : null;
       await conn.commit();
+      return ended;
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -246,6 +281,8 @@ async function giveQueuePlaceBack(pool: Pool, eventId: string, userId: string, o
       conn.release();
     }
   });
+  // The position is back either way, and the settlement reads the row too.
+  await finishRefund(pool, ended, "The place was given up").catch((err) => console.error(`[seats] ${ended?.id} waits for the settlement`, err));
 }
 
 /**
@@ -375,6 +412,8 @@ export async function joinWaitlist(
   // The same question `rsvp()` asks: a place given up while its fee was on the way gets the fee back.
   const fee = charge.row ? await keepFee(pool, charge.row) : "kept";
   if (fee === "gone") return { ok: false, reason: "not_open" };
+  // The position was given up meanwhile, and the fee stays with the seat they have.
+  if (fee === "kept" && charge.row && (await leftQueuePlace(pool, place))) return { ok: false, reason: "already_going" };
   if (fee === "elsewhere") {
     // Joined again meanwhile, at the back, or seated: the answer is where they stand now.
     const position = await waitlistPlaceOf(pool, eventId, userId, occ);
@@ -391,13 +430,24 @@ export async function joinWaitlist(
 }
 
 /**
+ * `joinWaitlist()`, one at a time for each person at each gathering, in one line with their answers (`rsvpInTurn`, server/lib/gatherings.ts).
+ * A second page's press waits until the first one's fee is decided. It then finds the position taken and paid for, or takes one of its own,
+ * which its own refused fee gives back. Every door a person joins the line through takes this one.
+ */
+export function joinWaitlistInTurn(...args: Parameters<typeof joinWaitlist>): Promise<JoinWaitlistOutcome> {
+  return answerTurn(args[1], args[2], () => joinWaitlist(...args));
+}
+
+/**
  * Step out of the queue. Frees no seat, so it promotes nobody.
  *
  * 0092: it does return the fee. Standing down from a queue you paid to stand
- * in is the "money for a seat nobody got" case in its purest form. The place
- * and its charge end in one transaction, and `finishRefund` posts under the
- * charge's own ledger key, so pressing it twice refunds once and the second
- * press finishes a refund that stopped part way.
+ * in is the "money for a seat nobody got" case in its purest form. Somebody who
+ * has a seat for the same evening keeps the seat, and the fee stays with it: one
+ * place, one fee (`releaseChargeWithoutPlace`). The place and its charge end in
+ * one transaction, and `finishRefund` posts under the charge's own ledger key,
+ * so pressing it twice refunds once and the second press finishes a refund that
+ * stopped part way.
  */
 export async function leaveWaitlist(pool: Pool, eventId: string, userId: string, occurrenceKey = ""): Promise<boolean> {
   let left = false;
@@ -408,7 +458,7 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
     await lockGathering(conn, eventId);
     charge = await seatChargeFor(conn, eventId, userId, occurrenceKey, true);
     left = await leaveQueue(conn, eventId, userId, occurrenceKey);
-    if (left) charge = await releaseCharge(conn, charge);
+    charge = await releaseChargeWithoutPlace(conn, charge);
     await conn.commit();
   } catch (err) {
     await conn.rollback();
@@ -418,6 +468,11 @@ export async function leaveWaitlist(pool: Pool, eventId: string, userId: string,
   }
   await finishRefund(pool, charge, "You left the queue");
   return left;
+}
+
+/** `leaveWaitlist()`, in the same line as the person's other presses there (`joinWaitlistInTurn`): what they pressed last is what stands. */
+export function leaveWaitlistInTurn(...args: Parameters<typeof leaveWaitlist>): Promise<boolean> {
+  return answerTurn(args[1], args[2], () => leaveWaitlist(...args));
 }
 
 // ── A member who leaves the village gives every place up ────────────────────
@@ -449,6 +504,9 @@ export function eveningAhead(
   return !!end && end.getTime() > now.getTime();
 }
 
+/** How often `releasePlacesOf` goes round while it still finds an answer or a place in the line. Two is what it takes when nothing arrives meanwhile. */
+const PLACE_ROUNDS = 5;
+
 /**
  * Give up every place one person holds, for the erasure's
  * `event-places-after-tombstone` step (server/lib/erasure.ts), and for its
@@ -460,7 +518,9 @@ export function eveningAhead(
  *   A FEE STILL IN ESCROW on an evening ahead comes back, which is the seat
  *   module's own rule ("every exit refunds", server/lib/eventSeats.ts). A fee
  *   on an evening already held stays for the settle job, because that place
- *   was used.
+ *   was used (`placeWasUsed`). A place in the line that never became a seat,
+ *   an evening that was called off and a gathering that is gone were not used,
+ *   so those fees come back too.
  *   AN ANSWER goes under the gathering's row lock, the order `withdrawRsvp`
  *   takes. A `going` on an evening still ahead frees a seat, and the queue is
  *   served in the same transaction, so the person waiting for that seat gets
@@ -489,6 +549,18 @@ export function eveningAhead(
  *   to a resume hours later, by which time the evening could be over, and the
  *   fee for a place somebody else now held went to the treasury. Judged first,
  *   every place this run gives up was judged on the clock its fee was.
+ *
+ *   THE LINE GOES BEFORE THE ANSWERS. Somebody can have a seat and a place in
+ *   the line for the same evening, with one fee on both. With the line gone
+ *   first, what a resume or the settlement meets on an evening that was held is
+ *   the seat or nothing, and either reads as a used place (`placeWasUsed`).
+ *
+ * AND THE FEES ARE READ AGAIN AFTER THE PLACES ARE GONE, on the same clock. A
+ * yes sent before the session ended can write its charge, or post its fee, after
+ * the first read. So the same round runs again, until one finds no answer and no
+ * place in the line: a refund whose fee has arrived since is finished, and a
+ * charge written since goes back, whatever its evening. A fee that lands later
+ * still finds no place, and the call that posted it returns it (`keepFee`).
  */
 export async function releasePlacesOf(
   pool: Pool,
@@ -498,41 +570,50 @@ export async function releasePlacesOf(
   const now = opts.now ?? new Date();
   const zone = opts.timeZone ?? villageTimezone();
   let refunded = 0;
-  for (const charge of await openChargesOf(pool, userId)) {
-    if (charge.status === "released") {
-      // Claimed by an earlier attempt. Finish it only if its leg never landed.
-      if (await ledgerEntryExists(pool, keysFor(charge).refund)) continue;
-    } else if (!eveningAhead(charge, charge.occurrenceKey, now, zone)) {
-      continue;
-    }
-    const r = await refundPlace(pool, charge.eventId, userId, charge.occurrenceKey, "Place given up on leaving the village");
-    if (r.refunded > 0) refunded += 1;
-  }
   let answers = 0;
   let seated = 0;
-  for (const held of await answersOf(pool, userId)) {
-    let promoted: PromotedEntry[] = [];
-    const conn = await pool.getConnection();
-    try {
-      await conn.beginTransaction();
-      const gathering = await lockGathering(conn, held.eventId);
-      const prior = await dropAnswer(conn, held.eventId, userId, held.occurrenceKey);
-      if (prior === "going" && gathering && eveningAhead(gathering, held.occurrenceKey, now, zone)) {
-        promoted = await promoteWaitlist(conn, held.eventId, held.occurrenceKey);
+  /** The charges the first round leaves for the settlement, by pay key. */
+  const used = new Set<string>();
+  for (let round = 1; round <= PLACE_ROUNDS; round++) {
+    for (const charge of await openChargesOf(pool, userId)) {
+      const { pay, refund } = keysFor(charge);
+      if (charge.status === "released") {
+        // Claimed by an earlier attempt. Finish it only if its leg never landed.
+        if (await ledgerEntryExists(pool, refund)) continue;
+      } else if (round === 1 && !charge.gone && !eveningAhead(charge, charge.occurrenceKey, now, zone)) {
+        if (await placeWasUsed(pool, charge, zone)) used.add(pay);
       }
-      await conn.commit();
-      if (prior) answers += 1;
-    } catch (err) {
-      await conn.rollback();
-      throw err;
-    } finally {
-      conn.release();
+      if (used.has(pay)) continue;
+      const r = await refundPlace(pool, charge.eventId, userId, charge.occurrenceKey, "Place given up on leaving the village");
+      if (r.refunded > 0) refunded += 1;
     }
-    await firePromotionSink(promoted);
-    seated += promoted.length;
+    // The line first, so a used seat reads as one wherever the step stops.
+    const waited = await dropQueuePlacesOf(pool, userId);
+    const given = await answersOf(pool, userId);
+    for (const held of given) {
+      let promoted: PromotedEntry[] = [];
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        const gathering = await lockGathering(conn, held.eventId);
+        const prior = await dropAnswer(conn, held.eventId, userId, held.occurrenceKey);
+        if (prior === "going" && gathering && eveningAhead(gathering, held.occurrenceKey, now, zone)) {
+          promoted = await promoteWaitlist(conn, held.eventId, held.occurrenceKey);
+        }
+        await conn.commit();
+        if (prior) answers += 1;
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
+      await firePromotionSink(promoted);
+      seated += promoted.length;
+    }
+    await dropSlotSignupsOf(pool, userId);
+    if (round > 1 && !given.length && !waited) break;
   }
-  await dropQueuePlacesOf(pool, userId);
-  await dropSlotSignupsOf(pool, userId);
   return { answers, promoted: seated, refunded };
 }
 

@@ -46,6 +46,8 @@ export interface OpenCharge extends PlaceGathering {
   occurrenceKey: string;
   chargeSeq: number;
   status: "held" | "released";
+  /** The gathering's row is gone, so the place is too. */
+  gone: boolean;
 }
 
 const dateOrNull = (v: unknown): Date | null => {
@@ -69,17 +71,17 @@ export async function answersOf(pool: Pool, userId: string): Promise<HeldAnswer[
 
 /**
  * Take the gathering's row lock, the one every seat path takes first
- * (`rsvp`, `withdrawRsvp`, `joinWaitlist`), and say when it is. Null when the
- * gathering is gone.
+ * (`rsvp`, `withdrawRsvp`, `joinWaitlist`), and say when it is and how it
+ * stands. Null when the gathering is gone.
  */
-export async function lockGathering(conn: PoolConnection, eventId: string): Promise<PlaceGathering | null> {
+export async function lockGathering(conn: PoolConnection, eventId: string): Promise<(PlaceGathering & { status: string }) | null> {
   const [rows] = await conn.query<RowDataPacket[]>(
-    "SELECT id, starts_at, ends_at, recurrence FROM events WHERE id = ? FOR UPDATE",
+    "SELECT id, starts_at, ends_at, recurrence, status FROM events WHERE id = ? FOR UPDATE",
     [eventId],
   );
   const r = rows[0];
   if (!r) return null;
-  return { startsAt: dateOrNull(r.starts_at), endsAt: dateOrNull(r.ends_at), recurrence: r.recurrence ?? null };
+  return { startsAt: dateOrNull(r.starts_at), endsAt: dateOrNull(r.ends_at), recurrence: r.recurrence ?? null, status: String(r.status) };
 }
 
 /**
@@ -162,21 +164,39 @@ export interface QueuePlace {
   since: Date;
 }
 
-/** Step out of one position in the queue, under the gathering lock the caller holds. A position taken since is another one, and stands. */
-export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): Promise<void> {
-  await conn.query("UPDATE event_waitlist SET left_at = NOW() WHERE id = ? AND created_at = ? AND promoted_at IS NULL AND left_at IS NULL", [place.id, place.since]);
+/** Step out of one position in the queue, under the gathering lock the caller holds. A position taken since is another one, and stands: false then. */
+export async function leaveQueuePlace(conn: PoolConnection, place: QueuePlace): Promise<boolean> {
+  const [r] = await conn.query<any>("UPDATE event_waitlist SET left_at = NOW() WHERE id = ? AND created_at = ? AND promoted_at IS NULL AND left_at IS NULL", [place.id, place.since]);
+  return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** Whether this very position was given up, asked by the call that took it once its fee is posted. */
+export async function leftQueuePlace(pool: Pool, place: QueuePlace): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT id FROM event_waitlist WHERE id = ? AND left_at IS NOT NULL", [place.id]);
+  return rows.length > 0;
+}
+
+/** One person's answer for one evening as it is now, with the key it was written under, or null when there is none. */
+export async function answerNow(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<{ status: string; answerKey: string } | null> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT status, idempotency_key FROM event_rsvps WHERE event_id = ? AND user_id = ? AND occurrence_key = ? LIMIT 1",
+    [eventId, userId, occurrenceKey],
+  );
+  return rows[0] ? { status: String(rows[0].status), answerKey: String(rows[0].idempotency_key) } : null;
 }
 
 /**
  * Whether this person still has a place for this evening: a seat, or a live
  * place in the queue, at a gathering that is still on. A fee belongs to a
- * place, so whoever just took one asks this and gives it back on a no.
+ * place, so whoever just took one asks this and gives it back on a no. A press
+ * that gives a place up asks it too, on its own connection, inside its
+ * transaction and under the gathering lock it holds.
  */
-export async function placeStands(pool: Pool, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
+export async function placeStands(pool: Pool | PoolConnection, eventId: string, userId: string, occurrenceKey: string): Promise<boolean> {
   const place = [eventId, userId, occurrenceKey];
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') " +
-      "AND (EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
+    "SELECT e.id FROM events e WHERE e.id = ? AND e.removed_at IS NULL AND e.status IN ('scheduled', 'postponed') AND " +
+      "(EXISTS (SELECT 1 FROM event_rsvps r WHERE r.event_id = ? AND r.user_id = ? AND r.occurrence_key = ? AND r.status = 'going') " +
       "OR EXISTS (SELECT 1 FROM event_waitlist w WHERE w.event_id = ? AND w.user_id = ? AND w.occurrence_key = ? AND w.promoted_at IS NULL AND w.left_at IS NULL))",
     [eventId, ...place, ...place],
   );
@@ -187,6 +207,27 @@ export async function placeStands(pool: Pool, eventId: string, userId: string, o
 export async function heldWithoutGathering(pool: Pool): Promise<RowDataPacket[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT c.* FROM event_seat_charges c LEFT JOIN events e ON e.id = c.event_id WHERE c.status = 'held' AND e.id IS NULL",
+  );
+  return rows;
+}
+
+/**
+ * Drop a removed gathering's charges that are over: the ones named, each at the number it was read at (`refundAllPlaces`,
+ * server/lib/eventSeats.ts). Any other row stays. With none named nothing is asked.
+ */
+export async function dropChargesOver(pool: Pool, eventId: string, over: ReadonlyArray<{ id: string; chargeSeq: number }>): Promise<void> {
+  if (!over.length) return;
+  await pool.query("DELETE FROM event_seat_charges WHERE event_id = ? AND (id, charge_seq) IN (?)", [eventId, over.map((c) => [c.id, c.chargeSeq])]);
+}
+
+/**
+ * Charges that say `released`, whole rows, newest first, one page at a time: `beforeId` is the last id of the page before, null for the
+ * first. Read by primary key with a limit, the way `keptSeatChargesBefore` (server/repos/failureSources.ts) pages the kept ones.
+ */
+export async function releasedChargesBefore(pool: Pool, beforeId: string | null, size: number): Promise<RowDataPacket[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT * FROM event_seat_charges WHERE status = 'released' ${beforeId === null ? "" : "AND id < ? "}ORDER BY id DESC LIMIT ?`,
+    beforeId === null ? [size] : [beforeId, size],
   );
   return rows;
 }
@@ -208,12 +249,13 @@ export async function dropSlotSignupsOf(pool: Pool, userId: string): Promise<num
  * gatherings' dates. A `released` row is read too: `refundPlace` claims the
  * row before it posts the leg, so a death between the two leaves a row that
  * says released over a fee still in escrow, and the only way to finish it is
- * to be handed the row again (server/lib/calendarCommunity.ts decides).
+ * to be handed the row again (server/lib/calendarCommunity.ts decides). A fee
+ * at a gathering that was removed is the member's all the same, and is marked.
  */
 export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCharge[]> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT c.event_id, c.user_id, c.occurrence_key, c.charge_seq, c.status, e.starts_at, e.ends_at, e.recurrence FROM event_seat_charges c " +
-      "JOIN events e ON e.id = c.event_id WHERE c.user_id = ? AND c.status IN ('held', 'released') ORDER BY c.event_id, c.occurrence_key",
+    "SELECT c.event_id, c.user_id, c.occurrence_key, c.charge_seq, c.status, e.id AS gathering_id, e.starts_at, e.ends_at, e.recurrence FROM event_seat_charges c " +
+      "LEFT JOIN events e ON e.id = c.event_id WHERE c.user_id = ? AND c.status IN ('held', 'released') ORDER BY c.event_id, c.occurrence_key",
     [userId],
   );
   return rows.map((r) => ({
@@ -222,6 +264,7 @@ export async function openChargesOf(pool: Pool, userId: string): Promise<OpenCha
     occurrenceKey: String(r.occurrence_key ?? ""),
     chargeSeq: Number(r.charge_seq ?? 1),
     status: r.status === "released" ? "released" : "held",
+    gone: r.gathering_id == null,
     startsAt: dateOrNull(r.starts_at),
     endsAt: dateOrNull(r.ends_at),
     recurrence: r.recurrence ?? null,

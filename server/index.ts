@@ -514,10 +514,10 @@ import {
   getGathering,
   listGatherings, seriesBasesOf,
   listRsvps,
-  rsvp,
+  rsvpInTurn as rsvp,
   updateGathering,
   upcomingByStructure,
-  withdrawRsvp,
+  withdrawRsvpInTurn as withdrawRsvp,
 } from "./lib/gatherings";
 import { getCalendarItemFor, recurrenceRefusal, isAuthoredKind, iso, listCalendarItems, listCalendarRows } from "./lib/calendar";
 import {
@@ -526,8 +526,8 @@ import {
   createMeetMe,
   createSlot,
   deleteSlot,
-  joinWaitlist,
-  leaveWaitlist,
+  joinWaitlistInTurn as joinWaitlist,
+  leaveWaitlistInTurn as leaveWaitlist,
   listMyMeetMe,
   listSlotsFor,
   setPromotionSink,
@@ -932,7 +932,7 @@ import {
   createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
 import { rsvpYesStands, seatPriceInEcho } from "./lib/agentRsvpEcho";
-import { draftYesStands, priceOfDraft } from "./lib/rsvpDraftPrice";
+import { confirmRsvpDraft, priceOfDraft } from "./lib/rsvpDraftPrice";
 import { refuseRsvp } from "./lib/rsvpRefusal";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
 import { DELIVERY_KINDS, SIGNATURE_HEADER, drainDeliveries, enqueueAgentDelivery, getInbox, listDeliveries, queueWeekAhead, removeInbox, setInbox } from "./lib/agentInbox";
@@ -5537,6 +5537,7 @@ async function startServer() {
   registerJob("seat-fee-settle", 6 * 60 * 60 * 1000, async () => {
     const r = await settleFinishedSeats(getPool());
     if (r.settled) console.log(`[seats] ${r.settled} seat fee(s) settled to the treasury, ${r.amount} minor units summed across every token`);
+    if (r.waiting) return `${r.waiting} seat fee refund(s) did not go through and are tried again on the next run`;
   });
 
   async function runLibrarySweep(): Promise<{ settled: number; overdue: number; stalled: number }> {
@@ -7370,18 +7371,13 @@ async function startServer() {
       if (effectiveLifecycle("events") === "off") return res.status(404).json({ error: "module_disabled", module: "events" });
       if (!boolVar("events.rsvp_enabled")) return refuse(res, 403, "common.rsvpsClosedVillage", "RSVPs are closed for this village");
       if (!hasCapability("event.rsvp", await capabilityCtx(user))) return refuse(res, 403, "common.cannotRsvpYet", "You cannot RSVP yet");
-      const eventId = String(draft.payload.eventId);
-      const status = String(draft.payload.status) as RsvpStatus;
-      const occurrenceKey = typeof draft.payload.occurrenceKey === "string" ? draft.payload.occurrenceKey : undefined;
-      if (!(await draftYesStands(getPool(), draft, user, req.body?.price))) return refuseRsvp(res, { reason: "price_changed" }, user);
-      const outcome = await rsvp(getPool(), eventId, user.id, status, `member-draft:${draft.id}`, occurrenceKey, seatPriceShown(req.body?.price));
+      const outcome = await confirmRsvpDraft(getPool(), draft, user, req.body?.price);
       if (!outcome.ok) return refuseRsvp(res, outcome, user);
-      await decideMemberDraft(getPool(), user.id, draft.id, "confirmed", eventId);
       if (!outcome.duplicate) {
         await recordEvent(getPool(), {
           kind: "event_rsvp",
           text: `answered "${outcome.status}" to a gathering, confirming the assistant's draft`,
-          actorUserId: user.id, actorKind: "agent", entityType: "event", entityRef: eventId, audience: "admin",
+          actorUserId: user.id, actorKind: "agent", entityType: "event", entityRef: String(draft.payload.eventId), audience: "admin",
         });
       }
       res.json({ success: true, status: outcome.status, goingCount: outcome.goingCount });

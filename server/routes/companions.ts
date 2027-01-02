@@ -32,6 +32,8 @@
  *
  * The item is claimed before the door opens, so two yeses open it once, and
  * given back if the door refuses, so a refusal leaves the draft as it was.
+ * Two yeses at once take turns: the second reads the draft as the first left
+ * it, so it hears that the draft is decided, or opens the door itself.
  */
 import { roleArt } from "./natureArt";
 import { seraGuideAsk } from "../lib/seraGuideCall";
@@ -43,6 +45,7 @@ import { recordAssistantUsage } from "../lib/assistantUsage";
 import { companionDisclosure, consentFor, saberraDisclosure, withConsent, type CompanionDisclosure } from "../lib/companionConsent";
 import { CHAT_DEADLINE_MS, chatFailureSentence } from "../lib/companionChatFailure";
 import { decideMemberDraft, memberDraftById, proposeMemberDraft } from "../lib/agentProfile";
+import { inTurn } from "../lib/inTurn";
 import { namePricesOnCompanions } from "../lib/rsvpDraftPrice";
 import { fromLedgerUnits, recognitionName, villageId } from "../lib/economy";
 import { instanceIdentity } from "../lib/identity";
@@ -616,6 +619,11 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return;
     const uid = String(user.id);
     if (await overLimit(`companion-yes:${uid}`, YES_PER_HOUR, HOUR_MS)) return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
+    await inTurn(`companion-yes:${uid}:${req.params.id}`, () => sayYes(req, res, uid));
+  });
+
+  /** One yes to one draft: planned, claimed, its door opened, and the outcome written. */
+  async function sayYes(req: Request, res: Response, uid: string): Promise<unknown> {
     const planned = await planConfirm(getPool(), uid, String(req.params.id), req.body?.edits);
     if (!planned.ok) return refuseWith(res, planned.status, planned);
     if (!(await claimForDoor(getPool(), planned))) return refuse(res, 409, "companion.draftAlreadyDecided", "That draft was already decided.");
@@ -626,8 +634,8 @@ export function register(app: Express, deps: Deps): void {
       return res.status(done.status).json({ error: done.error, ...(done.reason ? { reason: done.reason } : {}) });
     }
     await recordOutcome(getPool(), planned.item.id, done.outcomeRef);
-    res.json({ success: true, kind: planned.kind, edited: planned.edited, outcome: done.outcomeRef, ...(done.mailto ? { mailto: done.mailto } : {}) });
-  });
+    return res.json({ success: true, kind: planned.kind, edited: planned.edited, outcome: done.outcomeRef, ...(done.mailto ? { mailto: done.mailto } : {}) });
+  }
 
   /** Open the planned door. Every write here is a door the village already had. */
   async function openDoor(

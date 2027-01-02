@@ -362,7 +362,7 @@ describe.skipIf(!configured)("every new erasure step, stopped part way and resum
     await gathering("rc-g", { capacity: 1, price: 5, startsAt: new Date(Date.now() + 3600_000) });
     expect((await rsvp(pool, "rc-g", leaver.id, "going")).ok).toBe(true);
     expect((await joinWaitlist(pool, "rc-g", "rc-bo")).ok).toBe(true);
-    const broken = faultOnce(pool, withParam("DELETE FROM event_waitlist WHERE user_id", (ps) => ps[0] === leaver.id));
+    const broken = faultOnce(pool, withParam("DELETE FROM event_slot_signups WHERE user_id", (ps) => ps[0] === leaver.id));
 
     await expect(releasePlacesOf(broken.pool, leaver.id)).rejects.toThrow(/injected fault/);
     await releasePlacesOf(pool, leaver.id, { now: new Date(Date.now() + 3 * 3600_000) });

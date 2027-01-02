@@ -3,7 +3,7 @@
  * `cant_make_it` link in a confirmation or a reminder opens the action page,
  * which names the gathering and its date, and one press gives the seat back.
  *
- * The press calls `withdrawRsvp`, the same door the calendar's own button
+ * The press calls `withdrawRsvpInTurn`, the same door the calendar's own button
  * uses: it frees the seat under the gathering's row lock and hands it to the
  * next person waiting, and its trigger stops the person's reminders. A member
  * and a guest are the same here, because the link carries the person key
@@ -19,7 +19,7 @@
 import type { Pool } from "mysql2/promise";
 import type { ActionDescription, ActionOutcome } from "../../../shared/comms/preferences";
 import { getCalendarRow } from "../calendar";
-import { withdrawRsvp } from "../gatherings";
+import { withdrawRsvpInTurn } from "../gatherings";
 import { villageTimezone } from "../villageReaders";
 import { rsvpStatusOf } from "../../repos/eventComms";
 import type { ActionHandler } from "./actions";
@@ -122,12 +122,14 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
       if (!found) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendarAny", "This gathering isn't on the calendar any more.") };
       if (body.choice !== GIVE_BACK) return { ok: false, status: 400, ...refusalWords("comms.pressGiveMySeatBack", "Press Give my seat back to free it.") };
       const { t, g, when } = found;
-      if (g.status !== "scheduled" && g.status !== "postponed") {
+      // At a draft the seat is still theirs to give back: the gathering can go on the calendar again.
+      if (g.status === "cancelled") {
         return { ok: false, status: 409, ...refusalWords("comms.cancelledNothingDo", "{title} is cancelled. Nothing to do.", { title: g.title }) };
       }
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
-      // A second press finds the seat already free, and says so the same way.
-      if (status === "going") await withdrawRsvp(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
+      // A second press finds the seat already free, and says so the same way. It goes through the same door, which returns a fee still
+      // held for a seat that is gone. Once the evening is over that fee is the settlement's. A maybe or a declined is left as it is.
+      if (status === "going" || (status === null && notEnded(g, new Date()))) await withdrawRsvpInTurn(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       return { ok: true, outcome: freeOutcome(g, when, await describe(payload, ctx?.lang), ctx?.lang) };
     },
   };

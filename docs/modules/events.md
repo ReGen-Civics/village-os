@@ -147,7 +147,9 @@ The calendar grew its community features on top of the one-table core (0085):
 measured under the same `FOR UPDATE` lock on the events row that `rsvp()`
 takes, and promotion runs INSIDE whichever transaction frees a seat (an
 answer moving off `going`, a withdrawn answer in the now-transactional
-`withdrawRsvp`, a raised capacity in `updateGathering`). Oldest first, no
+`withdrawRsvp`, a raised capacity in `updateGathering`, or a gathering put on the
+calendar there from a draft or from cancelled). Those last two serve the evenings
+still ahead, and a postponed one-off whatever date it has. Oldest first, no
 priority for anyone, `promoted_at` stamped once, and the person is told
 through a notification sink that fires only after commit
 (`server/lib/calendarCommunity.ts`). Rejoining after leaving goes to the
@@ -215,7 +217,24 @@ cycle pool's guard enforces at close.
 charge, and it runs inside a transaction that cannot post to the ledger. So
 the fee is taken when somebody takes a place, promotion moves no money
 because the money is already held, and it comes back whole if the place
-never becomes a seat.
+never becomes a seat. After a draft or a calling-off the fees have gone back, and
+a place that stands through it carries none.
+
+**One person, one evening, one place, one fee.** Somebody can have a seat and a
+live place in the line for the same evening: they were waiting, room opened, and
+they said yes before the line was served. There is one charge, and it stays while
+they have either. Leaving the line keeps the seat and its fee. Giving the seat up
+serves the line: it can seat the same person again, or they go on waiting, and the
+fee stays with that place. The press that leaves them with neither returns it. At a
+gathering that is called off or back to draft, taking the answer back or leaving the
+line returns a fee that is still held, whichever of the two is left.
+Taking an answer back, answering maybe or declined, and leaving the line all ask
+the same question, `releaseChargeWithoutPlace` (`server/lib/eventSeats.ts`), under
+the locks they hold. A yes leaves the person's place in the line as it is, so the
+line, its count and its notices go by the line alone; when their turn comes the
+place is spent and nobody is told anything. The settlement reads the same rule: a
+seat on an evening that was held is a used place, with or without a place in the
+line beside it, and its fee is kept once.
 
 **The order is the seat first, then the fee**, the same shape the library's
 borrow path uses. `postTransfer` owns its own transaction and cannot join the
@@ -232,14 +251,31 @@ time, and where there was no answer there is no row (`putAnswerBack`,
 and the queue is served in the same transaction; a member who is first in that
 queue is given the seat and hears that they are going. Comms is told the answer
 that stands, which sends no email and ends an enrolment a second yes may have
-started. A charge that throws is handed back the same way. This holds at every
-door, since every door goes through `rsvp()`.
+started. A charge that throws is handed back the same way: it is ended, and its
+fee goes back when the ledger holds one, in that call or on the settlement's next
+run. This holds at every door, since every door goes through `rsvp()`.
+
+**One person's presses at one gathering are decided one at a time.** Every door
+answers through `rsvpInTurn` and joins the line through `joinWaitlistInTurn`
+(`server/lib/inTurn.ts`): a second yes, from another page or another device,
+waits until the first one's fee is decided. It then finds the place taken and
+paid for, or asks for the fee itself and hears the same reason. Taking an answer
+back and leaving the line wait the same way (`withdrawRsvpInTurn`,
+`leaveWaitlistInTurn`), so what was pressed last is what stands. An assistant's
+draft closes as confirmed once its answer stands (`confirmRsvpDraft`,
+`server/lib/rsvpDraftPrice.ts`) and waits on after any other outcome. The turn is
+kept in the village's one process, and costs a free gathering no query. During a
+release two processes answer for a moment, and the row locks and the ledger keys
+decide between them.
 
 **"Join the line" gives back only what it put there.** When the fee for a queue
 place is refused, or the charge throws, `joinWaitlist` takes back the position
 this call took, under the gathering's row lock. Somebody who was already waiting
 goes on waiting in the same position, and a place paid for by another call in
-the meantime stands.
+the meantime stands: its charge is held and its fee is in the ledger
+(`giveQueuePlaceBack`). A charge that is held with no fee in the ledger ends with
+the position, in one transaction, and a fee that arrives for it goes back. Somebody
+who has a seat by then keeps the charge with the seat.
 
 **A fee is kept only for a place that still stands.** Once the fee is posted,
 `rsvp()` and `joinWaitlist` ask whether that payment's own charge still stands,
@@ -249,8 +285,11 @@ gathering called off, while the fee was on its way, that very fee goes back, by
 the key and the amount it was claimed with, and the answer is `not_open`.
 Somebody who gave the place up and took it again in that moment has one place
 and one fee, and both answers say where they stand: going, or waiting and in
-which position. Giving a place up ends its charge in the same transaction
-(`releaseCharge`), so the next yes is asked for a fee of its own. A refund is
+which position. The same holds when the seat went and a place in the line is left,
+or the line gave the seat back: the fee stays with that place, the answer is read
+again (`answerNow`), and it says `full` or going. Giving the last place up ends its
+charge in the same transaction (`releaseChargeWithoutPlace`), so the next yes is
+asked for a fee of its own. A refund is
 paid only for a fee whose pay leg is in the ledger, because escrow holds
 everybody's fees together.
 
@@ -259,15 +298,56 @@ everybody's fees together.
 posts whether or not this caller won the claim, because the loser's job is to
 finish a winner that may have crashed in between. So a retried cancel refunds
 once, and a refund that stopped part way is completed by the next attempt: the
-same press again, the gathering called off or removed again, or the next yes to
-it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`).
-Withdrawing, answering anything other than `going`, leaving the queue, the
-gathering being cancelled, and the gathering being taken back to draft all
+same press again, the gathering called off or removed again, the next yes to
+it (`finishRefund` and `refundAllPlaces`, `server/lib/eventSeats.ts`), or the
+`seat-fee-settle` job. Taking an answer back, answering maybe or "can't make it",
+and leaving the line end a charge that is held when this person has neither a seat
+nor a live place in the line after the press, and its fee goes back, also when
+there was no place to give up. Only a press does that. The settlement keeps the
+fee of a used place whose answer is gone, as somebody who left the village leaves
+it, and once the evening is over the "can't make it" in a letter leaves such a fee to the settlement too.
+Giving the last place up by withdrawing, by answering anything other than `going`
+or by leaving the queue, the gathering being cancelled, and the gathering being taken back to draft all
 come through it. `deleteGathering` closes the gathering under its row lock
 (`closeGathering`), as a draft, so no new answer is taken, it is off the calendar,
 and the people who said yes can still be told. Then it refunds, and deletes the
-rows last. A charge row that is still held stays, and a fee that arrives after that
-is returned by the call that posted it.
+rows last. It drops a charge row once the ledger holds its refund or its keep leg.
+Every other row stays. A fee that arrives after that is returned by the call that
+posted it, or by the settlement job, which also tries again a refund the ledger
+refused, and the failed-actions report goes on naming a kept fee whose transfer is
+not in the ledger. Everybody who said yes is written to from their journey
+(`enrollmentsOfRemoved`, `server/repos/eventComms.ts`), also when its last reminder
+has gone or reminders are off, and when the journeys' own run looks at it while the
+gathering is being removed or right after. Somebody who takes a yes back leaves the
+journey, a finished one included, and is not written to. The letter names the
+time, the title and the place its journey was last told. When a time vote moves the gathering, the
+journeys take the new time, finished ones included, and no letter goes out for that
+(`refreshToldTime`, `server/lib/comms/eventEmails.ts`).
+
+**A removal that stops part way leaves a draft, and doing it again finishes it.**
+The server logs the gathering's id. Admin, Calendar reads its list again after a
+Delete that did not go through. When the removal stopped part way and the row says
+draft, it says so and that the gathering can be deleted again. When the gathering is
+gone from the list, it says Deleted. While a gathering is a draft its journeys send
+nothing and everybody stays on them (`waitsForDraft`,
+`server/lib/comms/journeys.ts`), looked at every fifteen minutes, so the letter that
+it is off still reaches them. They can give their seat back from a letter meanwhile.
+Once it is back on the calendar, as scheduled or postponed, `updateGathering` serves
+the line on every evening still ahead, as it does after a raised capacity
+(`promoteForCapacityChange`), with the same notice. Put back as scheduled, the next
+run plans everybody again (`onGatheringPublished`): a reminder goes while it is
+still in time, six hours after its moment for the day before and one hour for the
+two hours before, and is left out after that. A draft's journeys end when its evening is over and nothing on the plan
+is ahead. The same holds for a gathering a host takes back to draft.
+
+**Somebody who leaves the village gets back the fee of every place they have not
+used.** `releasePlacesOf` (`server/lib/calendarCommunity.ts`) returns the fees,
+gives up the places, the line before the answers, and reads the fees again on the
+same clock until it finds no answer and no place in the line, so one that was on its
+way is returned as well.
+A fee on an evening that is over waits for the settlement only when the place was
+used: a place still in the line, an evening called off and a gathering that is
+gone give theirs back.
 
 Money rests in `sys:event-escrow`, which is NOT a faucet, so a refund can only
 ever pay out what somebody paid in. `seatEscrowDrift` compares that account
@@ -278,7 +358,13 @@ switch the module off over them. A gathering that HAPPENED releases its fees
 to `sys:treasury` on the `seat-fee-settle` job, a day after its end time. The
 job keeps a fee only when its own pay leg is in the ledger, and only while the
 charge has not gone back to its member. It also ends a charge still held at a
-gathering that has been removed, and returns the fee when it arrived.
+gathering that has been removed, and returns the fee when it arrived. And it
+finishes every refund that stopped part way: a charge that says `released`, whose
+pay leg is in the ledger and whose refund and keep legs are not. Those charges are
+read in pages of 200 by primary key, one pass over the table for each run, and each
+page asks the ledger once, by key. No exit refunds a charge whose keep leg is in
+the ledger (`refundPlace`). A refund that does not go through is counted in the
+job's result.
 
 **The Living Map one-tap promise refuses a priced gathering.** The calendar
 card carries `seatPrice`, and the agent surface names the price in the echo its
