@@ -204,7 +204,7 @@ describe.skipIf(!configured)("the waitlist, against a real schema", () => {
   it("a raised capacity and a return to the calendar serve the evenings still ahead, each once", async () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
     const [over, ahead] = [day(-7), day(7)];
-    await pool.query(
+    await pool.query( // module-review-ok: a fixture in the scratch schema this suite provisioned
       "INSERT INTO events (id, title, starts_at, status, kind, layer, capacity, recurrence) VALUES ('ev-ahead','Circle', ?, 'scheduled','gathering','village',1,?)",
       [new Date(Date.now() - 21 * 86_400_000), JSON.stringify({ freq: "weekly", byWeekday: [0, 1, 2, 3, 4, 5, 6] })],
     );
